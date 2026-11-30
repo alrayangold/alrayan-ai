@@ -1,0 +1,120 @@
+import json, os, re, urllib.request, urllib.error
+from http.server import BaseHTTPRequestHandler
+
+SYSTEM = ("You write short narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
+          '{"title":"short title","scenes":[{"narration":"1-2 short sentences in Egyptian Arabic, max 200 characters, plain text, no emojis",'
+          '"image":"vivid English image prompt for this scene, no text in the image"}]}. '
+          "Use exactly the requested number of scenes, a clear story from hook to ending, and keep the facts honest and simple.")
+
+
+def session_user(headers):
+    """Return the logged-in user dict from the sid cookie, or None (fails closed)."""
+    import re as _re
+    m = _re.search(r"(?:^|;\s*)sid=([A-Za-z0-9_-]{20,64})", headers.get("Cookie", ""))
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not m or not url or not tok:
+        return None
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps([["GET", "sess:" + m.group(1)]]).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            s = json.load(r)[0].get("result")
+        return json.loads(s) if s else None
+    except Exception:
+        return None
+
+
+DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
+SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت"}
+
+
+def gate(headers, svc):
+    """Session + ban + service switch + daily plan limit. Returns (http_code, arabic_message); (0, "") means allowed."""
+    import time as _t
+    sess = session_user(headers)
+    if not sess or not sess.get("sub") or not sess.get("u"):
+        return 401, "لازم تسجّل دخول الأول"
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+
+    def pipe(cmds):
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(cmds).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    sub = sess["sub"]
+    day = _t.strftime("%Y-%m-%d", _t.gmtime(_t.time() + 7200))
+    key = "use:%s:%s:%s" % (sub, svc, day)
+    try:
+        r = pipe([["GET", "uflag:" + sub], ["GET", "cfg"], ["EXISTS", "user:" + sess["u"]], ["INCR", key],
+                  ["EXPIRE", key, "172800", "NX"], ["INCR", "usetot:%s:%s" % (sub, svc)]])
+        flags = json.loads(r[0].get("result") or "{}")
+        cfg = json.loads(r[1].get("result") or "{}")
+        exists, used = int(r[2].get("result") or 0), int(r[3].get("result") or 0)
+        services = {**DEFAULT_CFG["services"], **(cfg.get("services") or {})}
+        plan = "paid" if flags.get("plan") == "paid" and (not flags.get("until") or float(flags["until"]) > _t.time()) else "free"
+        limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
+        back = lambda: pipe([["DECR", key], ["DECR", "usetot:%s:%s" % (sub, svc)]])
+        if not exists:
+            pipe([["DEL", key, "usetot:%s:%s" % (sub, svc)]])
+            return 401, "الحساب مش موجود، سجّل دخول تاني"
+        if flags.get("banned"):
+            back()
+            return 403, "حسابك موقوف. تواصل مع صاحب الموقع."
+        if not services.get(svc, True):
+            back()
+            return 503, "خدمة %s متوقفة مؤقتًا. جرّب بعدين." % SVC_AR.get(svc, svc)
+        if limit >= 0 and used > limit:
+            back()
+            return 429, "وصلت الحد اليومي لخدمة %s (%d في اليوم%s). جرّب بكرة%s." % (
+                SVC_AR.get(svc, svc), limit, " في الباقة المجانية" if plan == "free" else "",
+                " أو اطلب الترقية للباقة المدفوعة" if plan == "free" else "")
+        return 0, ""
+    except Exception:
+        return 503, "الخدمة مش متاحة دلوقتي، جرّب تاني"
+
+
+class handler(BaseHTTPRequestHandler):
+    def _send(self, obj, code=200):
+        b = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_POST(self):
+        _c, _m = gate(self.headers, "builder")
+        if _c:
+            return self._send({"error": _m, "login": _c == 401}, _c)
+        if not os.environ.get("GEMINI_API_KEY"):
+            return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n))
+            topic = str(body.get("topic", "")).strip()[:600]
+            scenes = max(2, min(5, int(body.get("scenes", 4))))
+            if not topic:
+                return self._send({"error": "اكتب موضوع الفيديو"}, 400)
+            key = os.environ["GEMINI_API_KEY"]
+            model = os.environ.get("MODEL", "gemini-3.1-flash-lite")
+            url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, key)
+            payload = {"system_instruction": {"parts": [{"text": SYSTEM}]},
+                       "contents": [{"role": "user", "parts": [{"text": "Topic: %s\nNumber of scenes: %d" % (topic, scenes)}]}],
+                       "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 2000}}
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                data = json.load(r)
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            txt = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", txt)
+            plan = json.loads(txt)
+            out = [{"narration": str(s.get("narration", ""))[:220], "image": str(s.get("image", ""))[:400]}
+                   for s in plan.get("scenes", [])[:scenes] if s.get("narration") and s.get("image")]
+            if len(out) < 2:
+                return self._send({"error": "معرفتش أجهز السيناريو، جرّب موضوع تاني"}, 502)
+            self._send({"title": str(plan.get("title", ""))[:80], "scenes": out})
+        except urllib.error.HTTPError as e:
+            self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
+        except Exception:
+            self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
