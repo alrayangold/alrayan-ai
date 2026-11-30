@@ -184,14 +184,15 @@ document.getElementById("mic").onclick = () => {
   rec.start();
 };
 add("أهلا! أنا الريان AI. اسألني في أي حاجة، أو اكتب وصف واضغط 🎨 صورة وهعملهالك.", "b");
-document.getElementById("img").onclick = async () => {
-  const t = document.getElementById("t");
-  const text = t.value.trim();
-  if (!text) { add("اكتب وصف الصورة الأول وبعدين اضغط 🎨 صورة.", "b"); return; }
-  t.value = "";
+let lastImgAt = 0;
+async function genImage(text) {
   add("🎨 " + text, "u");
   const wait = add("بجهز الصورة... ممكن تاخد لحد دقيقة", "b");
   try {
+    let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
+    while (left > 0) { wait.textContent = "⏳ خدمة الصور المجانية بتسمح بصورة كل 45 ثانية. هبدأ بعد " + left + " ثانية..."; await new Promise(r => setTimeout(r, 1000)); left--; }
+    lastImgAt = Date.now();
+    wait.textContent = "بجهز الصورة... ممكن تاخد لحد دقيقة";
     const r = await fetch("/image", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: text }) });
     const d = await r.json();
@@ -202,7 +203,16 @@ document.getElementById("img").onclick = async () => {
     im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
     im.src = d.url;
   } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
+}
+document.getElementById("img").onclick = () => {
+  const t = document.getElementById("t");
+  const text = t.value.trim();
+  if (!text) { add("اكتب وصف الصورة الأول وبعدين اضغط 🎨 صورة.", "b"); return; }
+  t.value = "";
+  genImage(text);
 };
+const IMG_RE = /^\s*(?:(?:(?:اعمل|اعمللي|اعمللى|اعملي|اعملى|عايز|عاوز|عايزه|عاوزه|ابغى|اريد|هات|هاتلي|هاتلى|اديني|ادينى|ولد|ولّد|صمم|صممي|اصنع|انشئ|ممكن|لو سمحت|من فضلك|فضلا)\s+(?:لي\s+|لى\s+|ليا\s+)?)*(?:صور[ةه]|رسم[ةه]|لوجو|شعار|logo)\s+\S+|\s*(?:ارسم|ارسمي|ارسملي|ارسملى|ارسم لي|ارسم لى|draw|paint|generate (?:an? )?(?:image|picture|photo)|(?:image|picture|photo) of)\s+\S+)/i;
+function isImageRequest(t) { t = t.replace(/[\u064B-\u0652\u0640]/g, ""); return IMG_RE.test(t) && !/(موقع|تطبيق|صفحة هبوط|لاندينج|website|web ?app)/i.test(t) && t.length < 400; }
 
 const BUILD_RE = /(موقع|تطبيق|صفحة هبوط|لاندينج|website|web ?app|landing page)/i;
 const MAKE_RE = /(اعمل|اعملي|عايز|عاوز|ابني|اصنع|صمم|اكتب لي|اكتبلي|make|build|create)/i;
@@ -340,6 +350,7 @@ document.getElementById("f").onsubmit = async (e) => {
   if (!text) return;
   t.value = "";
   if (buildMode) { const ed = editNext; editNext = false; return buildSite(text, ed ? lastSite : ""); }
+  if (isImageRequest(text)) return genImage(text);
   add(text, "u");
   history.push({ role: "user", text });
   const wait = add("...", "b");
