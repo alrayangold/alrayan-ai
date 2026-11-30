@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/chat","destination":"/api/chat"}]}
+{"rewrites":[{"source":"/chat","destination":"/api/chat"},{"source":"/image","destination":"/api/image"}]}
