@@ -57,9 +57,9 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    def _session(self, user):
+    def _session(self, user, ident):
         tok = secrets.token_urlsafe(32)
-        kv(["SET", "sess:" + tok, json.dumps({"sub": user["sub"], "name": user["name"]}, ensure_ascii=False), "EX", "2592000"])
+        kv(["SET", "sess:" + tok, json.dumps({"sub": user["sub"], "name": user["name"], "u": ident}, ensure_ascii=False), "EX", "2592000"])
         return "sid=%s; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax" % tok
 
     def do_POST(self):
@@ -73,7 +73,10 @@ class handler(BaseHTTPRequestHandler):
                 s = kv(["GET", "sess:" + tok])[0].get("result") if tok else None
                 if not s:
                     return self._send({"error": "login"}, 401)
-                return self._send({"name": json.loads(s)["name"]})
+                sj = json.loads(s)
+                if not sj.get("u"):
+                    return self._send({"error": "login"}, 401)
+                return self._send({"name": sj["name"]})
             if act == "logout":
                 tok = cookie_token(self.headers)
                 if tok:
@@ -102,7 +105,7 @@ class handler(BaseHTTPRequestHandler):
                 if ok != "OK":
                     return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
                 kv(["INCR", "stat:users"])
-                return self._send({"name": mask(username)}, cookie=self._session(user))
+                return self._send({"name": mask(username)}, cookie=self._session(user, username))
             if act == "login":
                 if rate("rl:login:ip:" + ip, 20, 900) or rate("rl:login:u:" + username, 8, 900):
                     return self._send({"error": "محاولات كتير، جرّب بعد 15 دقيقة"}, 429)
@@ -113,7 +116,7 @@ class handler(BaseHTTPRequestHandler):
                 user = json.loads(s)
                 if not hmac.compare_digest(hash_pw(pw, bytes.fromhex(user["salt"])), user["hash"]):
                     return self._send({"error": "اسم المستخدم أو كلمة السر غلط"}, 401)
-                return self._send({"name": mask(username)}, cookie=self._session(user))
+                return self._send({"name": mask(username)}, cookie=self._session(user, username))
             return self._send({"error": "bad action"}, 400)
         except Exception:
             return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
