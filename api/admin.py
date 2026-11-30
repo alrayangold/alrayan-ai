@@ -1,10 +1,10 @@
 import json, os, hmac, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 
-SVCS = ["chat", "image", "builder", "voice"]
-DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True},
-               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
-                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
+SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit"]
+DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30}}}
 
 
 def kv(*cmds):
@@ -214,7 +214,7 @@ class handler(BaseHTTPRequestHandler):
             vals += (r[0]["result"] if r else [None] * len(keys[i:i + 180]))
         rows = []
         for idx, (ident, u) in enumerate(us):
-            b = idx * 9
+            b = idx * (1 + 2 * len(SVCS))
             try:
                 fl = json.loads(vals[b] or "{}")
             except Exception:
@@ -222,7 +222,7 @@ class handler(BaseHTTPRequestHandler):
             rows.append({"sub": u.get("sub"), "name": mask(ident), "created": u.get("created", 0),
                          "plan": "paid" if fl.get("plan") == "paid" else "free", "until": fl.get("until"), "banned": bool(fl.get("banned")),
                          "today": {v: int(vals[b + 1 + j] or 0) for j, v in enumerate(SVCS)},
-                         "total": {v: int(vals[b + 5 + j] or 0) for j, v in enumerate(SVCS)}})
+                         "total": {v: int(vals[b + 1 + len(SVCS) + j] or 0) for j, v in enumerate(SVCS)}})
         return {"users": rows, "count": len(us)}
 
     def manage(self, act, sub, body):
