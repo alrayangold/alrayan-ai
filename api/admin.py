@@ -1,5 +1,10 @@
-import json, os, hmac, urllib.request
+import json, os, hmac, time, urllib.request
 from http.server import BaseHTTPRequestHandler
+
+SVCS = ["chat", "image", "builder", "voice"]
+DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
 
 
 def kv(*cmds):
@@ -9,7 +14,7 @@ def kv(*cmds):
     try:
         req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(list(cmds)).encode(),
                                      {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=4) as r:
+        with urllib.request.urlopen(req, timeout=8) as r:
             return json.load(r)
     except Exception:
         return None
@@ -28,6 +33,49 @@ def ping_gemini():
             return "ok"
     except Exception as e:
         return "error %s" % getattr(e, "code", "")
+
+
+def today():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7200))
+
+
+def mask(ident):
+    return ident[:6] + "****" + ident[-3:] if ident.startswith("+") else ident
+
+
+def all_users():
+    """All user records (ident, dict) found by SCAN."""
+    cur, keys = "0", []
+    for _ in range(40):
+        r = kv(["SCAN", cur, "MATCH", "user:*", "COUNT", "500"])
+        if not r:
+            break
+        cur, ks = r[0]["result"][0], r[0]["result"][1]
+        keys += ks
+        if cur == "0":
+            break
+    out = []
+    for i in range(0, len(keys), 100):
+        chunk = keys[i:i + 100]
+        r = kv(["MGET"] + chunk)
+        if not r:
+            continue
+        for k, v in zip(chunk, r[0]["result"]):
+            try:
+                out.append((k[5:], json.loads(v)))
+            except Exception:
+                pass
+    return out
+
+
+def get_cfg():
+    r = kv(["GET", "cfg"])
+    try:
+        c = json.loads(r[0].get("result") or "{}")
+    except Exception:
+        c = {}
+    return {"services": {**DEFAULT_CFG["services"], **(c.get("services") or {})},
+            "limits": {p: {**DEFAULT_CFG["limits"][p], **((c.get("limits") or {}).get(p) or {})} for p in ("free", "paid")}}
 
 
 class handler(BaseHTTPRequestHandler):
@@ -62,17 +110,87 @@ class handler(BaseHTTPRequestHandler):
         if not (ok_pw and ok_user):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
-        import time
+        act = body.get("action", "stats")
+        try:
+            if act == "users":
+                return self._send(self.users())
+            if act == "getcfg":
+                return self._send(get_cfg())
+            if act == "setcfg":
+                c = body.get("cfg") or {}
+                new = {"services": {s: bool((c.get("services") or {}).get(s, True)) for s in SVCS + ["embed"]},
+                       "limits": {p: {s: max(-1, min(1000000, int(((c.get("limits") or {}).get(p) or {}).get(s, 0)))) for s in SVCS}
+                                  for p in ("free", "paid")}}
+                kv(["SET", "cfg", json.dumps(new)])
+                return self._send(get_cfg())
+            if act in ("setplan", "ban", "delete"):
+                return self._send(self.manage(act, str(body.get("sub", "")), body))
+        except Exception:
+            return self._send({"error": "server error"}, 500)
+        self.stats()
+
+    def users(self):
+        us = sorted(all_users(), key=lambda x: -x[1].get("created", 0))[:300]
+        day = today()
+        keys = []
+        for ident, u in us:
+            s = u.get("sub")
+            keys.append("uflag:" + s)
+            keys += ["use:%s:%s:%s" % (s, v, day) for v in SVCS]
+            keys += ["usetot:%s:%s" % (s, v) for v in SVCS]
+        vals = []
+        for i in range(0, len(keys), 180):
+            r = kv(["MGET"] + keys[i:i + 180])
+            vals += (r[0]["result"] if r else [None] * len(keys[i:i + 180]))
+        rows = []
+        for idx, (ident, u) in enumerate(us):
+            b = idx * 9
+            try:
+                fl = json.loads(vals[b] or "{}")
+            except Exception:
+                fl = {}
+            rows.append({"sub": u.get("sub"), "name": mask(ident), "created": u.get("created", 0),
+                         "plan": "paid" if fl.get("plan") == "paid" else "free", "banned": bool(fl.get("banned")),
+                         "today": {v: int(vals[b + 1 + j] or 0) for j, v in enumerate(SVCS)},
+                         "total": {v: int(vals[b + 5 + j] or 0) for j, v in enumerate(SVCS)}})
+        return {"users": rows, "count": len(us)}
+
+    def manage(self, act, sub, body):
+        import re
+        if not re.fullmatch(r"[0-9a-f]{16}", sub):
+            return {"error": "bad sub"}
+        fl_raw = kv(["GET", "uflag:" + sub])
+        try:
+            fl = json.loads(fl_raw[0].get("result") or "{}")
+        except Exception:
+            fl = {}
+        if act == "setplan":
+            fl["plan"] = "paid" if body.get("plan") == "paid" else "free"
+            kv(["SET", "uflag:" + sub, json.dumps(fl)])
+        elif act == "ban":
+            fl["banned"] = bool(body.get("banned"))
+            kv(["SET", "uflag:" + sub, json.dumps(fl)])
+        elif act == "delete":
+            ident = next((i for i, u in all_users() if u.get("sub") == sub), None)
+            if not ident:
+                return {"error": "not found"}
+            kv(["DEL", "user:" + ident, "uflag:" + sub, "hmeta:" + sub, "hdata:" + sub] +
+               ["usetot:%s:%s" % (sub, v) for v in SVCS] + ["use:%s:%s:%s" % (sub, v, today()) for v in SVCS],
+               ["DECR", "stat:users"])
+        return {"ok": True}
+
+    def stats(self):
         days = [time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400 * i)) for i in range(7)]
         cmds = [["GET", "stat:" + k] for k in ("chat", "image", "voice")]
         cmds += [["GET", "stat:chat:" + d] for d in days]
-        cmds += [["LRANGE", "recent:chat", "0", "19"], ["LRANGE", "recent:image", "0", "19"]]
+        cmds += [["LRANGE", "recent:chat", "0", "19"], ["LRANGE", "recent:image", "0", "19"], ["GET", "stat:users"], ["GET", "stat:build"]]
         res = kv(*cmds)
         out = {"storage": res is not None, "gemini": ping_gemini(),
                "model": os.environ.get("MODEL", "gemini-3.1-flash-lite")}
         if res:
             g = lambda i: res[i].get("result")
-            out["totals"] = {"chat": int(g(0) or 0), "image": int(g(1) or 0), "voice": int(g(2) or 0)}
+            out["totals"] = {"chat": int(g(0) or 0), "image": int(g(1) or 0), "voice": int(g(2) or 0),
+                             "users": int(g(12) or 0), "build": int(g(13) or 0)}
             out["days"] = [{"day": d, "chat": int(g(3 + i) or 0)} for i, d in enumerate(days)]
             out["recent_chat"] = [json.loads(x) for x in (g(10) or [])]
             out["recent_image"] = [json.loads(x) for x in (g(11) or [])]
