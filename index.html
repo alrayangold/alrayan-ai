@@ -436,20 +436,8 @@ async function makeVideo(topic) {
   try {
     const p = await postJSON("/vplan", { topic, scenes: 4 });
     if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
-    const scenes = p.d.scenes, ac = new (window.AudioContext || window.webkitAudioContext)();
+    const scenes = p.d.scenes;
     const items = [];
-    say("🎙️ بجهز التعليق الصوتي...");
-    let full = null;
-    const allText = scenes.map(s => s.narration).join(" ... ").slice(0, 880);
-    for (let k = 0; k < 3 && !full; k++) {
-      if (k) await sleep(6000);
-      const v = await postJSON("/speak", { text: allText });
-      if (v.d.wav) { try { const bin = atob(v.d.wav), u8 = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j); full = await ac.decodeAudioData(u8.buffer); } catch (e) {} }
-      else if (v.status === 401 || v.status === 503 || v.status === 403) { say(v.d.error || "الصوت مش متاح"); return; }
-      else if (v.status === 429 && v.d.error) { say(v.d.error); return; }
-    }
-    if (!full) add("⚠️ صوت الريان المجاني مش متاح دلوقتي (حد أقصى يومي من جوجل). الفيديو هيطلع من غير تعليق صوتي، والكلام مكتوب على الشاشة.", "b");
-    const totalLen = scenes.reduce((a, s) => a + s.narration.length, 0) || 1;
     for (let i = 0; i < scenes.length; i++) {
       const s = scenes[i];
       let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
@@ -461,21 +449,19 @@ async function makeVideo(topic) {
       let bmp = null;
       for (let k = 0; k < 2 && !bmp; k++) { try { const rr = await fetch(im.d.url); if (rr.ok) bmp = await createImageBitmap(await rr.blob()); } catch (e) { await sleep(3000); } }
       if (!bmp) { say("صورة المشهد " + (i + 1) + " ماطلعتش، جرّب تاني بعد شوية."); return; }
-      items.push({ text: s.narration, dur: (full ? full.duration * s.narration.length / totalLen : 5) + 0.25, bmp });
+      items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
     }
     say("🎞️ بجمّع الفيديو... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
     const W = 540, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d"), dest = ac.createMediaStreamDestination();
-    await ac.resume();
-    const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const ctx = cv.getContext("2d");
+    const stream = cv.captureStream(30);
+    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
     if (!mime) { say("المتصفح ده مبيدعمش تسجيل الفيديو. جرّب Chrome."); return; }
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const done = new Promise(res => rec.onstop = res);
     rec.start(500);
-    if (full) { const src = ac.createBufferSource(); src.buffer = full; src.connect(dest); src.start(); }
     for (const it of items) {
       const dur = it.dur, t0 = performance.now();
       const sc = Math.max(W / it.bmp.width, H / it.bmp.height);
@@ -498,7 +484,7 @@ async function makeVideo(topic) {
         frame();
       });
     }
-    await sleep(300); rec.stop(); await done; ac.close();
+    await sleep(300); rec.stop(); await done;
     const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
     st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic);
     const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
