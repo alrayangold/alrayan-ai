@@ -32,6 +32,7 @@ async function run(edit){
   $("st").textContent="⏳ بكتب الكود... ممكن ياخد لحد دقيقة";$("go").disabled=$("ed").disabled=true;
   try{
     const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:d,code:edit?code:""})});
+    if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=$("ed").disabled=false;return;}
     const j=await r.json();
     if(!j.code){$("st").textContent=j.error||"حصل خطأ";return;}
     code=j.code;if(j.id){const u=location.origin+"/s/"+j.id;$("lu").value=u;$("lk").style.display="flex";$("lw").style.display="block";$("lo").onclick=()=>window.open(u,"_blank");$("lc").onclick=async()=>{try{await navigator.clipboard.writeText(u);$("st").textContent="🔗 اتنسخ";}catch(e){$("lu").select();}};}else{$("lk").style.display="none";}$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
