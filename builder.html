@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صانع المواقع | الريان AI</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;overflow-x:hidden}
+body{font-family:system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px}
+h1{color:#f5c542;font-size:18px;text-align:center;margin:6px 0 12px}
+a{color:#8ab4f8}
+textarea{width:100%;min-height:110px;border-radius:10px;border:0;padding:12px;font-size:16px;font-family:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:10px;background:#f5c542;font-weight:bold;font-size:15px;color:#111;white-space:nowrap}
+button.s{background:#8ab4f8}button.g{background:#a5d6a7}
+iframe{width:100%;height:60vh;border:2px solid #2a2f3a;border-radius:10px;background:#fff}
+pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:10px;max-height:40vh;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+#st{color:#f5c542;min-height:22px}
+</style></head><body>
+<h1>🛠️ صانع المواقع والتطبيقات</h1>
+<p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
+<textarea id="d" placeholder="اوصف الموقع أو التطبيق اللي عايزه... مثال: صفحة هبوط لمحل ورد بألوان وردي وأبيض مع زر واتساب"></textarea>
+<div class="row"><button id="go">✨ اعمل</button><button id="ed" class="s">✏️ عدّل اللي اتعمل</button></div>
+<div id="st"></div>
+<iframe id="pv" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+<div class="row"><button id="cp" class="g">📋 انسخ الكود</button><button id="dl" class="g">⬇️ نزّل ملف</button><button id="sh" class="s">👁️ الكود</button></div>
+<pre id="code" style="display:none"></pre>
+<script>
+let code="";const $=i=>document.getElementById(i);
+async function run(edit){
+  const d=$("d").value.trim();if(!d){$("st").textContent="اكتب وصف الأول";return;}
+  $("st").textContent="⏳ بكتب الكود... ممكن ياخد لحد دقيقة";$("go").disabled=$("ed").disabled=true;
+  try{
+    const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:d,code:edit?code:""})});
+    const j=await r.json();
+    if(!j.code){$("st").textContent=j.error||"حصل خطأ";return;}
+    code=j.code;$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
+  }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل";}
+  $("go").disabled=$("ed").disabled=false;
+}
+$("go").onclick=()=>run(false);
+$("ed").onclick=()=>{if(!code){$("st").textContent="اعمل موقع الأول";return;}run(true);};
+$("cp").onclick=async()=>{if(!code)return;try{await navigator.clipboard.writeText(code);$("st").textContent="📋 اتنسخ";}catch(e){$("code").style.display="block";$("st").textContent="انسخ من الصندوق تحت";}};
+$("dl").onclick=()=>{if(!code)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));a.download="site.html";a.click();};
+$("sh").onclick=()=>{$("code").style.display=$("code").style.display==="none"?"block":"none";};
+</script></body></html>
