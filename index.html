@@ -27,6 +27,7 @@
 <form id="f">
   <input id="t" placeholder="اكتب رسالتك..." autocomplete="off">
   <button>إرسال</button>
+  <button type="button" id="img" style="background:#8ab4f8">🎨 صورة</button>
 </form>
 <script>
 const log = document.getElementById("log");
@@ -39,7 +40,26 @@ function add(text, cls) {
   log.scrollTop = log.scrollHeight;
   return d;
 }
-add("أهلا! أنا الريان AI. اسألني في أي حاجة.", "b");
+add("أهلا! أنا الريان AI. اسألني في أي حاجة، أو اكتب وصف واضغط 🎨 صورة وهعملهالك.", "b");
+document.getElementById("img").onclick = async () => {
+  const t = document.getElementById("t");
+  const text = t.value.trim();
+  if (!text) { add("اكتب وصف الصورة الأول وبعدين اضغط 🎨 صورة.", "b"); return; }
+  t.value = "";
+  add("🎨 " + text, "u");
+  const wait = add("بجهز الصورة... ممكن تاخد لحد دقيقة", "b");
+  try {
+    const r = await fetch("/image", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: text }) });
+    const d = await r.json();
+    if (!d.url) { wait.textContent = d.error || "حصل خطأ"; return; }
+    const im = new Image();
+    im.style.maxWidth = "100%"; im.style.borderRadius = "10px";
+    im.onload = () => { wait.textContent = ""; wait.appendChild(im); log.scrollTop = log.scrollHeight; };
+    im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
+    im.src = d.url;
+  } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
+};
 document.getElementById("f").onsubmit = async (e) => {
   e.preventDefault();
   const t = document.getElementById("t");
