@@ -14,6 +14,22 @@ def kv(*cmds):
         return json.load(r)
 
 
+def norm_phone(raw):
+    t = str(raw).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
+    t = re.sub(r"[\s\-\(\)\.+]", "", t)
+    if t.startswith("0020"):
+        t = t[2:]
+    if len(t) == 11 and t.startswith("0"):
+        t = "20" + t[1:]
+    elif len(t) == 10 and t.startswith("1"):
+        t = "20" + t
+    return "+" + t if re.fullmatch(r"201[0125]\d{8}", t) else None
+
+
+def mask(ident):
+    return ident[:6] + "****" + ident[-3:] if ident.startswith("+") else ident
+
+
 def hash_pw(pw, salt):
     return hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32).hex()
 
@@ -63,10 +79,14 @@ class handler(BaseHTTPRequestHandler):
                 if tok:
                     kv(["DEL", "sess:" + tok])
                 return self._send({"ok": True}, cookie="sid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
-            username = str(body.get("username", "")).strip().lower()
+            raw = str(body.get("username", body.get("phone", ""))).strip()
             pw = str(body.get("password", ""))
-            if not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
-                return self._send({"error": "اسم المستخدم 3 لـ 30 حرف إنجليزي أو أرقام أو _ . -"}, 400)
+            phone = norm_phone(raw)
+            username = phone or raw.lower()
+            if act == "signup" and not phone:
+                return self._send({"error": "اكتب رقم موبايل مصري صحيح (مثال 01012345678)"}, 400)
+            if not phone and not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
+                return self._send({"error": "رقم الموبايل مش صحيح، اكتبه بالشكل ده: 01012345678"}, 400)
             if act == "signup":
                 if len(pw) < 8 or len(pw) > 200:
                     return self._send({"error": "كلمة السر لازم تكون 8 حروف على الأقل"}, 400)
@@ -76,13 +96,13 @@ class handler(BaseHTTPRequestHandler):
                 if int(cnt or 0) >= MAX_USERS:
                     return self._send({"error": "التسجيل مقفول مؤقتًا (وصلنا الحد الأقصى)"}, 403)
                 salt = secrets.token_bytes(16)
-                user = {"sub": secrets.token_hex(8), "name": username, "salt": salt.hex(), "hash": hash_pw(pw, salt),
+                user = {"sub": secrets.token_hex(8), "name": mask(username), "salt": salt.hex(), "hash": hash_pw(pw, salt),
                         "created": int(time.time())}
                 ok = kv(["SET", "user:" + username, json.dumps(user), "NX"])[0].get("result")
                 if ok != "OK":
-                    return self._send({"error": "اسم المستخدم ده مأخود، اختار غيره"}, 409)
+                    return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
                 kv(["INCR", "stat:users"])
-                return self._send({"name": username}, cookie=self._session(user))
+                return self._send({"name": mask(username)}, cookie=self._session(user))
             if act == "login":
                 if rate("rl:login:ip:" + ip, 20, 900) or rate("rl:login:u:" + username, 8, 900):
                     return self._send({"error": "محاولات كتير، جرّب بعد 15 دقيقة"}, 429)
@@ -93,7 +113,7 @@ class handler(BaseHTTPRequestHandler):
                 user = json.loads(s)
                 if not hmac.compare_digest(hash_pw(pw, bytes.fromhex(user["salt"])), user["hash"]):
                     return self._send({"error": "اسم المستخدم أو كلمة السر غلط"}, 401)
-                return self._send({"name": username}, cookie=self._session(user))
+                return self._send({"name": mask(username)}, cookie=self._session(user))
             return self._send({"error": "bad action"}, 400)
         except Exception:
             return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
