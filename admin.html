@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة التحكم | الريان AI</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0f1115;color:#eee;padding:16px}
+h1{color:#f5c542;font-size:20px} h2{font-size:16px;color:#f5c542;margin-top:24px}
+input,button{padding:12px;border-radius:10px;border:0;font-size:16px}
+button{background:#f5c542;font-weight:bold}
+.card{background:#232834;border-radius:12px;padding:12px;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big{font-size:28px;font-weight:bold;color:#f5c542}
+.q{border-bottom:1px solid #333;padding:6px 0;white-space:pre-wrap}
+small{color:#999}
+</style></head><body>
+<h1>لوحة تحكم الريان AI</h1>
+<div id="login"><input id="un" placeholder="اسم المستخدم" autocomplete="username" style="width:100%;margin-bottom:8px;box-sizing:border-box"><input id="pw" style="width:100%;margin-bottom:8px;box-sizing:border-box" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password">
+<button id="go">دخول</button><p id="err" style="color:#f88"></p></div>
+<div id="dash" style="display:none"></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){
+  const pw=document.getElementById("pw").value;
+  document.getElementById("err").textContent="";
+  const r=await fetch("/admin-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("un").value,password:pw})});
+  const d=await r.json();
+  if(!r.ok){document.getElementById("err").textContent=d.error||"خطأ";return;}
+  document.getElementById("login").style.display="none";
+  const el=document.getElementById("dash");el.style.display="block";
+  let h='<div class="card">الذكاء الاصطناعي: <b>'+esc(d.gemini)+'</b> | الموديل: '+esc(d.model)+' | التخزين: <b>'+(d.storage?"شغال":"مش متوصل")+'</b></div>';
+  if(d.totals){
+    h+='<div class="grid"><div class="card">رسائل<div class="big">'+d.totals.chat+'</div></div><div class="card">صور<div class="big">'+d.totals.image+'</div></div><div class="card">صوت<div class="big">'+d.totals.voice+'</div></div></div>';
+    h+='<h2>آخر 7 أيام (رسائل)</h2><div class="card">'+d.days.map(x=>esc(x.day)+': <b>'+x.chat+'</b>').join('<br>')+'</div>';
+    h+='<h2>آخر الأسئلة</h2><div class="card">'+(d.recent_chat.length?d.recent_chat.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+    h+='<h2>آخر طلبات الصور</h2><div class="card">'+(d.recent_image.length?d.recent_image.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+  }
+  el.innerHTML=h;
+}
+document.getElementById("go").onclick=load;
+document.getElementById("pw").onkeydown=e=>{if(e.key==="Enter")load()};
+</script></body></html>
