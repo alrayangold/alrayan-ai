@@ -97,7 +97,7 @@ def gate(headers, svc):
         cfg = json.loads(r[1].get("result") or "{}")
         exists, used = int(r[2].get("result") or 0), int(r[3].get("result") or 0)
         services = {**DEFAULT_CFG["services"], **(cfg.get("services") or {})}
-        plan = "paid" if flags.get("plan") == "paid" else "free"
+        plan = "paid" if flags.get("plan") == "paid" and (not flags.get("until") or float(flags["until"]) > _t.time()) else "free"
         limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
         if not exists:
             return 401, "الحساب مش موجود، سجّل دخول تاني"
