@@ -114,6 +114,29 @@ class handler(BaseHTTPRequestHandler):
         try:
             if act == "users":
                 return self._send(self.users())
+            if act == "newcode":
+                import secrets
+                days = max(1, min(365, int(body.get("days", 30))))
+                cnt = max(1, min(20, int(body.get("count", 1))))
+                al = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+                new = ["".join(secrets.choice(al) for _ in range(12)) for _ in range(cnt)]
+                cmds = []
+                for c in new:
+                    cmds += [["SET", "code:" + c, json.dumps({"days": days, "created": int(time.time())}), "EX", "7776000"], ["LPUSH", "codes:list", c]]
+                cmds.append(["LTRIM", "codes:list", "0", "199"])
+                kv(*cmds)
+                return self._send({"new": ["-".join([c[:4], c[4:8], c[8:]]) for c in new], "days": days})
+            if act == "codes":
+                r = kv(["LRANGE", "codes:list", "0", "99"])
+                cs = r[0]["result"] if r else []
+                vals = kv(["MGET"] + ["code:" + c for c in cs])[0]["result"] if cs else []
+                out = []
+                for c, v in zip(cs, vals):
+                    d = json.loads(v) if v else {}
+                    out.append({"code": "-".join([c[:4], c[4:8], c[8:]]), "days": d.get("days"), "created": d.get("created"),
+                                "used_by": d.get("used_by"), "used_at": d.get("used_at"),
+                                "status": "expired" if not v else ("used" if d.get("used_by") else "unused")})
+                return self._send({"codes": out})
             if act == "getcfg":
                 return self._send(get_cfg())
             if act == "setcfg":
@@ -150,7 +173,7 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 fl = {}
             rows.append({"sub": u.get("sub"), "name": mask(ident), "created": u.get("created", 0),
-                         "plan": "paid" if fl.get("plan") == "paid" else "free", "banned": bool(fl.get("banned")),
+                         "plan": "paid" if fl.get("plan") == "paid" else "free", "until": fl.get("until"), "banned": bool(fl.get("banned")),
                          "today": {v: int(vals[b + 1 + j] or 0) for j, v in enumerate(SVCS)},
                          "total": {v: int(vals[b + 5 + j] or 0) for j, v in enumerate(SVCS)}})
         return {"users": rows, "count": len(us)}
@@ -166,6 +189,7 @@ class handler(BaseHTTPRequestHandler):
             fl = {}
         if act == "setplan":
             fl["plan"] = "paid" if body.get("plan") == "paid" else "free"
+            fl.pop("until", None)
             kv(["SET", "uflag:" + sub, json.dumps(fl)])
         elif act == "ban":
             fl["banned"] = bool(body.get("banned"))
