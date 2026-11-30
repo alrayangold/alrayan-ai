@@ -28,6 +28,8 @@
   <input id="t" placeholder="اكتب رسالتك..." autocomplete="off">
   <button>إرسال</button>
   <button type="button" id="img" style="background:#8ab4f8">🎨 صورة</button>
+  <button type="button" id="mic" style="background:#a5d6a7">🎤</button>
+  <button type="button" id="spk" style="background:#ffcc80">🔊</button>
 </form>
 <script>
 const log = document.getElementById("log");
@@ -40,6 +42,47 @@ function add(text, cls) {
   log.scrollTop = log.scrollHeight;
   return d;
 }
+let speakOn = true, audioEl = null;
+document.getElementById("spk").onclick = (e) => {
+  speakOn = !speakOn;
+  e.target.textContent = speakOn ? "🔊" : "🔇";
+  if (!speakOn) { if (audioEl) audioEl.pause(); speechSynthesis.cancel(); }
+};
+function browserSpeak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG";
+    const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith("ar"));
+    const pick = vs.find(v => /male|مذكر|Maged|Tarik|Naayf/i.test(v.name) && !/female/i.test(v.name)) || vs[0];
+    if (pick) u.voice = pick;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+async function speak(text) {
+  if (!speakOn) return;
+  const clean = text.replace(/[*#`_]/g, "").slice(0, 350);
+  try {
+    const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: clean }) });
+    const d = await r.json();
+    if (!d.wav) throw 0;
+    if (audioEl) audioEl.pause();
+    audioEl = new Audio("data:audio/wav;base64," + d.wav);
+    await audioEl.play();
+  } catch (e) { browserSpeak(clean); }
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+document.getElementById("mic").onclick = () => {
+  if (!SR) { add("المتصفح ده مش بيدعم الإدخال الصوتي، جرّب Chrome.", "b"); return; }
+  const rec = new SR();
+  rec.lang = "ar-EG";
+  rec.onresult = (ev) => {
+    document.getElementById("t").value = ev.results[0][0].transcript;
+    document.getElementById("f").requestSubmit();
+  };
+  rec.onerror = () => add("ماسمعتش كويس، جرّب تاني.", "b");
+  rec.start();
+};
 add("أهلا! أنا الريان AI. اسألني في أي حاجة، أو اكتب وصف واضغط 🎨 صورة وهعملهالك.", "b");
 document.getElementById("img").onclick = async () => {
   const t = document.getElementById("t");
@@ -78,7 +121,7 @@ document.getElementById("f").onsubmit = async (e) => {
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
     wait.textContent = reply;
-    if (d.reply) history.push({ role: "model", text: reply });
+    if (d.reply) { history.push({ role: "model", text: reply }); speak(reply); }
   } catch (err) {
     wait.textContent = "مفيش اتصال بالسيرفر";
   }
