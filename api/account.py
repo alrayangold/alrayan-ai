@@ -76,7 +76,50 @@ class handler(BaseHTTPRequestHandler):
                 sj = json.loads(s)
                 if not sj.get("u"):
                     return self._send({"error": "login"}, 401)
-                return self._send({"name": sj["name"]})
+                fl = {}
+                try:
+                    fl = json.loads(kv(["GET", "uflag:" + sj["sub"]])[0].get("result") or "{}")
+                except Exception:
+                    pass
+                paid = fl.get("plan") == "paid" and (not fl.get("until") or float(fl["until"]) > time.time())
+                return self._send({"name": sj["name"], "plan": "paid" if paid else "free", "until": fl.get("until") if paid else None})
+            if act == "redeem":
+                tok = cookie_token(self.headers)
+                s = kv(["GET", "sess:" + tok])[0].get("result") if tok else None
+                sj = json.loads(s) if s else {}
+                if not sj.get("sub") or not sj.get("u"):
+                    return self._send({"error": "login"}, 401)
+                if rate("rl:redeem:" + sj["sub"], 5, 900) or rate("rl:redeem:ip:" + ip, 20, 3600):
+                    return self._send({"error": "محاولات كتير، جرّب بعد 15 دقيقة"}, 429)
+                if not int(kv(["EXISTS", "user:" + sj["u"]])[0].get("result") or 0):
+                    return self._send({"error": "login"}, 401)
+                code = re.sub(r"[^A-Z0-9]", "", str(body.get("code", "")).upper())
+                if not re.fullmatch(r"[A-Z0-9]{12}", code):
+                    return self._send({"error": "الكود غلط. اكتبه زي ما وصلك."}, 400)
+                cj = kv(["GET", "code:" + code])[0].get("result")
+                if not cj:
+                    return self._send({"error": "الكود غلط أو منتهي."}, 400)
+                info = json.loads(cj)
+                if kv(["SET", "codeused:" + code, sj["sub"], "NX", "EX", "8640000"])[0].get("result") != "OK":
+                    return self._send({"error": "الكود ده اتستخدم قبل كده."}, 400)
+                sub = sj["sub"]
+                try:
+                    fl = json.loads(kv(["GET", "uflag:" + sub])[0].get("result") or "{}")
+                except Exception:
+                    fl = {}
+                now = time.time()
+                if fl.get("plan") == "paid" and not fl.get("until"):
+                    until = None
+                else:
+                    base = max(now, float(fl["until"])) if fl.get("plan") == "paid" and fl.get("until") else now
+                    until = int(base + int(info.get("days", 30)) * 86400)
+                fl["plan"] = "paid"
+                if until:
+                    fl["until"] = until
+                kv(["SET", "uflag:" + sub, json.dumps(fl)])
+                info.update({"used_by": mask(sj["u"]), "used_at": int(now)})
+                kv(["SET", "code:" + code, json.dumps(info), "KEEPTTL"])
+                return self._send({"plan": "paid", "until": until})
             if act == "logout":
                 tok = cookie_token(self.headers)
                 if tok:
