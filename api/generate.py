@@ -1,4 +1,4 @@
-import json, os, re, urllib.request, urllib.error
+import json, os, re, secrets, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 SYSTEM = ("You are an expert front-end developer. Given a description (usually Arabic), produce ONE complete, "
@@ -41,6 +41,21 @@ def gen(desc, code):
     return out
 
 
+def store(code):
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not url or not tok or len(code) > 150000:
+        return None
+    sid = secrets.token_urlsafe(6).replace("_", "a").replace("-", "b")
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline",
+                                     json.dumps([["SET", "site:" + sid, code, "EX", "2592000"]]).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=4).read()
+        return sid
+    except Exception:
+        return None
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -61,7 +76,7 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"error": "اكتب وصف الأول"}, 400)
             code = gen(desc, str(body.get("code", "")))
             log_event("build", desc)
-            self._send({"code": code})
+            self._send({"code": code, "id": store(code)})
         except urllib.error.HTTPError as e:
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
         except Exception:
