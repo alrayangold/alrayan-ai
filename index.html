@@ -31,7 +31,7 @@
   <button style="flex:1.2 1 0">إرسال ➤</button>
   <button type="button" id="img" style="background:#8ab4f8">🎨 صورة</button>
   <button type="button" id="mic" style="background:#a5d6a7">🎤 صوت</button>
-  <button type="button" id="spk" style="background:#ffcc80">🔊 النطق شغال</button>
+  <button type="button" id="spk" style="background:#ffcc80">🔊 نطق</button>
 </form>
 <script>
 const log = document.getElementById("log");
@@ -47,7 +47,7 @@ function add(text, cls) {
 let speakOn = true, audioEl = null;
 document.getElementById("spk").onclick = (e) => {
   speakOn = !speakOn;
-  e.target.textContent = speakOn ? "🔊 النطق شغال" : "🔇 النطق موقوف";
+  e.target.textContent = speakOn ? "🔊 نطق" : "🔇 صامت";
   if (!speakOn) { if (audioEl) audioEl.pause(); speechSynthesis.cancel(); }
 };
 function browserSpeak(text) {
