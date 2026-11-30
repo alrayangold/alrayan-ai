@@ -3,6 +3,13 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 
+def inject_cfg(code, sid):
+    code = re.sub(r'<script id="alrayan-ai-cfg">.*?</script>', "", code, flags=re.S)
+    tag = '<script id="alrayan-ai-cfg">window.ALRAYAN_SITE_ID="%s";window.ALRAYAN_AI_URL="https://alrayan-ai.vercel.app/ai-embed";</script>' % sid
+    m = re.search(r"<head[^>]*>", code, re.I) or re.search(r"<html[^>]*>", code, re.I) or re.search(r"<!doctype[^>]*>", code, re.I)
+    return code[:m.end()] + tag + code[m.end():] if m else tag + code
+
+
 class handler(BaseHTTPRequestHandler):
     def _out(self, code, body, ctype="text/html; charset=utf-8"):
         b = body.encode("utf-8")
@@ -30,4 +37,4 @@ class handler(BaseHTTPRequestHandler):
             return self._out(500, "<h1>Error</h1>")
         if not res:
             return self._out(404, "<h1 dir='rtl'>الصفحة دي مش موجودة أو انتهت</h1>")
-        self._out(200, res)
+        self._out(200, inject_cfg(res, sid))
