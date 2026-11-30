@@ -37,7 +37,7 @@ small{color:#999}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let CRED=null;
-const SV={chat:"شات",image:"صور",builder:"موقع",voice:"صوت"};
+const SV={chat:"شات",image:"صور",builder:"موقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو"};
 async function api(action,extra){
   const r=await fetch("/admin-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
   const d=await r.json();return {ok:r.ok,d};
