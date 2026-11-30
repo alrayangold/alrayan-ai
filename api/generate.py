@@ -41,16 +41,29 @@ def gen(desc, code):
     return out
 
 
+MAX_SITES = 300
+TTL = 86400000  # 1000 days
+
+
 def store(code):
     url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
     if not url or not tok or len(code) > 150000:
         return None
     sid = secrets.token_urlsafe(6).replace("_", "a").replace("-", "b")
-    try:
-        req = urllib.request.Request(url.rstrip("/") + "/pipeline",
-                                     json.dumps([["SET", "site:" + sid, code, "EX", "2592000"]]).encode(),
+
+    def pipe(cmds):
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(cmds).encode(),
                                      {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=4).read()
+        with urllib.request.urlopen(req, timeout=4) as r:
+            return json.load(r)
+    try:
+        res = pipe([["SET", "site:" + sid, code, "EX", str(TTL)], ["LPUSH", "sites:list", sid], ["LLEN", "sites:list"]])
+        n = int(res[2].get("result") or 0)
+        while n > MAX_SITES:
+            old = pipe([["RPOP", "sites:list"]])[0].get("result")
+            if old:
+                pipe([["DEL", "site:" + old]])
+            n -= 1
         return sid
     except Exception:
         return None
