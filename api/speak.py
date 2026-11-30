@@ -3,6 +3,29 @@ from http.server import BaseHTTPRequestHandler
 
 MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview"]
 
+def kv(*cmds):
+    """Best-effort Redis REST pipeline; never raises."""
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not url or not tok:
+        return None
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(list(cmds)).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    except Exception:
+        return None
+
+
+def log_event(kind, text=""):
+    import time
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    cmds = [["INCR", "stat:" + kind], ["INCR", "stat:%s:%s" % (kind, day)]]
+    if text:
+        cmds += [["LPUSH", "recent:" + kind, json.dumps({"t": int(time.time()), "q": text[:300]}, ensure_ascii=False)],
+                 ["LTRIM", "recent:" + kind, "0", "49"]]
+    kv(*cmds)
+
 
 def tts(text, voice):
     key = os.environ.get("GEMINI_API_KEY", "")
@@ -43,6 +66,8 @@ class handler(BaseHTTPRequestHandler):
             text = str(json.loads(self.rfile.read(n))["text"]).strip()[:350]
             if not text:
                 return self._send({"error": "no text"}, 400)
-            self._send({"wav": tts(text, "Charon")})
+            w = tts(text, "Charon")
+            log_event("voice")
+            self._send({"wav": w})
         except Exception:
             self._send({"error": "voice unavailable"}, 502)
