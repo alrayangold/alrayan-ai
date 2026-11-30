@@ -55,10 +55,10 @@ def session_user(headers):
         return None
 
 
-DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True},
-               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
-                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
-SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت"}
+DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30}}}
+SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت", "pedit": "تعديل الصور", "vedit": "تعديل الفيديو"}
 
 
 def gate(headers, svc):
@@ -123,12 +123,23 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_POST(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n)) if 0 < n < 5000 else {}
+        except Exception:
+            body = {}
+        use = body.get("use")
+        if use in ("pedit", "vedit"):
+            _c, _m = gate(self.headers, use)
+            if _c:
+                return self._send({"error": _m, "login": _c == 401}, _c)
+            log_event(use)
+            return self._send({"ok": True})
         _c, _m = gate(self.headers, "image")
         if _c:
             return self._send({"error": _m, "login": _c == 401}, _c)
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            prompt = str(json.loads(self.rfile.read(n))["prompt"])[:1000].strip()
+            prompt = str(body["prompt"])[:1000].strip()
             if not prompt:
                 return self._send({"error": "اكتب وصف الصورة"}, 400)
             try:
