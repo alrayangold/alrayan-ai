@@ -58,6 +58,9 @@ function browserSpeak(text) {
     const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith("ar"));
     const pick = vs.find(v => /male|مذكر|Maged|Tarik|Naayf/i.test(v.name) && !/female/i.test(v.name)) || vs[0];
     if (pick) u.voice = pick;
+    if (!pick || /female|مؤنث|Laila|Zariyah|Hoda/i.test(pick.name)) u.pitch = 0.4;
+    u.rate = 0.95;
+    speechSynthesis.cancel();
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -78,9 +81,15 @@ async function speak(text, btn, force) {
   const clean = text.replace(/[*#`_]/g, "").slice(0, 350);
   if (btn) btn.textContent = "⏳";
   try {
-    const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: clean }) });
-    const d = await r.json();
+    let d = {};
+    for (let i = 0; i < 2 && !d.wav; i++) {
+      if (i) await new Promise(res => setTimeout(res, 4000));
+      try {
+        const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean }) });
+        d = await r.json();
+      } catch (e) { d = {}; }
+    }
     if (!d.wav) throw new Error("no audio");
     if (!audioEl) audioEl = new Audio();
     audioEl.pause();
@@ -89,9 +98,10 @@ async function speak(text, btn, force) {
     await audioEl.play();
     if (btn) btn.textContent = "⏹";
   } catch (e) {
-    if (btn) btn.textContent = "▶ اسمع";
+    if (btn) btn.textContent = "▶ اسمع (صوت الموبايل)";
     try {
       if (!("speechSynthesis" in window)) throw 0;
+      add("⚠️ صوت الريان الرجالي مشغول دلوقتي (حد أقصى مجاني)، شغّلت صوت الموبايل. اضغط ▶ اسمع بعد دقيقة للصوت الرجالي.", "b");
       browserSpeak(clean);
     } catch (e2) { add("مقدرتش أشغل الصوت على الجهاز ده. اضغط ▶ اسمع تاني.", "b"); }
   }
