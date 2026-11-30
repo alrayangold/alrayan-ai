@@ -38,6 +38,23 @@ def to_english(prompt):
     return data["candidates"][0]["content"]["parts"][0]["text"].strip()[:500]
 
 
+def session_user(headers):
+    """Return the logged-in user dict from the sid cookie, or None (fails closed)."""
+    import re as _re
+    m = _re.search(r"(?:^|;\s*)sid=([A-Za-z0-9_-]{20,64})", headers.get("Cookie", ""))
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not m or not url or not tok:
+        return None
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps([["GET", "sess:" + m.group(1)]]).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            s = json.load(r)[0].get("result")
+        return json.loads(s) if s else None
+    except Exception:
+        return None
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -48,6 +65,8 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_POST(self):
+        if not session_user(self.headers):
+            return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
         try:
             n = int(self.headers.get("Content-Length", 0))
             prompt = str(json.loads(self.rfile.read(n))["prompt"])[:1000].strip()
