@@ -28,6 +28,7 @@
   <div id="acct" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap">
     <button type="button" id="menu" style="flex:0 0 auto;padding:6px 12px;font-size:14px;background:#2a2f3a;color:#eee">☰ محادثاتي</button>
     <span id="who" style="font-size:13px;font-weight:normal;color:#ccc"></span>
+    <a href="/editor" id="edlink" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#b39ddb;color:#111;border-radius:8px;text-decoration:none">✂️ محرر صور وفيديو</a>
     <button type="button" id="adbtn" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#7bd88f;color:#111">🎁 شوف إعلان واكسب صورة</button>
     <button type="button" id="redeem" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#f5c542;color:#111">🎟️ كود التفعيل</button>
     <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
@@ -301,6 +302,7 @@ function updateUI() {
   $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
   $("redeem").style.display = me ? "inline-block" : "none";
   $("adbtn").style.display = me ? "inline-block" : "none";
+  $("edlink").style.display = me ? "inline-block" : "none";
   $("out").style.display = me ? "inline-block" : "none";
   $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
 }
