@@ -79,7 +79,8 @@ def gate(headers, svc):
     key = "use:%s:%s:%s" % (sub, svc, day)
     try:
         r = pipe([["GET", "uflag:" + sub], ["GET", "cfg"], ["EXISTS", "user:" + sess["u"]], ["INCR", key],
-                  ["EXPIRE", key, "172800", "NX"], ["INCR", "usetot:%s:%s" % (sub, svc)]])
+                  ["EXPIRE", key, "172800", "NX"], ["INCR", "usetot:%s:%s" % (sub, svc)],
+                  ["GET", "bonus:%s:%s:%s" % (sub, svc, day)]])
         flags = json.loads(r[0].get("result") or "{}")
         cfg = json.loads(r[1].get("result") or "{}")
         exists, used = int(r[2].get("result") or 0), int(r[3].get("result") or 0)
@@ -87,6 +88,12 @@ def gate(headers, svc):
         plan = "paid" if flags.get("plan") == "paid" and (not flags.get("until") or float(flags["until"]) > _t.time()) else "free"
         limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
         back = lambda: pipe([["DECR", key], ["DECR", "usetot:%s:%s" % (sub, svc)]])
+        try:
+            bonus = int(r[6].get("result") or 0)
+        except Exception:
+            bonus = 0
+        if limit >= 0:
+            limit += bonus
         if not exists:
             pipe([["DEL", key, "usetot:%s:%s" % (sub, svc)]])
             return 401, "الحساب مش موجود، سجّل دخول تاني"
