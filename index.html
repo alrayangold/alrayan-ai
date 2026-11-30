@@ -198,6 +198,23 @@ function addImgDownload(box, url) {
     b.disabled = false;
   };
   box.appendChild(b);
+  return b;
+}
+async function saveImage(im, prompt, box, dl) {
+  const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; box.appendChild(note);
+  try {
+    const sc = Math.min(1, 768 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
+    cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.8));
+    if (dl) dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "alrayan-image-" + Date.now() + ".jpg"; document.body.appendChild(a); a.click(); a.remove(); };
+    const b64 = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(blob); });
+    const r = await fetch("/imgs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", data: b64, prompt }) });
+    const d = await r.json().catch(() => ({}));
+    if (!d.id) { note.textContent = "⚠️ " + (d.error || "الصورة مش محفوظة") + " (تقدر تنزّلها)"; return; }
+    note.textContent = "💾 اتحفظت في حسابك";
+    history.push({ role: "user", text: "🎨 " + prompt }, { role: "model", text: "[[img:" + d.id + "]]" }); saveConv();
+  } catch (e) { note.textContent = "⚠️ مقدرتش أحفظ الصورة (تقدر تنزّلها)"; }
 }
 let lastImgAt = 0;
 async function genImage(text) {
@@ -214,7 +231,8 @@ async function genImage(text) {
     if (!d.url) { wait.textContent = d.error || "حصل خطأ"; return; }
     const im = new Image();
     im.style.maxWidth = "100%"; im.style.borderRadius = "10px";
-    im.onload = () => { wait.textContent = ""; wait.appendChild(im); addImgDownload(wait, d.url); log.scrollTop = log.scrollHeight; };
+    im.crossOrigin = "anonymous";
+    im.onload = () => { wait.textContent = ""; wait.appendChild(im); const dl = addImgDownload(wait, d.url); log.scrollTop = log.scrollHeight; saveImage(im, text, wait, dl); };
     im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
     im.src = d.url;
   } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
@@ -333,7 +351,11 @@ async function refreshList() {
         const g = await hapi({ action: "get", id: it.id });
         history.splice(0, history.length, ...(g.messages || []));
         convId = it.id; log.innerHTML = "";
-        history.forEach(m => { const dv = add(m.text, m.role === "user" ? "u" : "b"); if (m.role !== "user") addPlay(dv, m.text); });
+        history.forEach(m => {
+          const mm = /^\[\[img:([0-9a-f]{16})\]\]$/.exec(m.text || "");
+          if (mm) { const dv = add("", "b"); const im2 = new Image(); im2.src = "/img/" + mm[1]; im2.style.cssText = "max-width:100%;border-radius:10px"; im2.onerror = () => { dv.textContent = "الصورة اتمسحت أو مش متاحة."; }; dv.appendChild(im2);
+            const dl2 = document.createElement("a"); dl2.href = "/img/" + mm[1]; dl2.download = "alrayan-image.jpg"; dl2.textContent = "⬇️ نزّل الصورة"; dl2.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; dv.appendChild(dl2); return; }
+          const dv = add(m.text, m.role === "user" ? "u" : "b"); if (m.role !== "user") addPlay(dv, m.text); });
         $("side").style.display = "none";
       };
       const x = document.createElement("button"); x.type = "button"; x.textContent = "🗑️";
@@ -374,7 +396,7 @@ document.getElementById("f").onsubmit = async (e) => {
     const r = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ history }),
+      body: JSON.stringify({ history: history.map(m => /^\[\[img:/.test(m.text || "") ? { role: m.role, text: "(تم عمل صورة)" } : m) }),
     });
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
