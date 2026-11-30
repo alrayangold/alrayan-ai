@@ -58,18 +58,52 @@ function browserSpeak(text) {
     speechSynthesis.speak(u);
   } catch (e) {}
 }
-async function speak(text) {
-  if (!speakOn) return;
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let unlocked = false;
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  try {
+    audioEl = new Audio(SILENT);
+    const p = audioEl.play(); if (p && p.catch) p.catch(() => { unlocked = false; });
+  } catch (e) { unlocked = false; }
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
+}
+["touchstart", "touchend", "pointerdown", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
+async function speak(text, btn, force) {
+  if (!speakOn && !force) return;
   const clean = text.replace(/[*#`_]/g, "").slice(0, 350);
+  if (btn) btn.textContent = "⏳";
   try {
     const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: clean }) });
     const d = await r.json();
-    if (!d.wav) throw 0;
-    if (audioEl) audioEl.pause();
-    audioEl = new Audio("data:audio/wav;base64," + d.wav);
+    if (!d.wav) throw new Error("no audio");
+    if (!audioEl) audioEl = new Audio();
+    audioEl.pause();
+    audioEl.src = "data:audio/wav;base64," + d.wav;
+    audioEl.onended = () => { if (btn) btn.textContent = "▶ اسمع"; };
     await audioEl.play();
-  } catch (e) { browserSpeak(clean); }
+    if (btn) btn.textContent = "⏹";
+  } catch (e) {
+    if (btn) btn.textContent = "▶ اسمع";
+    try {
+      if (!("speechSynthesis" in window)) throw 0;
+      browserSpeak(clean);
+    } catch (e2) { add("مقدرتش أشغل الصوت على الجهاز ده. اضغط ▶ اسمع تاني.", "b"); }
+  }
+}
+function addPlay(div, text) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = "▶ اسمع";
+  b.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ffcc80;font-size:15px";
+  b.onclick = () => {
+    unlock();
+    if (b.textContent === "⏹") { if (audioEl) audioEl.pause(); try { speechSynthesis.cancel(); } catch (e) {} b.textContent = "▶ اسمع"; return; }
+    speak(text, b, true);
+  };
+  div.appendChild(b);
+  return b;
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 document.getElementById("mic").onclick = () => {
@@ -121,7 +155,7 @@ document.getElementById("f").onsubmit = async (e) => {
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
     wait.textContent = reply;
-    if (d.reply) { history.push({ role: "model", text: reply }); speak(reply); }
+    if (d.reply) { history.push({ role: "model", text: reply }); const pb = addPlay(wait, reply); log.scrollTop = log.scrollHeight; speak(reply, pb, false); }
   } catch (err) {
     wait.textContent = "مفيش اتصال بالسيرفر";
   }
