@@ -28,6 +28,7 @@
   <div id="acct" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap">
     <button type="button" id="menu" style="flex:0 0 auto;padding:6px 12px;font-size:14px;background:#2a2f3a;color:#eee">☰ محادثاتي</button>
     <span id="who" style="font-size:13px;font-weight:normal;color:#ccc"></span>
+    <button type="button" id="redeem" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#f5c542;color:#111">🎟️ كود التفعيل</button>
     <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
   </div><a href="/builder" style="color:#8ab4f8;font-size:14px;font-weight:normal">🛠️ صانع المواقع والتطبيقات</a></header>
 <div id="auth" style="display:flex;position:fixed;inset:0;z-index:50;background:#0f1115;align-items:center;justify-content:center;padding:16px">
@@ -224,7 +225,8 @@ const _f = window.fetch.bind(window);
 window.fetch = async (...a) => { const r = await _f(...a); if (r.status === 401 && String(a[0]) !== "/account") showLogin(); return r; };
 async function hapi(body) { const r = await fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json(); }
 function updateUI() {
-  $("who").textContent = me ? "👤 " + me : "";
+  $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
+  $("redeem").style.display = me ? "inline-block" : "none";
   $("out").style.display = me ? "inline-block" : "none";
   $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
 }
@@ -244,6 +246,18 @@ async function acct(action) {
 $("li").onclick = () => acct("login");
 $("su").onclick = () => acct("signup");
 $("ap").onkeydown = (e) => { if (e.key === "Enter") acct("login"); };
+$("redeem").onclick = async () => {
+  const c = prompt("اكتب كود التفعيل اللي وصلك (مثال: ABCD-EFGH-JKLM)");
+  if (!c) return;
+  const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "redeem", code: c }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) alert("✅ تم التفعيل! حسابك بقى مدفوع" + (d.until ? " لحد " + new Date(d.until * 1000).toLocaleDateString("ar-EG") : "") + "."); else if (r.status !== 401) alert("❌ " + (d.error || "حصل خطأ"));
+  refreshPlan();
+};
+async function refreshPlan() {
+  try { const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) }); const d = await r.json();
+    if (r.ok) { $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; updateUI(); } } catch (e) {}
+}
 $("out").onclick = async () => { await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); history.splice(0, history.length); log.innerHTML = ""; convId = newId(); showLogin(); };
 let saveT = null;
 function saveConv() {
@@ -287,7 +301,7 @@ updateUI();
   try {
     const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) });
     const d = await r.json();
-    if (r.ok && d.name) { me = d.name; $("auth").style.display = "none"; updateUI(); refreshList(); } else showLogin();
+    if (r.ok && d.name) { me = d.name; $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; $("auth").style.display = "none"; updateUI(); refreshList(); } else showLogin();
   } catch (e) { showLogin(); }
 })();
 document.getElementById("f").onsubmit = async (e) => {
