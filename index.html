@@ -31,17 +31,46 @@
     <button type="button" id="redeem" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#f5c542;color:#111">🎟️ كود التفعيل</button>
     <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
   </div><a href="/builder" style="color:#8ab4f8;font-size:14px;font-weight:normal">🛠️ صانع المواقع والتطبيقات</a></header>
-<div id="auth" style="display:flex;position:fixed;inset:0;z-index:50;background:#0f1115;align-items:center;justify-content:center;padding:16px">
-  <div style="width:100%;max-width:360px;background:#171a21;border-radius:14px;padding:18px">
-    <h2 style="color:#f5c542;text-align:center;margin:0 0 12px">الريان AI</h2>
-    <p style="text-align:center;font-size:14px;color:#ccc;margin:0 0 12px">سجّل دخول برقم موبايلك أو اعمل حساب جديد علشان تستخدم الموقع</p>
-    <input id="au" placeholder="رقم الموبايل (مثال 01012345678)" autocomplete="tel" inputmode="tel" style="width:100%;margin-bottom:8px;flex:none">
-    <input id="ap" type="password" placeholder="كلمة السر (8 حروف على الأقل)" autocomplete="current-password" style="width:100%;margin-bottom:8px;flex:none">
-    <div style="display:flex;gap:8px"><button type="button" id="li">دخول</button><button type="button" id="su" style="background:#8ab4f8">حساب جديد</button></div>
-    <p id="ae" style="color:#f88;font-size:14px;min-height:20px;margin:8px 0 0"></p>
-    <p style="font-size:12px;color:#999;margin:8px 0 0">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة (مش بنعرفها). الرقم مش بيتأكد بـ SMS، فاكتب رقمك الحقيقي وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
+<style>
+#auth{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:radial-gradient(circle at 20% 10%,#2a2410 0,#0f1115 45%),#0f1115}
+#auth .card{width:100%;max-width:380px;background:#171a21;border:1px solid #2a2f3a;border-radius:20px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5);margin:auto}
+#auth .logo{width:64px;height:64px;border-radius:20px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(135deg,#f5c542,#e0a800);box-shadow:0 8px 24px rgba(245,197,66,.35)}
+#auth h2{color:#fff;text-align:center;margin:0;font-size:24px}
+#auth .sub{text-align:center;font-size:14px;color:#9aa3b2;margin:6px 0 16px}
+#auth .tabs{display:flex;background:#0f1115;border-radius:12px;padding:4px;margin-bottom:16px;gap:4px}
+#auth .tabs button{flex:1;background:transparent;color:#9aa3b2;padding:10px;border-radius:9px;font-size:15px;border:0}
+#auth .tabs button.on{background:#f5c542;color:#111;font-weight:bold}
+#auth .fld{position:relative;margin-bottom:12px}
+#auth .fld label{display:block;font-size:13px;color:#9aa3b2;margin-bottom:5px}
+#auth .fld input{width:100%;flex:none;background:#0f1115;border:1px solid #2a2f3a;color:#fff;border-radius:12px;padding:14px;font-size:16px;outline:none}
+#auth .fld input:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.18)}
+#auth .eye{position:absolute;left:8px;bottom:6px;background:transparent;color:#9aa3b2;border:0;padding:8px;font-size:18px;width:auto;flex:none}
+#auth .go{width:100%;padding:14px;font-size:17px;border-radius:12px;background:linear-gradient(135deg,#f5c542,#e0a800);color:#111;font-weight:bold;border:0;margin-top:4px;flex:none}
+#auth .err{color:#ff8a80;font-size:14px;min-height:20px;margin:10px 0 0;text-align:center}
+#auth .note{font-size:12px;color:#7d8696;margin:12px 0 0;line-height:1.7;text-align:center}
+</style>
+<div id="auth">
+  <div class="card">
+    <div class="logo">🤖</div>
+    <h2>الريان AI</h2>
+    <p class="sub" id="asub">أهلاً بيك! سجّل دخولك علشان تكمّل</p>
+    <div class="tabs"><button type="button" id="tlogin" class="on">دخول</button><button type="button" id="tsign">حساب جديد</button></div>
+    <div class="fld"><label for="au">📱 رقم الموبايل</label><input id="au" placeholder="01012345678" autocomplete="tel" inputmode="tel" dir="ltr" style="text-align:right"></div>
+    <div class="fld"><label for="ap">🔒 كلمة السر</label><input id="ap" type="password" placeholder="8 حروف على الأقل" autocomplete="current-password" dir="ltr" style="text-align:right;padding-left:48px"><button type="button" class="eye" id="eye" aria-label="إظهار كلمة السر">👁️</button></div>
+    <button type="button" id="li" class="go">دخول</button>
+    <button type="button" id="su" class="go" style="display:none">إنشاء الحساب</button>
+    <p id="ae" class="err"></p>
+    <p class="note">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة. الرقم مش بيتأكد بـ SMS، فاكتب رقمك الحقيقي وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
   </div>
 </div>
+<script>
+(function(){
+  const $=i=>document.getElementById(i);
+  function mode(m){const s=m==="sign";$("tlogin").className=s?"":"on";$("tsign").className=s?"on":"";$("li").style.display=s?"none":"block";$("su").style.display=s?"block":"none";$("ap").autocomplete=s?"new-password":"current-password";$("asub").textContent=s?"اعمل حساب جديد في ثواني":"أهلاً بيك! سجّل دخولك علشان تكمّل";$("ae").textContent="";}
+  $("tlogin").onclick=()=>mode("login");$("tsign").onclick=()=>mode("sign");
+  $("eye").onclick=()=>{const p=$("ap");p.type=p.type==="password"?"text":"password";};
+})();
+</script>
 <div id="side" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6)">
   <div style="width:min(320px,85vw);height:100%;background:#171a21;padding:12px;overflow-y:auto;margin-right:0">
     <button type="button" id="newc" style="width:100%;margin-bottom:10px">➕ محادثة جديدة</button>
@@ -245,7 +274,7 @@ async function acct(action) {
 }
 $("li").onclick = () => acct("login");
 $("su").onclick = () => acct("signup");
-$("ap").onkeydown = (e) => { if (e.key === "Enter") acct("login"); };
+$("ap").onkeydown = (e) => { if (e.key === "Enter") acct($("su").style.display === "block" ? "signup" : "login"); };
 $("redeem").onclick = async () => {
   const c = prompt("اكتب كود التفعيل اللي وصلك (مثال: ABCD-EFGH-JKLM)");
   if (!c) return;
