@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محرر الصور والفيديو - الريان AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11141b;color:#eee;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:12px;max-width:560px;margin:auto}
+h1{font-size:18px;color:#f5c542;margin:4px 0 10px}a{color:#8ab4ff}
+.tabs{display:flex;gap:6px;margin-bottom:10px}button,select,input,textarea{font:inherit}
+button{background:#2a3142;color:#eee;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
+.tabs button{flex:1}.tabs button.on,button.pri{background:#f5c542;color:#111;font-weight:bold}
+.card{background:#1b1f2a;border-radius:12px;padding:10px;margin:8px 0}
+canvas,video{width:100%;border-radius:10px;background:#000;display:block}
+label{display:block;font-size:13px;margin:8px 0 2px;color:#bbb}input[type=range]{width:100%}
+input[type=number],input[type=text],select,textarea{width:100%;background:#0e1118;color:#eee;border:1px solid #333;border-radius:8px;padding:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}small{color:#999}#msg{margin:8px 0;font-weight:bold;min-height:20px}
+progress{width:100%}
+</style></head><body>
+<h1>✂️ محرر الصور والفيديو <a href="/" style="font-size:13px">⬅ رجوع للشات</a></h1>
+<div class="tabs"><button class="on" id="tp">🖼️ صورة</button><button id="tv">🎞️ فيديو</button></div>
+<div id="msg"></div>
+
+<div id="photo">
+  <input type="file" id="pf" accept="image/*">
+  <div class="card"><canvas id="pc" width="320" height="240"></canvas></div>
+  <div class="card">
+    <label>سطوع</label><input type="range" id="p_b" min="50" max="160" value="100">
+    <label>تباين</label><input type="range" id="p_c" min="50" max="160" value="100">
+    <label>ألوان</label><input type="range" id="p_s" min="0" max="200" value="100">
+    <label>تغبيش</label><input type="range" id="p_bl" min="0" max="8" value="0">
+    <div class="row"><div><label>فلتر</label><select id="p_f"><option value="">بدون</option><option value="grayscale(1)">أبيض وأسود</option><option value="sepia(1)">سيبيا</option><option value="hue-rotate(40deg) saturate(1.3)">دافي</option><option value="hue-rotate(-40deg)">بارد</option><option value="invert(1)">معكوس</option></select></div>
+    <div><label>قص</label><select id="p_a"><option value="0">الأصلي</option><option value="1">مربع 1:1</option><option value="0.5625">طولي 9:16</option><option value="1.7778">عرضي 16:9</option></select></div></div>
+    <div class="row"><button id="p_r">↻ لف 90°</button><button id="p_x">↔ اقلب</button></div>
+    <label>نص على الصورة</label><input type="text" id="p_t" maxlength="80" placeholder="اكتب نص (اختياري)">
+    <div class="row"><div><label>مكان النص</label><input type="range" id="p_ty" min="5" max="95" value="85"></div><div><label>حجم</label><input type="range" id="p_ts" min="4" max="20" value="9"></div><div><label>لون</label><input type="color" id="p_tc" value="#ffffff" style="width:100%;height:36px"></div></div>
+  </div>
+  <button class="pri" id="p_dl" style="width:100%">⬇️ حمّل الصورة المعدّلة</button>
+</div>
+
+<div id="video" style="display:none">
+  <input type="file" id="vf" accept="video/*">
+  <div class="card"><video id="vv" playsinline controls muted></video><small id="vi"></small></div>
+  <div class="card">
+    <div class="row"><div><label>بداية القص (ثانية)</label><input type="number" id="v_s" min="0" step="0.1" value="0"></div><div><label>نهاية القص (ثانية)</label><input type="number" id="v_e" min="0" step="0.1" value="0"></div></div>
+    <div class="row"><div><label>السرعة</label><select id="v_sp"><option value="0.5">0.5x بطيء</option><option value="1" selected>1x عادي</option><option value="1.5">1.5x</option><option value="2">2x سريع</option></select></div>
+    <div><label>فلتر</label><select id="v_f"><option value="">بدون</option><option value="grayscale(1)">أبيض وأسود</option><option value="sepia(1)">سيبيا</option><option value="hue-rotate(40deg) saturate(1.3)">دافي</option><option value="hue-rotate(-40deg)">بارد</option><option value="brightness(1.25)">أفتح</option><option value="contrast(1.4)">تباين عالي</option></select></div></div>
+    <div class="row"><div><label>القص</label><select id="v_a"><option value="0">الأصلي</option><option value="1">مربع 1:1</option><option value="0.5625">طولي 9:16</option></select></div>
+    <div><label>الصوت</label><select id="v_m"><option value="1">مع الصوت</option><option value="0">بدون صوت</option></select></div></div>
+    <label>نص على الفيديو</label><input type="text" id="v_t" maxlength="80" placeholder="اكتب نص (اختياري)">
+    <div class="row"><div><label>يظهر من (ث)</label><input type="number" id="v_ts" min="0" step="0.1" value="0"></div><div><label>لحد (ث)</label><input type="number" id="v_te" min="0" step="0.1" value="5"></div><div><label>مكان</label><input type="range" id="v_ty" min="5" max="95" value="85"></div></div>
+  </div>
+  <button class="pri" id="v_go" style="width:100%">🎬 اعمل الفيديو المعدّل</button>
+  <progress id="v_p" value="0" max="100" style="display:none;margin-top:8px"></progress>
+  <div class="card" id="v_out" style="display:none"><video id="vo" controls playsinline></video><a id="v_dl" class="pri" download="alrayan-edit.mp4" style="display:block;text-align:center;margin-top:8px;background:#f5c542;color:#111;padding:10px;border-radius:10px;text-decoration:none;font-weight:bold">⬇️ حمّل الفيديو</a></div>
+  <small>الفيديو بيتعالج على جهازك في وقت حقيقي (ممكن يستغرق بقدر مدة الفيديو) وسيب الشاشة مفتوحة. الحد 90 ثانية و100 ميجا.</small>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const msg=(t,bad)=>{$("msg").textContent=t;$("msg").style.color=bad?"#f88":"#8d8"};
+async function useSvc(s){
+  try{const r=await fetch("/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({use:s})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok)return true;
+    if(r.status===401){msg("لازم تسجّل دخول الأول من صفحة الشات.",true);setTimeout(()=>location.href="/",1800);return false}
+    msg(d.error||"حصل خطأ",true);return false;}catch(e){msg("مفيش اتصال بالسيرفر",true);return false}
+}
+$("tp").onclick=()=>{$("photo").style.display="block";$("video").style.display="none";$("tp").className="on";$("tv").className=""};
+$("tv").onclick=()=>{$("photo").style.display="none";$("video").style.display="block";$("tv").className="on";$("tp").className=""};
+const FILT=(b,c,s,bl,f)=>"brightness("+b+"%) contrast("+c+"%) saturate("+s+"%)"+(bl>0?" blur("+bl+"px)":"")+(f?" "+f:"");
+const HAS_FILTER="filter" in CanvasRenderingContext2D.prototype;
+// ---------- photo ----------
+let img=null,rot=0,flip=false;
+const pc=$("pc"),px=pc.getContext("2d");
+function drawPhoto(target,maxW){
+  if(!img)return;
+  let sw=img.naturalWidth,sh=img.naturalHeight;if(rot%2){[sw,sh]=[sh,sw]}
+  const ar=parseFloat($("p_a").value);let cw=sw,ch=sh,cx=0,cy=0;
+  if(ar){if(sw/sh>ar){cw=sh*ar;cx=(sw-cw)/2}else{ch=sw/ar;cy=(sh-ch)/2}}
+  const k=Math.min(1,maxW/cw);const W=Math.round(cw*k),H=Math.round(ch*k);
+  target.width=W;target.height=H;const g=target.getContext("2d");
+  g.save();g.filter=FILT($("p_b").value,$("p_c").value,$("p_s").value,$("p_bl").value*k,$("p_f").value);
+  g.translate(W/2,H/2);g.scale(k,k);g.translate(-(cx+cw/2),-(cy+ch/2));
+  g.translate(sw/2,sh/2);g.rotate(rot*Math.PI/2);if(flip)g.scale(-1,1);
+  g.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);g.restore();g.filter="none";
+  const t=$("p_t").value.trim();
+  if(t){const fs=Math.round(W*$("p_ts").value/100*1.6);g.font="bold "+fs+"px sans-serif";g.textAlign="center";g.fillStyle=$("p_tc").value;g.strokeStyle="rgba(0,0,0,.8)";g.lineWidth=Math.max(2,fs/8);g.lineJoin="round";const y=H*$("p_ty").value/100;g.strokeText(t,W/2,y,W*.94);g.fillText(t,W/2,y,W*.94)}
+}
+["p_b","p_c","p_s","p_bl","p_f","p_a","p_t","p_ty","p_ts","p_tc"].forEach(i=>$(i).oninput=()=>drawPhoto(pc,720));
+$("p_r").onclick=()=>{rot=(rot+1)%4;drawPhoto(pc,720)};$("p_x").onclick=()=>{flip=!flip;drawPhoto(pc,720)};
+$("pf").onchange=()=>{const f=$("pf").files[0];if(!f)return;if(f.size>25e6){msg("الصورة كبيرة (الحد 25 ميجا)",true);return}
+  const i=new Image();i.onload=()=>{img=i;rot=0;flip=false;msg("");drawPhoto(pc,720)};i.onerror=()=>msg("مش قادر أفتح الصورة",true);i.src=URL.createObjectURL(f)};
+$("p_dl").onclick=async()=>{if(!img){msg("اختار صورة الأول",true);return}
+  if(!(await useSvc("pedit")))return;
+  const c=document.createElement("canvas");drawPhoto(c,2048);
+  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="alrayan-edit.jpg";document.body.appendChild(a);a.click();a.remove();msg("✅ اتحملت الصورة")},"image/jpeg",.92)};
+// ---------- video ----------
+const vv=$("vv");let vfile=null,busy=false;
+$("vf").onchange=()=>{const f=$("vf").files[0];if(!f)return;
+  if(f.size>100e6){msg("الفيديو كبير (الحد 100 ميجا)",true);return}
+  vfile=f;vv.src=URL.createObjectURL(f);vv.onloadedmetadata=()=>{const d=vv.duration||0;
+    if(!isFinite(d)||d<=0){msg("مش قادر أقرا مدة الفيديو",true);return}
+    $("v_s").value=0;$("v_e").value=Math.min(d,90).toFixed(1);$("v_te").value=Math.min(d,5).toFixed(1);
+    $("vi").textContent="المدة: "+d.toFixed(1)+" ثانية، "+vv.videoWidth+"x"+vv.videoHeight+(d>90?" (هيتقص لأول 90 ثانية)":"");msg("")};
+  vv.onerror=()=>msg("المتصفح مش قادر يشغّل الفيديو ده. جرّب MP4.",true)};
+function pickType(){for(const t of ["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9,opus","video/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t;return""}
+$("v_go").onclick=async()=>{
+  if(busy)return;if(!vfile){msg("اختار فيديو الأول",true);return}
+  if(!window.MediaRecorder){msg("المتصفح مش بيدعم تسجيل الفيديو. استخدم Chrome.",true);return}
+  let s=Math.max(0,parseFloat($("v_s").value)||0),e=Math.min(vv.duration,parseFloat($("v_e").value)||vv.duration);
+  if(e-s<0.5){msg("مدة القص لازم تكون أكتر من نص ثانية",true);return}
+  if(e-s>90)e=s+90;
+  const sp=parseFloat($("v_sp").value);
+  if(!(await useSvc("vedit")))return;
+  busy=true;$("v_go").disabled=true;$("v_out").style.display="none";$("v_p").style.display="block";
+  try{
+    const ar=parseFloat($("v_a").value);let sw=vv.videoWidth,sh=vv.videoHeight,cx=0,cy=0,cw=sw,ch=sh;
+    if(ar){if(sw/sh>ar){cw=Math.round(sh*ar);cx=Math.round((sw-cw)/2)}else{ch=Math.round(sw/ar);cy=Math.round((sh-ch)/2)}}
+    const k=Math.min(1,720/Math.max(cw,ch));const W=Math.round(cw*k/2)*2,H=Math.round(ch*k/2)*2;
+    const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+    const filt=$("v_f").value,txt=$("v_t").value.trim(),t0=parseFloat($("v_ts").value)||0,t1=parseFloat($("v_te").value)||0,ty=$("v_ty").value/100;
+    const v=document.createElement("video");v.src=vv.src;v.playsInline=true;v.preload="auto";
+    await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error("load"))});
+    v.currentTime=s;await new Promise(r=>{v.onseeked=r;setTimeout(r,2000)});
+    v.playbackRate=sp;
+    const out=c.captureStream(30);let actx=null;
+    if($("v_m").value==="1"){try{actx=new (window.AudioContext||window.webkitAudioContext)();const src=actx.createMediaElementSource(v);const dst=actx.createMediaStreamDestination();src.connect(dst);dst.stream.getAudioTracks().forEach(t=>out.addTrack(t))}catch(_){actx=null}}
+    const type=pickType();const rec=new MediaRecorder(out,{mimeType:type||undefined,videoBitsPerSecond:3500000});const chunks=[];
+    rec.ondataavailable=ev=>ev.data.size&&chunks.push(ev.data);
+    const done=new Promise(r=>rec.onstop=r);
+    const draw=()=>{g.filter=HAS_FILTER?(filt||"none"):"none";g.drawImage(v,cx,cy,cw,ch,0,0,W,H);g.filter="none";
+      if(txt){const out_t=v.currentTime-s;const real=(v.currentTime-s);if(real>=t0&&real<=t1){const fs=Math.round(W*.075);g.font="bold "+fs+"px sans-serif";g.textAlign="center";g.fillStyle="#fff";g.strokeStyle="rgba(0,0,0,.85)";g.lineWidth=Math.max(2,fs/8);g.lineJoin="round";g.strokeText(txt,W/2,H*ty,W*.94);g.fillText(txt,W/2,H*ty,W*.94)}}};
+    rec.start(500);if(actx&&actx.state==="suspended")await actx.resume();
+    await v.play();
+    let last=performance.now();
+    await new Promise(res=>{const tick=()=>{draw();$("v_p").value=Math.min(100,(v.currentTime-s)/(e-s)*100);
+      if(v.currentTime>=e||v.ended){res();return}
+      if(performance.now()-last>20000&&false){res();return}
+      requestAnimationFrame(tick)};tick();
+      // fallback timer in case rAF is throttled
+      const iv=setInterval(()=>{if(v.currentTime>=e||v.ended){clearInterval(iv)}else if(document.hidden){draw()}},250)});
+    v.pause();rec.stop();await done;if(actx)actx.close();
+    const mt=(type||"video/webm").split(";")[0];const blob=new Blob(chunks,{type:mt});
+    const url=URL.createObjectURL(blob);$("vo").src=url;$("v_dl").href=url;$("v_dl").download="alrayan-edit."+(mt.includes("mp4")?"mp4":"webm");
+    $("v_out").style.display="block";window.__vdone={type:mt,size:blob.size,w:W,h:H,dur:e-s,sp:sp};
+    msg("✅ الفيديو جاهز ("+(blob.size/1e6).toFixed(1)+" ميجا)"+(HAS_FILTER||!filt?"":" - المتصفح ده مش بيدعم الفلاتر على الفيديو"));
+  }catch(err){msg("حصل خطأ أثناء المعالجة: "+(err.message||err),true)}
+  busy=false;$("v_go").disabled=false;$("v_p").style.display="none";
+};
+</script></body></html>
