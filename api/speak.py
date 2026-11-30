@@ -68,6 +68,56 @@ def session_user(headers):
         return None
 
 
+DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
+SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت"}
+
+
+def gate(headers, svc):
+    """Session + ban + service switch + daily plan limit. Returns (http_code, arabic_message); (0, "") means allowed."""
+    import time as _t
+    sess = session_user(headers)
+    if not sess or not sess.get("sub") or not sess.get("u"):
+        return 401, "لازم تسجّل دخول الأول"
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+
+    def pipe(cmds):
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(cmds).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    sub = sess["sub"]
+    day = _t.strftime("%Y-%m-%d", _t.gmtime(_t.time() + 7200))
+    key = "use:%s:%s:%s" % (sub, svc, day)
+    try:
+        r = pipe([["GET", "uflag:" + sub], ["GET", "cfg"], ["EXISTS", "user:" + sess["u"]], ["INCR", key],
+                  ["EXPIRE", key, "172800", "NX"], ["INCR", "usetot:%s:%s" % (sub, svc)]])
+        flags = json.loads(r[0].get("result") or "{}")
+        cfg = json.loads(r[1].get("result") or "{}")
+        exists, used = int(r[2].get("result") or 0), int(r[3].get("result") or 0)
+        services = {**DEFAULT_CFG["services"], **(cfg.get("services") or {})}
+        plan = "paid" if flags.get("plan") == "paid" else "free"
+        limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
+        if not exists:
+            return 401, "الحساب مش موجود، سجّل دخول تاني"
+        back = lambda: pipe([["DECR", key], ["DECR", "usetot:%s:%s" % (sub, svc)]])
+        if flags.get("banned"):
+            back()
+            return 403, "حسابك موقوف. تواصل مع صاحب الموقع."
+        if not services.get(svc, True):
+            back()
+            return 503, "خدمة %s متوقفة مؤقتًا. جرّب بعدين." % SVC_AR.get(svc, svc)
+        if limit >= 0 and used > limit:
+            back()
+            return 429, "وصلت الحد اليومي لخدمة %s (%d في اليوم%s). جرّب بكرة%s." % (
+                SVC_AR.get(svc, svc), limit, " في الباقة المجانية" if plan == "free" else "",
+                " أو اطلب الترقية للباقة المدفوعة" if plan == "free" else "")
+        return 0, ""
+    except Exception:
+        return 503, "الخدمة مش متاحة دلوقتي، جرّب تاني"
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -78,8 +128,9 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_POST(self):
-        if not session_user(self.headers):
-            return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+        _c, _m = gate(self.headers, "voice")
+        if _c:
+            return self._send({"error": _m, "login": _c == 401}, _c)
         try:
             n = int(self.headers.get("Content-Length", 0))
             text = str(json.loads(self.rfile.read(n))["text"]).strip()[:350]
