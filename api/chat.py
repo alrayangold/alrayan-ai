@@ -6,6 +6,29 @@ SYSTEM = ("أنت «الريان AI»، المساعد الذكي لوكالة �
           "ولا تخترع معلومات، وتقول بصراحة لو مش عارف. "
           "تساعد في البرمجة والتصميم والكتابة والدراسة وحل المشكلات.")
 
+def kv(*cmds):
+    """Best-effort Redis REST pipeline; never raises."""
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not url or not tok:
+        return None
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(list(cmds)).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    except Exception:
+        return None
+
+
+def log_event(kind, text=""):
+    import time
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    cmds = [["INCR", "stat:" + kind], ["INCR", "stat:%s:%s" % (kind, day)]]
+    if text:
+        cmds += [["LPUSH", "recent:" + kind, json.dumps({"t": int(time.time()), "q": text[:300]}, ensure_ascii=False)],
+                 ["LTRIM", "recent:" + kind, "0", "49"]]
+    kv(*cmds)
+
 
 def ask(history):
     key = os.environ.get("GEMINI_API_KEY", "")
@@ -35,7 +58,12 @@ class handler(BaseHTTPRequestHandler):
         try:
             n = int(self.headers.get("Content-Length", 0))
             history = json.loads(self.rfile.read(n))["history"]
-            self._send({"reply": ask(history)})
+            reply = ask(history)
+            try:
+                log_event("chat", str(history[-1]["text"]))
+            except Exception:
+                pass
+            self._send({"reply": reply})
         except urllib.error.HTTPError as e:
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
         except Exception:
