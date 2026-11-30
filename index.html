@@ -6,19 +6,21 @@
 <title>الريان AI</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: sans-serif; background: #0f1115; color: #eee;
-         display: flex; flex-direction: column; height: 100vh; }
-  header { padding: 14px; text-align: center; font-weight: bold; color: #f5c542;
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0f1115; color: #eee;
+         display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header { padding: 12px; text-align: center; font-weight: bold; color: #f5c542; font-size: 16px;
            background: #171a21; border-bottom: 1px solid #2a2f3a; }
-  #log { flex: 1; overflow-y: auto; padding: 14px; }
-  .m { max-width: 85%; padding: 10px 14px; margin: 8px 0; border-radius: 14px;
-       white-space: pre-wrap; line-height: 1.6; }
-  .u { background: #f5c542; color: #111; margin-right: auto; margin-left: 0; }
-  .b { background: #232834; margin-left: auto; margin-right: 0; }
-  form { display: flex; gap: 8px; padding: 10px; background: #171a21; }
-  input { flex: 1; padding: 12px; border-radius: 10px; border: 0; font-size: 16px; }
-  button { padding: 12px 18px; border: 0; border-radius: 10px; background: #f5c542;
-           font-weight: bold; font-size: 16px; }
+  #log { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px; min-height: 0; }
+  .m { max-width: 88%; padding: 10px 14px; margin: 8px 0; border-radius: 14px; font-size: 16px;
+       white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+  .u { background: #f5c542; color: #111; margin-right: 0; margin-left: auto; }
+  .b { background: #232834; margin-left: 0; margin-right: auto; }
+  .m img { max-width: 100%; height: auto; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #171a21; width: 100%; }
+  input { flex: 1 1 100%; min-width: 0; padding: 12px; border-radius: 10px; border: 0; font-size: 16px; }
+  button { flex: 1 1 0; min-width: 0; padding: 12px 8px; border: 0; border-radius: 10px; background: #f5c542;
+           font-weight: bold; font-size: 15px; color: #111; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -26,10 +28,10 @@
 <div id="log"></div>
 <form id="f">
   <input id="t" placeholder="اكتب رسالتك..." autocomplete="off">
-  <button>إرسال</button>
+  <button style="flex:1.2 1 0">إرسال ➤</button>
   <button type="button" id="img" style="background:#8ab4f8">🎨 صورة</button>
-  <button type="button" id="mic" style="background:#a5d6a7">🎤</button>
-  <button type="button" id="spk" style="background:#ffcc80">🔊</button>
+  <button type="button" id="mic" style="background:#a5d6a7">🎤 صوت</button>
+  <button type="button" id="spk" style="background:#ffcc80">🔊 النطق شغال</button>
 </form>
 <script>
 const log = document.getElementById("log");
@@ -45,7 +47,7 @@ function add(text, cls) {
 let speakOn = true, audioEl = null;
 document.getElementById("spk").onclick = (e) => {
   speakOn = !speakOn;
-  e.target.textContent = speakOn ? "🔊" : "🔇";
+  e.target.textContent = speakOn ? "🔊 النطق شغال" : "🔇 النطق موقوف";
   if (!speakOn) { if (audioEl) audioEl.pause(); speechSynthesis.cancel(); }
 };
 function browserSpeak(text) {
