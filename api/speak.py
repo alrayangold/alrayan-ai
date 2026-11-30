@@ -134,7 +134,7 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": _m, "login": _c == 401}, _c)
         try:
             n = int(self.headers.get("Content-Length", 0))
-            text = str(json.loads(self.rfile.read(n))["text"]).strip()[:350]
+            text = str(json.loads(self.rfile.read(n))["text"]).strip()[:900]
             if not text:
                 return self._send({"error": "no text"}, 400)
             w = tts(text, "Charon")
