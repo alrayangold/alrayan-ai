@@ -24,7 +24,30 @@
 </style>
 </head>
 <body>
-<header>الريان AI | وكالة الريان جولد بلس<br><a href="/builder" style="color:#8ab4f8;font-size:14px;font-weight:normal">🛠️ صانع المواقع والتطبيقات</a></header>
+<header>الريان AI | وكالة الريان جولد بلس
+  <div id="acct" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap">
+    <button type="button" id="menu" style="flex:0 0 auto;padding:6px 12px;font-size:14px;background:#2a2f3a;color:#eee">☰ محادثاتي</button>
+    <span id="who" style="font-size:13px;font-weight:normal;color:#ccc"></span>
+    <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
+  </div><a href="/builder" style="color:#8ab4f8;font-size:14px;font-weight:normal">🛠️ صانع المواقع والتطبيقات</a></header>
+<div id="auth" style="display:flex;position:fixed;inset:0;z-index:50;background:#0f1115;align-items:center;justify-content:center;padding:16px">
+  <div style="width:100%;max-width:360px;background:#171a21;border-radius:14px;padding:18px">
+    <h2 style="color:#f5c542;text-align:center;margin:0 0 12px">الريان AI</h2>
+    <p style="text-align:center;font-size:14px;color:#ccc;margin:0 0 12px">سجّل دخول أو اعمل حساب جديد علشان تستخدم الموقع</p>
+    <input id="au" placeholder="اسم المستخدم (إنجليزي)" autocomplete="username" autocapitalize="none" style="width:100%;margin-bottom:8px;flex:none">
+    <input id="ap" type="password" placeholder="كلمة السر (8 حروف على الأقل)" autocomplete="current-password" style="width:100%;margin-bottom:8px;flex:none">
+    <div style="display:flex;gap:8px"><button type="button" id="li">دخول</button><button type="button" id="su" style="background:#8ab4f8">حساب جديد</button></div>
+    <p id="ae" style="color:#f88;font-size:14px;min-height:20px;margin:8px 0 0"></p>
+    <p style="font-size:12px;color:#999;margin:8px 0 0">بنحفظ اسم المستخدم وكلمة السر مشفرة (مش بنعرف كلمة سرك) ومحادثاتك. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
+  </div>
+</div>
+<div id="side" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6)">
+  <div style="width:min(320px,85vw);height:100%;background:#171a21;padding:12px;overflow-y:auto;margin-right:0">
+    <button type="button" id="newc" style="width:100%;margin-bottom:10px">➕ محادثة جديدة</button>
+    <div id="hint" style="font-size:13px;color:#aaa;margin-bottom:8px"></div>
+    <div id="convs"></div>
+  </div>
+</div>
 <div id="log"></div>
 <form id="f">
   <input id="t" placeholder="اكتب رسالتك..." autocomplete="off">
@@ -192,6 +215,81 @@ document.getElementById("bld").onclick = (e) => {
   document.getElementById("t").placeholder = buildMode ? "اوصف الموقع أو التطبيق اللي عايزه..." : "اكتب رسالتك...";
   if (buildMode) add("وضع صانع المواقع شغال 🛠️ اوصف الموقع أو التطبيق وابعت، وهطلعلك معاينة ولينك.", "b");
 };
+
+let me = null;
+const $ = (i) => document.getElementById(i);
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("") + "a";
+let convId = newId();
+const _f = window.fetch.bind(window);
+window.fetch = async (...a) => { const r = await _f(...a); if (r.status === 401 && String(a[0]) !== "/account") showLogin(); return r; };
+async function hapi(body) { const r = await fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json(); }
+function updateUI() {
+  $("who").textContent = me ? "👤 " + me : "";
+  $("out").style.display = me ? "inline-block" : "none";
+  $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
+}
+function showLogin() { me = null; $("auth").style.display = "flex"; updateUI(); $("convs").innerHTML = ""; }
+async function acct(action) {
+  $("ae").textContent = "";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value }) });
+    const d = await r.json();
+    if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
+    me = d.name; $("ap").value = ""; $("auth").style.display = "none"; updateUI();
+    if (history.length) saveConv();
+    refreshList();
+  } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; }
+}
+$("li").onclick = () => acct("login");
+$("su").onclick = () => acct("signup");
+$("ap").onkeydown = (e) => { if (e.key === "Enter") acct("login"); };
+$("out").onclick = async () => { await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); history.splice(0, history.length); log.innerHTML = ""; convId = newId(); showLogin(); };
+let saveT = null;
+function saveConv() {
+  if (!me || !history.length) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { hapi({ action: "save", id: convId, title: history[0].text.slice(0, 50), messages: history }).catch(() => {}); }, 300);
+}
+async function refreshList() {
+  const box = $("convs"); box.innerHTML = "";
+  if (!me) return;
+  try {
+    const d = await hapi({ action: "list" });
+    (d.items || []).forEach(it => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:6px;margin:6px 0";
+      const b = document.createElement("button"); b.type = "button"; b.textContent = it.title || "محادثة";
+      b.style.cssText = "flex:1;text-align:right;background:#232834;color:#eee;font-weight:normal;overflow:hidden;text-overflow:ellipsis";
+      b.onclick = async () => {
+        const g = await hapi({ action: "get", id: it.id });
+        history.splice(0, history.length, ...(g.messages || []));
+        convId = it.id; log.innerHTML = "";
+        history.forEach(m => { const dv = add(m.text, m.role === "user" ? "u" : "b"); if (m.role !== "user") addPlay(dv, m.text); });
+        $("side").style.display = "none";
+      };
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "🗑️";
+      x.style.cssText = "flex:0 0 44px;background:#3a2a2a;color:#eee";
+      x.onclick = async () => { if (confirm("مسح المحادثة دي؟")) { await hapi({ action: "delete", id: it.id }); refreshList(); } };
+      row.appendChild(b); row.appendChild(x); box.appendChild(row);
+    });
+    if (!(d.items || []).length) box.textContent = "لسه مفيش محادثات محفوظة.";
+  } catch (e) {}
+}
+$("menu").onclick = () => { $("side").style.display = "block"; refreshList(); };
+$("side").onclick = (e) => { if (e.target === $("side")) $("side").style.display = "none"; };
+$("newc").onclick = () => {
+  history.splice(0, history.length); convId = newId(); log.innerHTML = "";
+  add("محادثة جديدة. اسألني في أي حاجة.", "b"); $("side").style.display = "none";
+};
+updateUI();
+(async () => {
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) });
+    const d = await r.json();
+    if (r.ok && d.name) { me = d.name; $("auth").style.display = "none"; updateUI(); refreshList(); } else showLogin();
+  } catch (e) { showLogin(); }
+})();
 document.getElementById("f").onsubmit = async (e) => {
   e.preventDefault();
   const t = document.getElementById("t");
@@ -211,7 +309,7 @@ document.getElementById("f").onsubmit = async (e) => {
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
     wait.textContent = reply;
-    if (d.reply) { history.push({ role: "model", text: reply }); const pb = addPlay(wait, reply);
+    if (d.reply) { history.push({ role: "model", text: reply }); saveConv(); const pb = addPlay(wait, reply);
       if (BUILD_RE.test(text) && MAKE_RE.test(text)) { const sb = document.createElement("button"); sb.type = "button"; sb.textContent = "🛠️ اعمله دلوقتي بصانع المواقع";
         sb.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ce93d8;font-size:15px";
         sb.onclick = () => { sb.disabled = true; buildSite(text, ""); }; wait.appendChild(sb); } log.scrollTop = log.scrollHeight; speak(reply, pb, false); }
