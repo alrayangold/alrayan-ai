@@ -99,9 +99,10 @@ def gate(headers, svc):
         services = {**DEFAULT_CFG["services"], **(cfg.get("services") or {})}
         plan = "paid" if flags.get("plan") == "paid" and (not flags.get("until") or float(flags["until"]) > _t.time()) else "free"
         limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
-        if not exists:
-            return 401, "الحساب مش موجود، سجّل دخول تاني"
         back = lambda: pipe([["DECR", key], ["DECR", "usetot:%s:%s" % (sub, svc)]])
+        if not exists:
+            pipe([["DEL", key, "usetot:%s:%s" % (sub, svc)]])
+            return 401, "الحساب مش موجود، سجّل دخول تاني"
         if flags.get("banned"):
             back()
             return 403, "حسابك موقوف. تواصل مع صاحب الموقع."
