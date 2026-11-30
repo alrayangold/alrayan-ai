@@ -1,6 +1,29 @@
 import json, os, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler
 
+def kv(*cmds):
+    """Best-effort Redis REST pipeline; never raises."""
+    url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+    if not url or not tok:
+        return None
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(list(cmds)).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return json.load(r)
+    except Exception:
+        return None
+
+
+def log_event(kind, text=""):
+    import time
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    cmds = [["INCR", "stat:" + kind], ["INCR", "stat:%s:%s" % (kind, day)]]
+    if text:
+        cmds += [["LPUSH", "recent:" + kind, json.dumps({"t": int(time.time()), "q": text[:300]}, ensure_ascii=False)],
+                 ["LTRIM", "recent:" + kind, "0", "49"]]
+    kv(*cmds)
+
 
 def to_english(prompt):
     key = os.environ.get("GEMINI_API_KEY", "")
@@ -37,6 +60,7 @@ class handler(BaseHTTPRequestHandler):
             seed = int.from_bytes(os.urandom(3), "big")
             url = "https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&seed=%d" % (
                 urllib.parse.quote(en), seed)
+            log_event("image", prompt)
             self._send({"url": url, "prompt": en})
         except Exception:
             self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
