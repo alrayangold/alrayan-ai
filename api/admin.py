@@ -198,6 +198,18 @@ class handler(BaseHTTPRequestHandler):
             ident = next((i for i, u in all_users() if u.get("sub") == sub), None)
             if not ident:
                 return {"error": "not found"}
+            try:
+                allm = (kv(["HGETALL", "imgs:" + sub]) or [{}])[0].get("result") or []
+                metas = [json.loads(allm[i + 1]) for i in range(0, len(allm), 2)]
+                if metas and os.environ.get("BLOB_READ_WRITE_TOKEN"):
+                    rq = urllib.request.Request("https://vercel.com/api/blob/delete", json.dumps({"urls": [m["url"] for m in metas]}).encode(),
+                                                {"Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"], "x-api-version": "12", "Content-Type": "application/json"}, method="POST")
+                    urllib.request.urlopen(rq, timeout=15).read()
+                if metas:
+                    kv(["DECRBY", "stat:imgbytes", str(sum(m.get("n", 0) for m in metas))])
+            except Exception:
+                pass
+            kv(["DEL", "imgs:" + sub])
             kv(["DEL", "user:" + ident, "uflag:" + sub, "hmeta:" + sub, "hdata:" + sub] +
                ["usetot:%s:%s" % (sub, v) for v in SVCS] + ["use:%s:%s:%s" % (sub, v, today()) for v in SVCS],
                ["DECR", "stat:users"])
