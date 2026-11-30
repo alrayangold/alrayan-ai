@@ -22,6 +22,8 @@ pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:
 <div id="st"></div>
 <iframe id="pv" sandbox="allow-scripts allow-forms allow-modals"></iframe>
 <div class="row"><button id="cp" class="g">📋 انسخ الكود</button><button id="dl" class="g">⬇️ نزّل ملف</button><button id="sh" class="s">👁️ الكود</button></div>
+<div id="lk" style="display:none" class="row"><input id="lu" readonly style="flex:1 1 100%;padding:12px;border-radius:10px;border:0;direction:ltr"><button id="lc" class="g">🔗 انسخ اللينك</button><button id="lo" class="s">↗️ افتح في صفحة</button></div>
+<p id="lw" style="display:none;font-size:13px;color:#999">اللينك عام: أي حد معاه اللينك يقدر يفتحه، وبيفضل 30 يوم.</p>
 <pre id="code" style="display:none"></pre>
 <script>
 let code="";const $=i=>document.getElementById(i);
@@ -32,7 +34,7 @@ async function run(edit){
     const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:d,code:edit?code:""})});
     const j=await r.json();
     if(!j.code){$("st").textContent=j.error||"حصل خطأ";return;}
-    code=j.code;$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
+    code=j.code;if(j.id){const u=location.origin+"/s/"+j.id;$("lu").value=u;$("lk").style.display="flex";$("lw").style.display="block";$("lo").onclick=()=>window.open(u,"_blank");$("lc").onclick=async()=>{try{await navigator.clipboard.writeText(u);$("st").textContent="🔗 اتنسخ";}catch(e){$("lu").select();}};}else{$("lk").style.display="none";}$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل";}
   $("go").disabled=$("ed").disabled=false;
 }
