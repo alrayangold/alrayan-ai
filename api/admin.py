@@ -46,7 +46,9 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": "admin not configured"}, 503)
         try:
             n = int(self.headers.get("Content-Length", 0))
-            pw = str(json.loads(self.rfile.read(n)).get("password", ""))
+            body = json.loads(self.rfile.read(n))
+            pw = str(body.get("password", ""))
+            user = str(body.get("username", ""))
         except Exception:
             return self._send({"error": "bad request"}, 400)
         fails = kv(["GET", "admin:fail"])
@@ -55,9 +57,11 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"error": "too many attempts, try again in 15 minutes"}, 429)
         except Exception:
             pass
-        if not hmac.compare_digest(pw.encode(), admin.encode()):
+        ok_pw = hmac.compare_digest(pw.encode(), admin.encode())
+        ok_user = hmac.compare_digest(user.encode(), os.environ.get("ADMIN_USER", "mm").encode())
+        if not (ok_pw and ok_user):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
-            return self._send({"error": "wrong password"}, 401)
+            return self._send({"error": "wrong username or password"}, 401)
         import time
         days = [time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400 * i)) for i in range(7)]
         cmds = [["GET", "stat:" + k] for k in ("chat", "image", "voice")]
