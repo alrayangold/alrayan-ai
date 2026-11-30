@@ -28,6 +28,7 @@
   <div id="acct" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap">
     <button type="button" id="menu" style="flex:0 0 auto;padding:6px 12px;font-size:14px;background:#2a2f3a;color:#eee">☰ محادثاتي</button>
     <span id="who" style="font-size:13px;font-weight:normal;color:#ccc"></span>
+    <button type="button" id="adbtn" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#7bd88f;color:#111">🎁 شوف إعلان واكسب صورة</button>
     <button type="button" id="redeem" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#f5c542;color:#111">🎟️ كود التفعيل</button>
     <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
   </div><a href="/builder" style="color:#8ab4f8;font-size:14px;font-weight:normal">🛠️ صانع المواقع والتطبيقات</a></header>
@@ -299,6 +300,7 @@ async function hapi(body) { const r = await fetch("/history", { method: "POST", 
 function updateUI() {
   $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
   $("redeem").style.display = me ? "inline-block" : "none";
+  $("adbtn").style.display = me ? "inline-block" : "none";
   $("out").style.display = me ? "inline-block" : "none";
   $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
 }
@@ -325,6 +327,37 @@ $("redeem").onclick = async () => {
   const d = await r.json().catch(() => ({}));
   if (r.ok) alert("✅ تم التفعيل! حسابك بقى مدفوع" + (d.until ? " لحد " + new Date(d.until * 1000).toLocaleDateString("ar-EG") : "") + "."); else if (r.status !== 401) alert("❌ " + (d.error || "حصل خطأ"));
   refreshPlan();
+};
+
+const adM = document.createElement("div");
+adM.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:99;padding:14px";
+adM.innerHTML = '<div style="background:#1b1f2a;border-radius:16px;max-width:420px;width:100%;padding:14px;text-align:center"><div id="adTag" style="font-size:12px;color:#aaa">إعلان</div><div id="adBody"></div><div id="adMsg" style="margin:10px 0;font-weight:bold"></div><button id="adClose" style="display:none;padding:10px 18px">تمام</button></div>';
+document.body.appendChild(adM);
+const aesc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+$("adClose").onclick = () => { adM.style.display = "none"; };
+async function adApi(b) { const r = await _f("/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }); return { ok: r.ok, d: await r.json().catch(() => ({})) }; }
+$("adbtn").onclick = async () => {
+  adM.style.display = "flex"; $("adClose").style.display = "none"; $("adBody").innerHTML = ""; $("adMsg").textContent = "بحمّل الإعلان...";
+  const g = await adApi({ action: "get" });
+  if (!g.ok || !g.d.ad) { $("adMsg").textContent = g.d.error || (g.d.reason === "cap" ? "خلّصت إعلانات النهارده، جرّب بكرة 🙏" : "مفيش إعلانات متاحة دلوقتي."); $("adClose").style.display = "inline-block"; return; }
+  const a = g.d.ad;
+  let h = "";
+  if (a.img && (a.img.startsWith("https://") || a.img.startsWith("data:image/jpeg;base64,"))) h += '<img src="' + aesc(a.img) + '" style="max-width:100%;max-height:260px;border-radius:10px">';
+  if (a.title) h += '<h3 style="color:#f5c542;margin:8px 0">' + aesc(a.title) + "</h3>";
+  if (a.text) h += "<p>" + aesc(a.text) + "</p>";
+  if (a.link && a.link.startsWith("https://")) h += '<a href="' + aesc(a.link) + '" target="_blank" rel="noopener noreferrer nofollow" style="color:#8ab4ff">🔗 افتح الرابط</a>';
+  $("adBody").innerHTML = h;
+  const st = await adApi({ action: "start", ad: a.id });
+  if (!st.ok) { $("adMsg").textContent = st.d.error || "حصل خطأ"; $("adClose").style.display = "inline-block"; return; }
+  let left = st.d.seconds; const t0 = Date.now();
+  const iv = setInterval(async () => {
+    left = st.d.seconds - Math.floor((Date.now() - t0) / 1000);
+    if (left > 0) { $("adMsg").textContent = "استنى " + left + " ثانية عشان تاخد المكافأة..."; return; }
+    clearInterval(iv); $("adMsg").textContent = "بسلّمك المكافأة...";
+    const c = await adApi({ action: "claim", token: st.d.token });
+    $("adMsg").textContent = c.ok ? "🎉 كسبت " + c.d.reward + " محاولة صورة زيادة النهارده!" : (c.d.error || "حصل خطأ");
+    $("adClose").style.display = "inline-block";
+  }, 500);
 };
 async function refreshPlan() {
   try { const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) }); const d = await r.json();
