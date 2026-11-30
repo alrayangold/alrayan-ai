@@ -177,7 +177,7 @@ async function buildSite(text, editCode) {
       wait.appendChild(a);
       mk("↗️ افتح", () => window.open(u, "_blank"), "#8ab4f8");
       mk("🔗 انسخ اللينك", async () => { try { await navigator.clipboard.writeText(u); } catch (e) { prompt("انسخ اللينك", u); } });
-      const n = document.createElement("div"); n.textContent = "ملحوظة: اللينك عام، أي حد معاه يقدر يفتحه، وبيفضل 30 يوم.";
+      const n = document.createElement("div"); n.textContent = "ملحوظة: اللينك عام، أي حد معاه يقدر يفتحه، وبيفضل لحد 1000 يوم (حوالي 3 سنين)، أو لحد ما يتعمل 300 موقع جديد وبعدها الأقدم بيتمسح.";
       n.style.cssText = "font-size:12px;color:#999;margin-top:6px"; wait.appendChild(n);
     }
     mk("📋 انسخ الكود", async () => { try { await navigator.clipboard.writeText(d.code); } catch (e) { prompt("انسخ الكود", d.code); } }, "#a5d6a7");
