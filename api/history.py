@@ -31,10 +31,8 @@ class handler(BaseHTTPRequestHandler):
             if n > 300000:
                 return self._send({"error": "too big"}, 413)
             body = json.loads(self.rfile.read(n))
-            token = str(body.get("token", ""))
-            if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", token):
-                return self._send({"error": "auth"}, 401)
-            s = kv(["GET", "sess:" + token])[0].get("result")
+            m = re.search(r"(?:^|;\s*)sid=([A-Za-z0-9_-]{20,64})", self.headers.get("Cookie", ""))
+            s = kv(["GET", "sess:" + m.group(1)])[0].get("result") if m else None
             if not s:
                 return self._send({"error": "auth"}, 401)
             sub = json.loads(s)["sub"]
