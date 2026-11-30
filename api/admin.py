@@ -114,6 +114,53 @@ class handler(BaseHTTPRequestHandler):
         try:
             if act == "users":
                 return self._send(self.users())
+            if act == "adslist":
+                raw = (kv(["HGETALL", "ads"]) or [{}])[0].get("result") or []
+                ads = []
+                for i in range(0, len(raw), 2):
+                    try:
+                        ads.append(json.loads(raw[i + 1]))
+                    except Exception:
+                        pass
+                c = kv(["GET", "adcfg"])
+                try:
+                    cfgj = json.loads(c[0].get("result") or "{}")
+                except Exception:
+                    cfgj = {}
+                dflt = {"seconds": 15, "reward": 1, "user_cap": 5, "ip_cap": 15}
+                return self._send({"ads": sorted(ads, key=lambda x: x.get("order", 0)), "cfg": {k: int(cfgj.get(k, v)) for k, v in dflt.items()}, "now": int(time.time())})
+            if act == "adsave":
+                import secrets as _s, re as _re
+                ad = body.get("ad") or {}
+                aid = str(ad.get("id") or "")
+                if not _re.fullmatch(r"[0-9a-f]{8}", aid):
+                    if int(kv(["HLEN", "ads"])[0].get("result") or 0) >= 12:
+                        return self._send({"error": "الحد الأقصى 12 إعلان"}, 400)
+                    aid = _s.token_hex(4)
+                link = str(ad.get("link", "")).strip()[:500]
+                img = str(ad.get("img", "")).strip()
+                if link and not link.startswith("https://"):
+                    return self._send({"error": "الرابط لازم يبدأ بـ https://"}, 400)
+                if img and not (img.startswith("https://") or (img.startswith("data:image/jpeg;base64,") and len(img) < 140000)):
+                    return self._send({"error": "الصورة لازم رابط https أو صورة مرفوعة صغيرة"}, 400)
+                if len(img) > 500 and not img.startswith("data:"):
+                    return self._send({"error": "رابط الصورة طويل"}, 400)
+                rec = {"id": aid, "title": str(ad.get("title", "")).strip()[:80], "text": str(ad.get("text", "")).strip()[:300],
+                       "img": img, "link": link, "on": bool(ad.get("on")), "order": max(0, min(999, int(ad.get("order", 0)))),
+                       "start": int(ad["start"]) if ad.get("start") else None, "end": int(ad["end"]) if ad.get("end") else None}
+                if not rec["title"] and not rec["text"] and not rec["img"]:
+                    return self._send({"error": "اكتب عنوان أو نص أو صورة"}, 400)
+                kv(["HSET", "ads", aid, json.dumps(rec, ensure_ascii=False)])
+                return self._send({"ok": True, "id": aid})
+            if act == "addel":
+                kv(["HDEL", "ads", str(body.get("id", ""))])
+                return self._send({"ok": True})
+            if act == "adcfgset":
+                c = body.get("cfg") or {}
+                new = {"seconds": max(5, min(60, int(c.get("seconds", 15)))), "reward": max(1, min(5, int(c.get("reward", 1)))),
+                       "user_cap": max(0, min(50, int(c.get("user_cap", 5)))), "ip_cap": max(0, min(200, int(c.get("ip_cap", 15))))}
+                kv(["SET", "adcfg", json.dumps(new)])
+                return self._send({"ok": True, "cfg": new})
             if act == "newcode":
                 import secrets
                 days = max(1, min(365, int(body.get("days", 30))))
