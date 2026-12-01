@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>مركز السوشيال | الريان AI</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;overflow-x:hidden}
+body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px}
+h1{color:#f5c542;font-size:20px;margin:4px 0 10px}h2{font-size:16px;color:#f5c542;margin:18px 0 6px}
+input,button,select,textarea{padding:11px;border-radius:10px;border:0;font-size:16px;max-width:100%;font-family:inherit}
+textarea,input[type=text],input[type=password],input[type=datetime-local]{width:100%;margin-bottom:8px;background:#1a1e27;color:#eee}
+button{background:#f5c542;font-weight:bold;color:#111}button.s{background:#2a2f3a;color:#eee}button.r{background:#e57373;color:#111}button.g{background:#a5d6a7;color:#111}
+.card{background:#232834;border-radius:12px;padding:12px;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.row>*{flex:1 1 auto}
+.chk{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.chk label{background:#2a2f3a;padding:8px 12px;border-radius:10px}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a1e27;border-radius:10px;padding:10px;margin:6px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;background:#2a2f3a;margin:2px}.badge.ok{background:#a5d6a7;color:#111}
+small{color:#999}a{color:#f5c542}.warn{color:#f88}
+</style></head><body>
+<h1>📮 مركز السوشيال</h1>
+<div id="login"><input type="text" id="un" placeholder="اسم المستخدم" autocomplete="username">
+<input type="password" id="pw" placeholder="كلمة سر الأدمن" autocomplete="current-password">
+<button id="go">دخول</button><p id="err" class="warn"></p></div>
+<div id="app" style="display:none">
+<p><a href="/admin">← لوحة التحكم</a></p>
+<div class="card"><h2 id="ft">بوست جديد</h2>
+<input type="text" id="title" maxlength="100" placeholder="العنوان (يوتيوب)">
+<textarea id="text" rows="5" maxlength="5000" placeholder="نص البوست"></textarea>
+<input type="text" id="tags" placeholder="هاشتاجات (مثال: #الريان #ذكاء_اصطناعي)">
+<input type="text" id="video" placeholder="رابط الفيديو https:// (اختياري)">
+<div class="chk" id="plats"></div>
+<small>موعد النشر (اختياري)</small><input type="datetime-local" id="when">
+<div class="row"><button id="save">حفظ</button><button class="s" id="reset">جديد</button></div><p id="msg"></p></div>
+<div id="copy"></div>
+<h2>📅 الجدول</h2><div id="list"></div>
+<p><small>النشر هنا يدوي: انسخ النص وانشره بنفسك ثم علّم "تم". النشر التلقائي محتاج ربط كل منصة بحسابك.</small></p>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P={youtube:"يوتيوب",instagram:"انستجرام",facebook:"فيسبوك",tiktok:"تيك توك",x:"X"};
+const LIM={youtube:5000,instagram:2200,facebook:63206,tiktok:2200,x:280};
+let CRED=null,POSTS=[],CUR=null;
+async function api(action,extra){const r=await fetch("/admin/social-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});let d={};try{d=await r.json()}catch(e){}return{ok:r.ok,d}}
+$("plats").innerHTML=Object.keys(P).map(k=>'<label><input type="checkbox" value="'+k+'"> '+P[k]+'</label>').join("");
+function tagsOf(s){return(s.match(/[#\p{L}\p{N}_]+/gu)||[]).map(t=>"#"+t.replace(/^#/,"")).join(" ")}
+function build(p,k){
+  const tg=tagsOf(p.tags||""),body=p.text||"",v=p.video?"\n"+p.video:"";
+  let t;
+  if(k==="youtube")t="العنوان: "+(p.title||body.slice(0,90))+"\n\nالوصف:\n"+body+(tg?"\n\n"+tg:"")+v;
+  else if(k==="x"){const tl=tg.split(" ").slice(0,2).join(" ");t=body+(tl?" "+tl:"")+v}
+  else{t=(p.title?p.title+"\n\n":"")+body+(tg?"\n\n"+tg:"")+(k==="instagram"?"":v)}
+  return t;
+}
+function showCopy(p){
+  CUR=p;
+  const sel=(p.platforms&&p.platforms.length?p.platforms:Object.keys(P));
+  $("copy").innerHTML='<h2>نص جاهز للنسخ</h2>'+sel.map(k=>{const t=build(p,k),over=t.length>LIM[k];
+    return '<div class="card"><b>'+P[k]+'</b> <small>'+t.length+'/'+LIM[k]+'</small>'+(over?' <span class="warn">طويل</span>':'')+'<div class="out">'+esc(t)+'</div><button class="s" data-c="'+k+'">نسخ</button></div>'}).join("");
+}
+$("copy").onclick=async e=>{const k=e.target.dataset.c;if(!k||!CUR)return;try{await navigator.clipboard.writeText(build(CUR,k));e.target.textContent="تم النسخ ✓"}catch(x){e.target.textContent="انسخ يدويًا"}};
+function fromForm(){const w=$("when").value;return{id:CUR&&CUR.id&&CUR.saved?CUR.id:"",title:$("title").value,text:$("text").value,tags:$("tags").value,video:$("video").value,
+ platforms:[...document.querySelectorAll("#plats input:checked")].map(x=>x.value),done:CUR&&CUR.done||{},created:CUR&&CUR.created,when:w?Math.floor(new Date(w).getTime()/1000):null}}
+function fill(p){CUR=Object.assign({saved:true},p);$("ft").textContent="تعديل بوست";$("title").value=p.title||"";$("text").value=p.text||"";$("tags").value=p.tags||"";$("video").value=p.video||"";
+ document.querySelectorAll("#plats input").forEach(x=>x.checked=(p.platforms||[]).includes(x.value));
+ if(p.when){const d=new Date(p.when*1000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("when").value=d.toISOString().slice(0,16)}else $("when").value="";showCopy(p);scrollTo(0,0)}
+function reset(){CUR=null;$("ft").textContent="بوست جديد";["title","text","tags","video","when"].forEach(i=>$(i).value="");document.querySelectorAll("#plats input").forEach(x=>x.checked=false);$("copy").innerHTML=""}
+async function load(){const{ok,d}=await api("soclist");if(!ok)return;POSTS=d.posts;
+ $("list").innerHTML=POSTS.length?POSTS.map(p=>{const pl=(p.platforms||[]).map(k=>'<span class="badge'+((p.done||{})[k]?' ok':'')+'" data-d="'+p.id+'|'+k+'">'+P[k]+((p.done||{})[k]?' ✓':'')+'</span>').join("");
+  return '<div class="card"><b>'+esc(p.title||p.text.slice(0,50))+'</b><br><small>'+(p.when?new Date(p.when*1000).toLocaleString("ar-EG"):"بدون موعد")+'</small><div>'+pl+'</div><small>اضغط على المنصة لتعليمها تم</small><div class="row"><button class="s" data-e="'+p.id+'">فتح</button><button class="r" data-x="'+p.id+'">حذف</button></div></div>'}).join(""):'<div class="card">لسه مفيش بوستات</div>'}
+$("list").onclick=async e=>{const t=e.target.dataset;
+ if(t.e)fill(POSTS.find(p=>p.id===t.e));
+ else if(t.x){if(confirm("تحذف البوست؟")){await api("socdel",{id:t.x});load()}}
+ else if(t.d){const[id,k]=t.d.split("|"),p=POSTS.find(q=>q.id===id);p.done=p.done||{};p.done[k]=!p.done[k];await api("socsave",{post:p});load()}};
+$("save").onclick=async()=>{const p=fromForm();const{ok,d}=await api("socsave",{post:p});
+ $("msg").textContent=ok?"اتحفظ ✓":(d.error||"خطأ");if(ok){p.id=d.id;CUR=Object.assign({saved:true},p);showCopy(p);load()}};
+$("reset").onclick=reset;
+async function login(){CRED={username:$("un").value,password:$("pw").value};$("err").textContent="";const{ok,d}=await api("soclist");
+ if(!ok){$("err").textContent=d.error||"خطأ";CRED=null;return}$("login").style.display="none";$("app").style.display="block";POSTS=d.posts;load()}
+$("go").onclick=login;$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+</script></body></html>

@@ -161,6 +161,42 @@ class handler(BaseHTTPRequestHandler):
                        "user_cap": max(0, min(50, int(c.get("user_cap", 5)))), "ip_cap": max(0, min(200, int(c.get("ip_cap", 15))))}
                 kv(["SET", "adcfg", json.dumps(new)])
                 return self._send({"ok": True, "cfg": new})
+            if act == "soclist":
+                raw = (kv(["HGETALL", "social:posts"]) or [{}])[0].get("result") or []
+                posts = []
+                for i in range(0, len(raw), 2):
+                    try:
+                        posts.append(json.loads(raw[i + 1]))
+                    except Exception:
+                        pass
+                posts.sort(key=lambda p: (p.get("when") or 9999999999, p.get("created", 0)))
+                return self._send({"posts": posts})
+            if act == "socsave":
+                import secrets as _s, re as _re
+                p = body.get("post") or {}
+                pid = str(p.get("id") or "")
+                if not _re.fullmatch(r"[0-9a-f]{8}", pid):
+                    if int((kv(["HLEN", "social:posts"]) or [{}])[0].get("result") or 0) >= 300:
+                        return self._send({"error": "max 300 posts"}, 400)
+                    pid = _s.token_hex(4)
+                video = str(p.get("video", "")).strip()[:500]
+                if video and not video.startswith("https://"):
+                    return self._send({"error": "video link must start with https://"}, 400)
+                plats = [x for x in (p.get("platforms") or []) if x in ("youtube", "instagram", "facebook", "tiktok", "x")]
+                done = {k: bool(v) for k, v in (p.get("done") or {}).items() if k in ("youtube", "instagram", "facebook", "tiktok", "x")}
+                rec = {"id": pid, "title": str(p.get("title", "")).strip()[:100], "text": str(p.get("text", "")).strip()[:5000],
+                       "tags": str(p.get("tags", "")).strip()[:500], "video": video, "platforms": plats, "done": done,
+                       "when": int(p["when"]) if p.get("when") else None, "created": int(p.get("created") or time.time())}
+                if not rec["title"] and not rec["text"]:
+                    return self._send({"error": "write a title or text"}, 400)
+                kv(["HSET", "social:posts", pid, json.dumps(rec, ensure_ascii=False)])
+                return self._send({"ok": True, "id": pid})
+            if act == "socdel":
+                import re as _re
+                pid = str(body.get("id", ""))
+                if _re.fullmatch(r"[0-9a-f]{8}", pid):
+                    kv(["HDEL", "social:posts", pid])
+                return self._send({"ok": True})
             if act == "newcode":
                 import secrets
                 days = max(1, min(365, int(body.get("days", 30))))
