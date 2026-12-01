@@ -1,13 +1,13 @@
 import json, os, hmac, time, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler
 
-SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit"]
+SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit", "vision"]
 DEFAULT_TPL = {"subject": "كود التحقق من وكالة الريان جولد بلس",
              "body": "أهلاً بيك،\nده كود التحقق من وكالة الريان جولد بلس:\n\n{CODE}\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش في وكالة الريان جولد بلس، تجاهل الرسالة.\n\nوكالة الريان جولد بلس"}
 
-DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True},
-               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3},
-                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30}}}
+DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True, "vision": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3, "vision": 5},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30, "vision": 50}}}
 
 
 def gmail_send(to, subject, text):
