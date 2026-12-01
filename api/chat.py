@@ -121,8 +121,8 @@ def locate_text(image, instruction):
     prompt = ("المستخدم رفع صورة وعايز يغيّر نص جواها. الطلب: " + instruction[:600] + "\n"
               "حدّد الكلمة أو العبارة اللي لازم تتغيّر بالظبط (مش السطر كله لو التغيير في كلمة واحدة) وارجع JSON فقط بالشكل: "
               '{"ok": true/false, "old": "النص الحالي بالظبط زي ما هو في الصورة", "new": "النص الجديد المطلوب", '
-              '"box": [ymin, xmin, ymax, xmax], "color": "#rrggbb"} '
-              "الإحداثيات من 0 لـ 1000 نسبة لأبعاد الصورة، والصندوق يحيط بالنص القديم فقط بإحكام. color هو لون خط النص القديم. "
+              '"box": [ymin, xmin, ymax, xmax], "color": "#rrggbb", "edge": "left"|"right"|"middle"} '
+              "الإحداثيات من 0 لـ 1000 نسبة لأبعاد الصورة، والصندوق يحيط بالنص القديم فقط بإحكام. color هو لون خط النص القديم. edge: لو النص القديم هو آخر كلمة في سطره من ناحية اليسار اكتب left، ولو من ناحية اليمين اكتب right، ولو في نص السطر اكتب middle. "
               "لو الطلب مش تغيير نص موجود في الصورة أو النص مش موجود، ارجع ok=false.")
     payload = {"contents": [{"role": "user", "parts": [
         {"inline_data": {"mime_type": image[0], "data": image[1]}}, {"text": prompt}]}],
@@ -141,7 +141,7 @@ def locate_text(image, instruction):
     col = str(j.get("color") or "")
     if not re.match(r"^#[0-9a-fA-F]{6}$", col):
         col = ""
-    return {"old": str(j.get("old", ""))[:200], "new": str(j["new"])[:200], "box": b, "color": col}
+    return {"old": str(j.get("old", ""))[:200], "new": str(j["new"])[:200], "box": b, "color": col, "edge": j.get("edge") if j.get("edge") in ("left", "right", "middle") else "middle"}
 
 
 def session_user(headers):
