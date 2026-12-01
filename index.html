@@ -15,6 +15,8 @@
   .m { max-width: 88%; padding: 10px 14px; margin: 8px 0; border-radius: 14px; font-size: 16px;
        white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
   .u { background: #f5c542; color: #111; margin-right: 0; margin-left: auto; }
+  .typing { opacity:.75; animation: tp 1s ease-in-out infinite; }
+  @keyframes tp { 50% { opacity:.3; } }
   .b { background: #232834; margin-left: 0; margin-right: auto; }
   .m img { max-width: 100%; height: auto; }
   form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #171a21; width: 100%; }
@@ -110,6 +112,19 @@ function add(text, cls) {
   log.appendChild(d);
   log.scrollTop = log.scrollHeight;
   return d;
+}
+
+const TYPING = "جاري الكتابة...";
+function typing(el){ el.textContent = TYPING; el.classList.add("typing"); }
+async function reveal(el, text){
+  el.classList.remove("typing");
+  const parts = String(text).split(/(\s+)/); const n = parts.length;
+  const step = Math.max(1, Math.ceil(n / 70)); let out = "";
+  for (let i = 0; i < n; i += step) {
+    out += parts.slice(i, i + step).join(""); el.textContent = out;
+    log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 28));
+  }
+  el.textContent = text; log.scrollTop = log.scrollHeight;
 }
 let speakOn = true, audioEl = null;
 document.getElementById("spk").onclick = (e) => {
@@ -474,15 +489,15 @@ document.getElementById("f").onsubmit = async (e) => {
     if (!text) text = "اوصف الصورة دي";
     const um = add(text, "u"); const th = document.createElement("img"); th.src = img;
     th.style.cssText = "display:block;max-width:180px;border-radius:8px;margin-top:6px"; um.appendChild(th);
-    const wait2 = add("...", "b");
+    const wait2 = add("", "b"); typing(wait2);
     try {
       const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ history: [...history.slice(-6).filter(m => !/^\[\[img:/.test(m.text || "")), { role: "user", text }], image: img }) });
       const d = await r.json();
-      wait2.textContent = d.reply || d.error || "حصل خطأ";
+      await reveal(wait2, d.reply || d.error || "حصل خطأ");
       if (d.reply) { history.push({ role: "user", text: text + " (مع صورة)" }); history.push({ role: "model", text: d.reply }); saveConv(); addPlay(wait2, d.reply); }
       else if (d.login) showLogin();
-    } catch (err) { wait2.textContent = "مفيش اتصال بالسيرفر"; }
+    } catch (err) { wait2.classList.remove("typing"); wait2.textContent = "مفيش اتصال بالسيرفر"; }
     log.scrollTop = log.scrollHeight; return;
   }
   if (!text) return;
@@ -492,7 +507,7 @@ document.getElementById("f").onsubmit = async (e) => {
   if (isImageRequest(text)) return genImage(text);
   add(text, "u");
   history.push({ role: "user", text });
-  const wait = add("...", "b");
+  const wait = add("", "b"); typing(wait);
   try {
     const r = await fetch("/chat", {
       method: "POST",
@@ -501,13 +516,13 @@ document.getElementById("f").onsubmit = async (e) => {
     });
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
-    wait.textContent = reply;
+    await reveal(wait, reply);
     if (d.reply) { history.push({ role: "model", text: reply }); saveConv(); const pb = addPlay(wait, reply);
       if (BUILD_RE.test(text) && MAKE_RE.test(text)) { const sb = document.createElement("button"); sb.type = "button"; sb.textContent = "🛠️ اعمله دلوقتي بصانع المواقع";
         sb.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ce93d8;font-size:15px";
         sb.onclick = () => { sb.disabled = true; buildSite(text, ""); }; wait.appendChild(sb); } log.scrollTop = log.scrollHeight; speak(reply, pb, false); }
   } catch (err) {
-    wait.textContent = "مفيش اتصال بالسيرفر";
+    wait.classList.remove("typing"); wait.textContent = "مفيش اتصال بالسيرفر";
   }
 };
 </script>
