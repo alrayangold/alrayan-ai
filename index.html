@@ -59,16 +59,23 @@
     <div class="tabs"><button type="button" id="tlogin" class="on">دخول</button><button type="button" id="tsign">حساب جديد</button></div>
     <div class="fld"><label for="au">📱 رقم الموبايل</label><input id="au" placeholder="01012345678" autocomplete="tel" inputmode="tel" dir="ltr" style="text-align:right"></div>
     <div class="fld"><label for="ap">🔒 كلمة السر</label><input id="ap" type="password" placeholder="8 حروف على الأقل" autocomplete="current-password" dir="ltr" style="text-align:right;padding-left:48px"><button type="button" class="eye" id="eye" aria-label="إظهار كلمة السر">👁️</button></div>
+    <div class="fld" id="emw" style="display:none"><label for="aem">✉️ الإيميل (هيوصله كود التحقق)</label><input id="aem" type="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
+    <div id="vbox" style="display:none">
+      <p class="note" id="vmsg" style="color:#f5c542;font-size:14px;margin:0 0 10px"></p>
+      <div class="fld"><label for="acd">🔢 كود التحقق (6 أرقام)</label><input id="acd" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" dir="ltr" style="text-align:center;letter-spacing:6px"></div>
+      <button type="button" id="vgo" class="go">تأكيد وتفعيل الحساب</button>
+      <button type="button" id="vre" class="go" style="background:#2a2f3a;color:#fff;margin-top:8px">إعادة إرسال الكود</button>
+    </div>
     <button type="button" id="li" class="go">دخول</button>
     <button type="button" id="su" class="go" style="display:none">إنشاء الحساب</button>
     <p id="ae" class="err"></p>
-    <p class="note">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة. الرقم مش بيتأكد بـ SMS، فاكتب رقمك الحقيقي وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
+    <p class="note">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة. التسجيل بيتأكد بكود على الإيميل، فاكتب إيميلك الصحيح، وافتكر رقمك وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
   </div>
 </div>
 <script>
 (function(){
   const $=i=>document.getElementById(i);
-  function mode(m){const s=m==="sign";$("tlogin").className=s?"":"on";$("tsign").className=s?"on":"";$("li").style.display=s?"none":"block";$("su").style.display=s?"block":"none";$("ap").autocomplete=s?"new-password":"current-password";$("asub").textContent=s?"اعمل حساب جديد في ثواني":"أهلاً بيك! سجّل دخولك علشان تكمّل";$("ae").textContent="";}
+  function mode(m){const s=m==="sign";$("tlogin").className=s?"":"on";$("tsign").className=s?"on":"";$("li").style.display=s?"none":"block";$("su").style.display=s?"block":"none";$("emw").style.display=s?"block":"none";$("vbox").style.display="none";$("ap").autocomplete=s?"new-password":"current-password";$("asub").textContent=s?"اعمل حساب جديد في ثواني":"أهلاً بيك! سجّل دخولك علشان تكمّل";$("ae").textContent="";}
   $("tlogin").onclick=()=>mode("login");$("tsign").onclick=()=>mode("sign");
   $("eye").onclick=()=>{const p=$("ap");p.type=p.type==="password"?"text":"password";};
 })();
@@ -312,14 +319,34 @@ async function acct(action) {
   $("ae").textContent = "";
   try {
     const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value }) });
+      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value, email: $("aem").value }) });
     const d = await r.json();
+    if (d.pending) { showVerify(d); return; }
     if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
     me = d.name; $("ap").value = ""; $("auth").style.display = "none"; updateUI();
     if (history.length) saveConv();
     refreshList();
   } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; }
 }
+function showVerify(d) {
+  $("vbox").style.display = "block"; $("su").style.display = "none"; $("emw").style.display = "none";
+  $("vmsg").textContent = "بعتنا كود التحقق على " + d.email + " من وكالة الريان جولد بلس." + (d.mode === "queued" ? " ⏳ الكود بيوصل خلال 5 لـ 10 دقايق تقريبًا، استنى ومتقفلش الصفحة. وبص كمان في الرسائل غير المرغوبة (Spam)." : "");
+}
+async function vcall(action) {
+  $("ae").textContent = "";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, username: $("au").value, code: $("acd").value }) });
+    const d = await r.json();
+    if (d.pending) { showVerify(d); $("ae").textContent = "اتبعت كود جديد"; return; }
+    if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
+    me = d.name; $("ap").value = ""; $("acd").value = ""; $("vbox").style.display = "none"; $("auth").style.display = "none"; updateUI();
+    if (history.length) saveConv();
+    refreshList();
+  } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; }
+}
+$("vgo").onclick = () => vcall("verify");
+$("vre").onclick = () => vcall("resend");
 $("li").onclick = () => acct("login");
 $("su").onclick = () => acct("signup");
 $("ap").onkeydown = (e) => { if (e.key === "Enter") acct($("su").style.display === "block" ? "signup" : "login"); };
