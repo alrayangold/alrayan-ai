@@ -380,7 +380,7 @@ class handler(BaseHTTPRequestHandler):
             self._kv(["SET", "panelprev:" + sid, cur, "EX", str(TTL)], ["SET", "panel:" + sid, p, "EX", str(TTL)])
             return self._send({"panel": p})
         # panel_gen: counts as a builder use
-        _c, _m = gate(self.headers, "builder")
+        _c, _m = (0, "") if getattr(self, "_who", "") == "admin" else gate(self.headers, "builder")
         if _c:
             return self._send({"error": _m, "login": _c == 401}, _c)
         desc = str(body.get("description", "")).strip()[:2000]
@@ -612,6 +612,7 @@ class handler(BaseHTTPRequestHandler):
             _s, who = self._authz(psid)
             if not _s:
                 return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            self._who = who
             try:
                 if who == "admin" and act == "panel_gen":
                     k = "rl:pg:" + psid
