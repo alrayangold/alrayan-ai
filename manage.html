@@ -2,6 +2,12 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الريان AI">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.png">
 <title>لوحة إدارة الموقع | الريان AI</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;overflow-x:hidden}
@@ -14,10 +20,37 @@ button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:10px;backg
 button.s{background:#8ab4f8}button.g{background:#a5d6a7}
 iframe{width:100%;height:70vh;min-height:420px;border:2px solid #2a2f3a;border-radius:10px;background:#fff}
 #st{color:#f5c542;min-height:22px}
+.card{background:#171b22;border:1px solid #2a2f3a;border-radius:12px;padding:12px;margin:12px 0}
+.card h2{font-size:16px;margin:0 0 8px;color:#f5c542}
+.req{background:#0f1115;border:1px solid #2a2f3a;border-radius:10px;padding:10px;margin:8px 0;font-size:14px}
+.req .nm{font-weight:bold;color:#ffd76a}
+.req .ct{color:#8ab4f8;font-size:13px;word-break:break-all}
+.req .tm{color:#888;font-size:12px}
+.req .tx{margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.req button{background:#5a2a2a;color:#fff;font-size:12px;padding:6px 10px;margin-top:8px;flex:0 0 auto}
+.hint{font-size:12px;color:#999;margin-top:6px}
 </style></head><body>
 <h1>⚙️ لوحة إدارة موقعك</h1>
 <p id="info" style="text-align:center;margin:0 0 8px;font-size:14px"></p>
 <div id="main" style="display:none">
+
+<div class="card" id="reqs">
+<h2>📥 طلبات الزوار <span id="rcount" style="color:#a5d6a7"></span></h2>
+<div id="rlist"><p class="hint">لسه مفيش طلبات. أول ما زائر يبعت طلب من موقعك هيظهر هنا، ولو فعّلت الإشعارات هيوصلك على موبايلك.</p></div>
+<div class="row"><button id="rrefresh" class="s" type="button">🔄 تحديث الطلبات</button></div>
+</div>
+
+<div class="card">
+<h2>🔔 إشعارات الموبايل</h2>
+<p id="pst" class="hint">فعّل الإشعارات عشان يوصلك تنبيه على الموبايل أول ما زائر يبعت طلب من موقعك.</p>
+<div class="row">
+<button id="pon" class="g" type="button">🔔 تفعيل الإشعارات</button>
+<button id="ptest" class="s" type="button">🧪 جرّب الإشعار</button>
+<button id="poff" type="button" style="background:#5a2a2a;color:#fff">إيقاف</button>
+</div>
+<p class="hint">آيفون: لازم الأول تضيف الصفحة دي للشاشة الرئيسية (مشاركة ← Add to Home Screen) وبعدين تفعّل الإشعارات من الصفحة المضافة.</p>
+</div>
+
 <details open><summary style="margin-bottom:8px">🎛️ عدّل اللوحة نفسها (أضف أقسام وأدوات)</summary>
 <textarea id="d" placeholder="مثال: ضيف قسم للمنتجات فيه اسم وسعر وصورة، وقسم لساعات العمل"></textarea>
 <div class="row"><button id="gen">✨ عدّل اللوحة</button><button id="undo" class="s">↩️ رجّع النسخة اللي قبلها</button></div></details>
@@ -28,10 +61,12 @@ iframe{width:100%;height:70vh;min-height:420px;border:2px solid #2a2f3a;border-r
 <script>
 const $=i=>document.getElementById(i);
 const SID=new URLSearchParams(location.search).get("id")||"";
+const VAPID_PUB="BLQd8yn5mhJTsAnTvsm_3Vz6pSZ7oilKFtXoBTEYKOCvSD6ao7emOvnBeTJRez4SnTROOMgczFtKQVUoRObmssU";
 const BRIDGE='<script>(function(){var n=0,p={};window.addEventListener("message",function(e){var d=e.data;if(d&&d.alrRes&&p[d.id]){p[d.id](d.res);delete p[d.id]}});'
  +'function call(op,data){return new Promise(function(r){var id=++n;p[id]=r;parent.postMessage({alr:1,id:id,op:op,data:data},"*");setTimeout(function(){if(p[id]){delete p[id];r(null)}},15000)})}'
  +'window.ALR={get:function(){return call("get").then(function(r){return r&&r.data||{}})},set:function(o){return call("set",o).then(function(r){return !!(r&&r.ok)})}}})()<\/script>';
 async function api(b){const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,id:SID})});return {s:r.status,d:await r.json().catch(()=>({}))};}
+async function rapi(b){const r=await fetch("/req",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,id:SID})});return {s:r.status,d:await r.json().catch(()=>({}))};}
 function show(panel){const i=panel.search(/<head[^>]*>/i);const html=i>=0?panel.replace(/<head[^>]*>/i,m=>m+BRIDGE):BRIDGE+panel;$("pv").srcdoc=html;}
 window.addEventListener("message",async e=>{
   if(e.source!==$("pv").contentWindow)return;const m=e.data;if(!m||!m.alr)return;
@@ -42,12 +77,60 @@ window.addEventListener("message",async e=>{
   }catch(x){}
   e.source.postMessage({alrRes:1,id:m.id,res},"*");
 });
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function ago(t){const m=Math.max(0,Math.floor((Date.now()/1000-t)/60));if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";const h=Math.floor(m/60);if(h<24)return"من "+h+" ساعة";return"من "+Math.floor(h/24)+" يوم";}
+async function loadReqs(){
+  const r=await rapi({action:"list"});
+  if(r.s!==200){if(r.s!==401)$("rlist").innerHTML='<p class="hint">'+esc(r.d.error||"حصل خطأ")+'</p>';return;}
+  const rs=r.d.requests||[];
+  $("rcount").textContent=rs.length?"("+rs.length+")":"";
+  if(!rs.length){$("rlist").innerHTML='<p class="hint">لسه مفيش طلبات. أول ما زائر يبعت طلب من موقعك هيظهر هنا، ولو فعّلت الإشعارات هيوصلك على موبايلك.</p>';return;}
+  $("rlist").innerHTML=rs.map(x=>{
+    const c=(x.contact||"").replace(/[^0-9+]/g,"");
+    return '<div class="req"><div class="nm">'+esc(x.name)+' <span class="tm">· '+ago(x.t)+'</span></div>'
+      +(x.contact?'<div class="ct">'+(c.length>=8?'<a href="tel:'+c+'">'+esc(x.contact)+'</a>':esc(x.contact))+'</div>':'')
+      +'<div class="tx">'+esc(x.text)+'</div>'
+      +'<button type="button" onclick="delReq('+x.i+')">🗑️ مسح</button></div>';
+  }).join("");
+}
+window.delReq=async i=>{const r=await rapi({action:"del",i});if(r.s===200)loadReqs();};
+function b64u(s){const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+async function subNow(){if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;try{const rg=await navigator.serviceWorker.register("/sw.js");return await rg.pushManager.getSubscription();}catch(e){return null;}}
+async function refreshPushUI(){
+  const s=await subNow();
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){$("pst").textContent="المتصفح ده مش بيدعم الإشعارات.";$("pon").disabled=$("poff").disabled=$("ptest").disabled=true;return;}
+  $("pst").textContent=s?"✅ الإشعارات مفعّلة على الجهاز ده":"الإشعارات مش مفعّلة على الجهاز ده.";
+}
+$("pon").onclick=async()=>{
+  $("pst").textContent="⏳ بفعّل الإشعارات...";
+  try{
+    const pr=await Notification.requestPermission();
+    if(pr!=="granted"){$("pst").textContent="المتصفح رفض إذن الإشعارات. فعّله من إعدادات المتصفح للموقع ده.";return;}
+    const rg=await navigator.serviceWorker.register("/sw.js");
+    const s=await rg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    const r=await rapi({action:"push_sub",subscription:s.toJSON()});
+    $("pst").textContent=r.s===200?"✅ الإشعارات اشتغلت! جرّبها بالزرار التاني.":("❌ "+(r.d.error||"حصل خطأ"));
+  }catch(e){$("pst").textContent="❌ مقدرتش أفعل الإشعارات على المتصفح ده.";}
+};
+$("poff").onclick=async()=>{
+  const s=await subNow();
+  if(s){await rapi({action:"push_unsub",endpoint:s.endpoint});await s.unsubscribe();}
+  $("pst").textContent="اتوقفت الإشعارات على الجهاز ده.";
+};
+$("ptest").onclick=async()=>{
+  $("pst").textContent="⏳ ببعت إشعار تجريبي...";
+  const r=await rapi({action:"push_test"});
+  $("pst").textContent=r.s===200&&r.d.ok?"✅ اتبعت! المفروض يظهر إشعار دلوقتي.":("❌ "+(r.d.error||"الإرسال فشل"));
+};
+$("rrefresh").onclick=loadReqs;
 async function load(){
   if(!/^[A-Za-z0-9]{4,20}$/.test(SID)){$("info").textContent="رابط غلط";return;}
   const r=await api({action:"panel_get"});
   if(r.s===401){$("info").innerHTML='لازم تسجّل دخول الأول من <a href="/">الصفحة الرئيسية</a> بنفس حسابك اللي عملت بيه الموقع، وبعدين ارجع للرابط ده.';return;}
   if(r.s!==200){$("info").textContent=r.d.error||"الموقع ده مش بتاعك أو انتهى";return;}
   $("info").innerHTML='موقعك: <a dir="ltr" href="/s/'+SID+'" target="_blank">/s/'+SID+'</a>';$("main").style.display="block";show(r.d.panel);
+  loadReqs();refreshPushUI();setInterval(loadReqs,30000);
+  if(location.hash==="#reqs")$("reqs").scrollIntoView();
 }
 $("gen").onclick=async()=>{const d=$("d").value.trim();if(!d){$("st").textContent="اكتب إيه اللي عايزه الأول";return;}
   $("st").textContent="⏳ بعدّل اللوحة... ممكن ياخد لحد دقيقة";$("gen").disabled=$("undo").disabled=true;
