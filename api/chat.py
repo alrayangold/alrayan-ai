@@ -1,4 +1,4 @@
-import json, os, urllib.request, urllib.error
+import json, os, re, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 SYSTEM = ("أنت «الريان AI»، المساعد الذكي لوكالة الريان جولد بلس بإشراف محمد ياسر محمد. "
@@ -116,6 +116,34 @@ def edit_image(image, instruction):
     raise last or Exception("edit")
 
 
+def locate_text(image, instruction):
+    """Free fallback: use the vision model to find the text to replace. Returns dict or None."""
+    prompt = ("المستخدم رفع صورة وعايز يغيّر نص جواها. الطلب: " + instruction[:600] + "\n"
+              "حدّد الكلمة أو العبارة اللي لازم تتغيّر بالظبط (مش السطر كله لو التغيير في كلمة واحدة) وارجع JSON فقط بالشكل: "
+              '{"ok": true/false, "old": "النص الحالي بالظبط زي ما هو في الصورة", "new": "النص الجديد المطلوب", '
+              '"box": [ymin, xmin, ymax, xmax], "color": "#rrggbb"} '
+              "الإحداثيات من 0 لـ 1000 نسبة لأبعاد الصورة، والصندوق يحيط بالنص القديم فقط بإحكام. color هو لون خط النص القديم. "
+              "لو الطلب مش تغيير نص موجود في الصورة أو النص مش موجود، ارجع ok=false.")
+    payload = {"contents": [{"role": "user", "parts": [
+        {"inline_data": {"mime_type": image[0], "data": image[1]}}, {"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}}
+    d = gpost(payload, 25, 50)
+    t = d["candidates"][0]["content"]["parts"][0]["text"]
+    j = json.loads(t)
+    if isinstance(j, list):
+        j = j[0]
+    b = j.get("box")
+    if not j.get("ok") or not isinstance(b, list) or len(b) != 4 or not j.get("new"):
+        return None
+    b = [max(0, min(1000, float(v))) for v in b]
+    if b[2] - b[0] < 5 or b[3] - b[1] < 5:
+        return None
+    col = str(j.get("color") or "")
+    if not re.match(r"^#[0-9a-fA-F]{6}$", col):
+        col = ""
+    return {"old": str(j.get("old", ""))[:200], "new": str(j["new"])[:200], "box": b, "color": col}
+
+
 def session_user(headers):
     """Return the logged-in user dict from the sid cookie, or None (fails closed)."""
     import re as _re
@@ -220,11 +248,19 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 return self._send({"edited": url, "reply": note or "تمام، دي الصورة بعد التعديل."})
-            except urllib.error.HTTPError as e:
-                msg = "خدمة تعديل الصور بالذكاء الاصطناعي المجانية مش متاحة دلوقتي (حد الاستخدام المجاني أو الخدمة مقفولة على المفتاح، كود %s). جرّب بعد شوية، أو استخدم محرر الصور (✂️) للتعديلات البسيطة." % e.code
-                return self._send({"error": msg, "edit_unavailable": True}, 200)
             except Exception:
-                return self._send({"error": "مقدرتش أعدّل الصورة دي. جرّب وصف أوضح أو صورة تانية، أو استخدم محرر الصور (✂️).", "edit_unavailable": True}, 200)
+                pass
+            try:
+                te = locate_text(image, str(history[-1]["text"]))
+            except Exception:
+                te = None
+            if te:
+                try:
+                    log_event("vision", "textedit")
+                except Exception:
+                    pass
+                return self._send({"textedit": te, "reply": "لقيت النص «%s» وهغيّره لـ «%s». ده تعديل بسيط مجاني (بيغطي مكان النص القديم ويكتب الجديد)، فالخط ممكن يختلف شوية عن الأصلي." % (te["old"], te["new"])})
+            return self._send({"error": "مقدرتش أحدد النص اللي عايز تغيّره في الصورة. اكتب الطلب بالشكل ده: «غيّر كلمة X لـ Y» وبالنص زي ما هو مكتوب في الصورة، أو استخدم محرر الصور (✂️).", "edit_unavailable": True}, 200)
         try:
             reply = ask(history, image)
             try:
