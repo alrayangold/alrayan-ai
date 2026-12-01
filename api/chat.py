@@ -55,10 +55,34 @@ def gpost(payload, tmax=20, total=55):
             last = e
     raise last or Exception("gemini")
 
-def ask(history):
+VISION_NOTE = (" المستخدم رفع صورة مع طلبه: نفّذ طلبه على الصورة (ترجمة النص اللي فيها، وصف، تعليق، شرح، استخراج نص). "
+               "ترجم للغة اللي يطلبها، ولو مطلبش فللعربية. متساعدش في أي استخدام ضار أو غير قانوني أو انتهاك خصوصية "
+               "(مثلاً التعرف على هوية أشخاص من وجوههم)، وقول ده بأدب.")
+
+
+def check_image(img):
+    """Return (mime, b64) if img is an allowed small image dataURL, else None."""
+    import re as _re, base64 as _b
+    m = _re.match(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$", str(img or ""))
+    if not m or len(m.group(2)) > 3600000:
+        return None
+    try:
+        raw = _b.b64decode(m.group(2), validate=True)
+    except Exception:
+        return None
+    sig = raw[:12]
+    ok = sig[:3] == b"\xff\xd8\xff" or sig[:8] == b"\x89PNG\r\n\x1a\n" or (sig[:4] == b"RIFF" and sig[8:12] == b"WEBP")
+    return (m.group(1), m.group(2)) if ok else None
+
+
+def ask(history, image=None):
     contents = [{"role": "user" if m["role"] == "user" else "model",
                  "parts": [{"text": str(m["text"])[:4000]}]} for m in history[-20:]]
-    payload = {"system_instruction": {"parts": [{"text": SYSTEM}]}, "contents": contents}
+    sysx = SYSTEM
+    if image and contents and contents[-1]["role"] == "user":
+        contents[-1]["parts"].insert(0, {"inline_data": {"mime_type": image[0], "data": image[1]}})
+        sysx = SYSTEM + VISION_NOTE
+    payload = {"system_instruction": {"parts": [{"text": sysx}]}, "contents": contents}
     data = gpost(payload, 20, 55)
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
@@ -80,10 +104,10 @@ def session_user(headers):
         return None
 
 
-DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True},
-               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30},
-                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1}}}
-SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت"}
+DEFAULT_CFG = {"services": {"chat": True, "image": True, "builder": True, "voice": True, "vision": True},
+               "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "vision": 5},
+                          "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "vision": 50}}}
+SVC_AR = {"chat": "الشات", "image": "الصور", "builder": "صانع المواقع", "voice": "الصوت", "vision": "تحليل الصور"}
 
 
 def gate(headers, svc):
@@ -141,17 +165,28 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_POST(self):
-        _c, _m = gate(self.headers, "chat")
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 4300000:
+                return self._send({"error": "الصورة كبيرة قوي، جرّب صورة أصغر"}, 413)
+            body = json.loads(self.rfile.read(n))
+            history = body["history"]
+        except Exception:
+            return self._send({"error": "طلب غير صالح"}, 400)
+        image = None
+        if body.get("image"):
+            image = check_image(body.get("image"))
+            if not image:
+                return self._send({"error": "الصورة لازم تكون JPG أو PNG أو WEBP وحجمها صغير"}, 400)
+        _c, _m = gate(self.headers, "vision" if image else "chat")
         if _c:
             return self._send({"error": _m, "login": _c == 401}, _c)
         if not os.environ.get("GEMINI_API_KEY"):
             return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            history = json.loads(self.rfile.read(n))["history"]
-            reply = ask(history)
+            reply = ask(history, image)
             try:
-                log_event("chat", str(history[-1]["text"]))
+                log_event("vision" if image else "chat", str(history[-1]["text"]))
             except Exception:
                 pass
             self._send({"reply": reply})
