@@ -8,7 +8,7 @@ EMBED_HINT = (
     'body: JSON.stringify({site: window.ALRAYAN_SITE_ID, about: "one short sentence describing the site topic, max 250 chars", '
     'messages: [{role:"user", text:"..."},{role:"model", text:"..."}]})}) returns JSON {reply:"..."} or {error:"Arabic message"} '
     '(show the error text to the user). Keep only the last 4 messages, user text max 500 chars, replies are about 4 sentences max, '
-    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. OWNER CONTENT: if the site has editable content (products, prices, texts, hours), load it at runtime with fetch(window.ALRAYAN_AI_URL.replace(\'/ai-embed\',\'/generate\'),{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({action:\'pub\',id:window.ALRAYAN_SITE_ID})}) which returns {data:{...}} (the owner\'s JSON, initially {}), render from it and keep sensible defaults when empty. Also add read-aloud: a small 🔊/🔇 toggle button (default ON) next to the chat that reads every AI reply aloud using only window.speechSynthesis (free browser speech, no external calls, no API keys): pick a voice whose lang starts with ar when the reply is Arabic, cancel ongoing speech before speaking each new reply, and stop speaking immediately when the user mutes. VISITOR REQUESTS (REQUIRED in every site): add a clearly visible contact/order section with a small form (fields: name, phone or WhatsApp, request text) that POSTs JSON {action:"send", site: window.ALRAYAN_SITE_ID, name, contact, text} to window.ALRAYAN_AI_URL.replace("/ai-embed","/req"); it returns {ok:true} or {error:"Arabic message"}. Disable the button while sending, show a thank-you message on ok, or the error text otherwise. The site owner receives these in their admin panel with a phone notification. ')
+    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. OWNER CONTENT: if the site has editable content (products, prices, texts, hours), load it at runtime with fetch(window.ALRAYAN_AI_URL.replace(\'/ai-embed\',\'/generate\'),{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({action:\'pub\',id:window.ALRAYAN_SITE_ID})}) which returns {data:{...}} (the owner\'s JSON, initially {}), render from it and keep sensible defaults when empty. Also add read-aloud: a small 🔊/🔇 toggle button (default ON) next to the chat that reads every AI reply aloud using only window.speechSynthesis (free browser speech, no external calls, no API keys): pick a voice whose lang starts with ar when the reply is Arabic, cancel ongoing speech before speaking each new reply, and stop speaking immediately when the user mutes. VISITOR REQUESTS (REQUIRED in every site): add a clearly visible contact/order section with a small form (fields: name, phone or WhatsApp, request text) that POSTs JSON {action:"req_send", site: window.ALRAYAN_SITE_ID, name, contact, text} to window.ALRAYAN_AI_URL.replace("/ai-embed","/req"); it returns {ok:true} or {error:"Arabic message"}. Disable the button while sending, show a thank-you message on ok, or the error text otherwise. The site owner receives these in their admin panel with a phone notification. ')
 SYSTEM = ("You are an expert front-end developer. Given a description (usually Arabic), produce ONE complete, "
           "self-contained HTML file (inline CSS and JavaScript, no build step, no external API keys; CDN libraries "
           "allowed only if really needed). Make it responsive, mobile-first, polished and modern. If the description is in "
@@ -220,6 +220,105 @@ PANEL_MAX = 60000
 DATA_MAX = 20000
 PANEL_ACTS = ("panel_get", "panel_gen", "panel_undo", "data_get", "data_set")
 
+VAPID_PUB = "BLQd8yn5mhJTsAnTvsm_3Vz6pSZ7oilKFtXoBTEYKOCvSD6ao7emOvnBeTJRez4SnTROOMgczFtKQVUoRObmssU"
+VAPID_SUB = "https://alrayan-ai.vercel.app/"
+MAX_REQS = 50
+
+
+def _b64d(s):
+    import base64
+    s += "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s.encode())
+
+
+def _b64e(b):
+    import base64
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def send_push(sub, payload):
+    """One Web Push message (RFC 8291 aes128gcm + RFC 8292 VAPID). Returns http status or 'err'."""
+    import base64 as _b
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from urllib.parse import urlsplit
+    ep = str(sub.get("endpoint", ""))
+    keys = sub.get("keys") or {}
+    try:
+        ua_pub, auth = _b64d(str(keys.get("p256dh", ""))), _b64d(str(keys.get("auth", "")))
+    except Exception:
+        return "bad"
+    if not ep.startswith("https://") or len(ua_pub) != 65 or not 12 <= len(auth) <= 32:
+        return "bad"
+    priv = os.environ.get("VAPID_PRIV", "")
+    if not priv:
+        return "nokey"
+    try:
+        vk = ec.derive_private_key(int.from_bytes(_b64d(priv), "big"), ec.SECP256R1())
+        sp = urlsplit(ep)
+        now = int(__import__("time").time())
+        si = _b64e(b'{"typ":"JWT","alg":"ES256"}') + "." + _b64e(json.dumps(
+            {"aud": "%s://%s" % (sp.scheme, sp.netloc), "exp": now + 43200, "sub": VAPID_SUB},
+            separators=(",", ":")).encode())
+        r, s = decode_dss_signature(vk.sign(si.encode(), ec.ECDSA(hashes.SHA256())))
+        jwt = si + "." + _b64e(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
+        uak = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), ua_pub)
+        esk = ec.generate_private_key(ec.SECP256R1())
+        es_pub = esk.public_key().public_bytes(serialization.Encoding.X962,
+                                               serialization.PublicFormat.UncompressedPoint)
+        secret = esk.exchange(ec.ECDH(), uak)
+        ikm = HKDF(algorithm=hashes.SHA256(), length=32, salt=auth,
+                   info=b"WebPush: info\x00" + ua_pub + es_pub).derive(secret)
+        salt = os.urandom(16)
+        cek = HKDF(algorithm=hashes.SHA256(), length=16, salt=salt,
+                   info=b"Content-Encoding: aes128gcm\x00").derive(ikm)
+        nonce = HKDF(algorithm=hashes.SHA256(), length=12, salt=salt,
+                     info=b"Content-Encoding: nonce\x00").derive(ikm)
+        ct = AESGCM(cek).encrypt(nonce, json.dumps(payload, ensure_ascii=False).encode() + b"\x02", b"")
+        body = salt + (4096).to_bytes(4, "big") + bytes([len(es_pub)]) + es_pub + ct
+        req = urllib.request.Request(ep, body, {
+            "Authorization": "vapid t=%s, k=%s" % (jwt, VAPID_PUB),
+            "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "86400"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return resp.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return "err"
+
+
+def notify_owner(kvf, sid, title, body, url):
+    """Push to every subscription of the site's owner. Returns (sent, gone)."""
+    sent = gone = 0
+    try:
+        m = kvf(["GET", "sm:" + sid])[0].get("result")
+        sub = json.loads(m).get("sub") if m else None
+        if not sub:
+            return 0, 0
+        subs = kvf(["LRANGE", "pushsubs:" + sub, "0", "9"])[0].get("result") or []
+        keep = []
+        for sj in subs:
+            try:
+                so = json.loads(sj)
+            except Exception:
+                continue
+            rc = send_push(so, {"title": title, "body": body, "url": url})
+            if rc in (404, 410):
+                gone += 1
+                continue
+            if rc == 201:
+                sent += 1
+            keep.append(sj)
+        if len(keep) != len(subs):
+            kvf(["DEL", "pushsubs:" + sub] + ([["RPUSH", "pushsubs:" + sub] + keep] if keep else []))
+        return sent, gone
+    except Exception:
+        return sent, gone
+
+
 
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
@@ -320,6 +419,107 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"data": json.loads(raw) if raw else {}}, 200, True)
             except Exception:
                 return self._send({"error": "error"}, 500, True)
+        if act == "req_send":
+            # public: a visitor on a generated site sends a request/message to the owner
+            vsid = str(body.get("site", ""))
+            name = str(body.get("name", "")).strip()[:60]
+            contact = str(body.get("contact", "")).strip()[:120]
+            text = str(body.get("text", "")).strip()[:600]
+            if not re.fullmatch(r"[A-Za-z0-9]{4,20}", vsid) or not text or not name:
+                return self._send({"error": "اكتب اسمك وطلبك الأول"}, 400, True)
+            ip = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For", "x").split(",")[0]).strip()[:45]
+            import time as _t2
+            day = _t2.strftime("%Y-%m-%d", _t2.gmtime(_t2.time() + 7200))
+            kip, ksite = "req:ip:%s:%d" % (ip, int(_t2.time() // 3600)), "req:site:%s:%s" % (vsid, day)
+            try:
+                r = self._kv(["EXISTS", "site:" + vsid], ["INCR", kip], ["EXPIRE", kip, "7200", "NX"],
+                             ["INCR", ksite], ["EXPIRE", ksite, "172800", "NX"])
+                if not int(r[0].get("result") or 0):
+                    return self._send({"error": "الموقع ده مش موجود"}, 404, True)
+                if int(r[1]["result"]) > 30:
+                    return self._send({"error": "محاولات كتير، جرّب بعد ساعة"}, 429, True)
+                if int(r[3]["result"]) > 100:
+                    return self._send({"error": "الموقع ده وصل الحد اليومي للطلبات"}, 429, True)
+                item = json.dumps({"t": int(_t2.time()), "name": name, "contact": contact, "text": text},
+                                  ensure_ascii=False)
+                self._kv(["LPUSH", "reqs:" + vsid, item], ["LTRIM", "reqs:" + vsid, "0", str(MAX_REQS - 1)],
+                         ["EXPIRE", "reqs:" + vsid, str(TTL)], ["INCR", "stat:req"])
+                sent, _g = notify_owner(self._kv, vsid, "🔔 طلب جديد من " + name[:30], text[:120],
+                                        "/manage?id=" + vsid + "#reqs")
+                return self._send({"ok": True, "pushed": sent}, 200, True)
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500, True)
+        if act in ("req_list", "req_del", "push_sub", "push_unsub", "push_test"):
+            s = session_user(self.headers)
+            if not s or not s.get("sub"):
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            sub = s["sub"]
+            rsid = str(body.get("id", ""))
+            if not self._owned(sub, rsid):
+                return self._send({"error": "الموقع ده مش بتاعك أو انتهى"}, 404)
+            try:
+                if act == "req_list":
+                    raw = self._kv(["LRANGE", "reqs:" + rsid, "0", str(MAX_REQS - 1)])[0].get("result") or []
+                    out = []
+                    for i, x in enumerate(raw):
+                        try:
+                            d = json.loads(x)
+                            d["i"] = i
+                            out.append(d)
+                        except Exception:
+                            pass
+                    return self._send({"requests": out})
+                if act == "req_del":
+                    i = body.get("i")
+                    if not isinstance(i, int) or i < 0 or i >= MAX_REQS:
+                        return self._send({"error": "طلب غلط"}, 400)
+                    cur = self._kv(["LINDEX", "reqs:" + rsid, str(i)])[0].get("result")
+                    if cur:
+                        self._kv(["LREM", "reqs:" + rsid, "1", cur])
+                    return self._send({"ok": True})
+                if act == "push_sub":
+                    so = body.get("subscription")
+                    ep = str((so or {}).get("endpoint", ""))
+                    ks = (so or {}).get("keys") or {}
+                    if not ep.startswith("https://") or len(ep) > 600 or not ks.get("p256dh") or not ks.get("auth"):
+                        return self._send({"error": "الاشتراك غلط"}, 400)
+                    if not os.environ.get("VAPID_PRIV"):
+                        return self._send({"error": "الإشعارات مش متظبطة على السيرفر دلوقتي"}, 503)
+                    subs = self._kv(["LRANGE", "pushsubs:" + sub, "0", "9"])[0].get("result") or []
+                    keep = []
+                    for x in subs:
+                        try:
+                            if json.loads(x).get("endpoint") != ep:
+                                keep.append(x)
+                        except Exception:
+                            pass
+                    entry = json.dumps({"endpoint": ep, "keys": {"p256dh": str(ks["p256dh"])[:200],
+                                                                 "auth": str(ks["auth"])[:60]}}, ensure_ascii=False)
+                    self._kv(["DEL", "pushsubs:" + sub], ["RPUSH", "pushsubs:" + sub] + (keep + [entry])[-5:],
+                             ["EXPIRE", "pushsubs:" + sub, str(TTL)])
+                    return self._send({"ok": True})
+                if act == "push_unsub":
+                    ep = str(body.get("endpoint", ""))
+                    subs = self._kv(["LRANGE", "pushsubs:" + sub, "0", "9"])[0].get("result") or []
+                    keep = [x for x in subs if json.loads(x).get("endpoint") != ep]
+                    self._kv(["DEL", "pushsubs:" + sub] + ([["RPUSH", "pushsubs:" + sub] + keep] if keep else []))
+                    return self._send({"ok": True})
+                # push_test: send a test notification to this owner's subscriptions
+                subs = self._kv(["LRANGE", "pushsubs:" + sub, "0", "9"])[0].get("result") or []
+                if not subs:
+                    return self._send({"error": "مفيش إشعارات مفعّلة، دوس «تفعيل» الأول"}, 404)
+                res = []
+                for x in subs:
+                    try:
+                        res.append(send_push(json.loads(x), {"title": "🔔 تجربة الإشعارات",
+                                                             "body": "كده الإشعارات شغالة، هيوصلك كل طلب جديد على موقعك.",
+                                                             "url": "/manage?id=" + rsid}))
+                    except Exception:
+                        res.append("err")
+                ok = res.count(201)
+                return self._send({"ok": ok > 0, "sent": ok, "failed": len(res) - ok})
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
         if act in ("mine", "load", "del") + PANEL_ACTS:
             s = session_user(self.headers)
             if not s or not s.get("sub"):
