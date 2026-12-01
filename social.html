@@ -65,17 +65,17 @@ function fill(p){CUR=Object.assign({saved:true},p);$("ft").textContent="تعدي
  document.querySelectorAll("#plats input").forEach(x=>x.checked=(p.platforms||[]).includes(x.value));
  if(p.when){const d=new Date(p.when*1000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("when").value=d.toISOString().slice(0,16)}else $("when").value="";showCopy(p);scrollTo(0,0)}
 function reset(){CUR=null;$("ft").textContent="بوست جديد";["title","text","tags","video","when"].forEach(i=>$(i).value="");document.querySelectorAll("#plats input").forEach(x=>x.checked=false);$("copy").innerHTML=""}
-async function load(){const{ok,d}=await api("list");if(!ok)return;POSTS=d.posts;
+async function load(){const{ok,d}=await api("soclist");if(!ok)return;POSTS=d.posts;
  $("list").innerHTML=POSTS.length?POSTS.map(p=>{const pl=(p.platforms||[]).map(k=>'<span class="badge'+((p.done||{})[k]?' ok':'')+'" data-d="'+p.id+'|'+k+'">'+P[k]+((p.done||{})[k]?' ✓':'')+'</span>').join("");
   return '<div class="card"><b>'+esc(p.title||p.text.slice(0,50))+'</b><br><small>'+(p.when?new Date(p.when*1000).toLocaleString("ar-EG"):"بدون موعد")+'</small><div>'+pl+'</div><small>اضغط على المنصة لتعليمها تم</small><div class="row"><button class="s" data-e="'+p.id+'">فتح</button><button class="r" data-x="'+p.id+'">حذف</button></div></div>'}).join(""):'<div class="card">لسه مفيش بوستات</div>'}
 $("list").onclick=async e=>{const t=e.target.dataset;
  if(t.e)fill(POSTS.find(p=>p.id===t.e));
- else if(t.x){if(confirm("تحذف البوست؟")){await api("del",{id:t.x});load()}}
- else if(t.d){const[id,k]=t.d.split("|"),p=POSTS.find(q=>q.id===id);p.done=p.done||{};p.done[k]=!p.done[k];await api("save",{post:p});load()}};
-$("save").onclick=async()=>{const p=fromForm();const{ok,d}=await api("save",{post:p});
+ else if(t.x){if(confirm("تحذف البوست؟")){await api("socdel",{id:t.x});load()}}
+ else if(t.d){const[id,k]=t.d.split("|"),p=POSTS.find(q=>q.id===id);p.done=p.done||{};p.done[k]=!p.done[k];await api("socsave",{post:p});load()}};
+$("save").onclick=async()=>{const p=fromForm();const{ok,d}=await api("socsave",{post:p});
  $("msg").textContent=ok?"اتحفظ ✓":(d.error||"خطأ");if(ok){p.id=d.id;CUR=Object.assign({saved:true},p);showCopy(p);load()}};
 $("reset").onclick=reset;
-async function login(){CRED={username:$("un").value,password:$("pw").value};$("err").textContent="";const{ok,d}=await api("list");
+async function login(){CRED={username:$("un").value,password:$("pw").value};$("err").textContent="";const{ok,d}=await api("soclist");
  if(!ok){$("err").textContent=d.error||"خطأ";CRED=null;return}$("login").style.display="none";$("app").style.display="block";POSTS=d.posts;load()}
 $("go").onclick=login;$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
 </script></body></html>
