@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة التحكم | الريان AI</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;overflow-x:hidden}
+body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px}
+h1{color:#f5c542;font-size:20px;margin:4px 0 10px} h2{font-size:16px;color:#f5c542;margin:18px 0 6px}
+input,button,select{padding:11px;border-radius:10px;border:0;font-size:16px;max-width:100%}
+button{background:#f5c542;font-weight:bold;color:#111}
+button.s{background:#2a2f3a;color:#eee} button.r{background:#e57373;color:#111} button.g{background:#a5d6a7;color:#111}
+.card{background:#232834;border-radius:12px;padding:12px;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.big{font-size:26px;font-weight:bold;color:#f5c542}
+.q{border-bottom:1px solid #333;padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:#999}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1;padding:10px 4px;font-size:14px}
+.tabs button.on{background:#f5c542;color:#111}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.row>*{flex:1 1 auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;background:#2a2f3a}
+.badge.paid{background:#f5c542;color:#111}.badge.ban{background:#e57373;color:#111}
+.lim{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center}
+.lim input{width:100%;padding:8px}
+</style></head><body>
+<h1>لوحة تحكم الريان AI</h1>
+<p><a href="/admin/social" style="color:#f5c542">📮 مركز السوشيال</a></p>
+<div id="login"><input id="un" placeholder="اسم المستخدم" autocomplete="username" style="width:100%;margin-bottom:8px">
+<input id="pw" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password" style="width:100%;margin-bottom:8px">
+<button id="go">دخول</button><p id="err" style="color:#f88"></p></div>
+<div id="app" style="display:none">
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let CRED=null;
+const SV={chat:"شات",image:"صور",builder:"موقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو"};
+async function api(action,extra){
+  const r=await fetch("/admin-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
+  const d=await r.json();return {ok:r.ok,d};
+}
+async function login(){
+  CRED={username:$("un").value,password:$("pw").value};$("err").textContent="";
+  const {ok,d}=await api("stats");
+  if(!ok){$("err").textContent=d.error||"خطأ";CRED=null;return;}
+  $("login").style.display="none";$("app").style.display="block";renderStats(d);
+}
+function renderStats(d){
+  let h='<div class="card">الذكاء الاصطناعي: <b>'+esc(d.gemini)+'</b> | الموديل: '+esc(d.model)+' | التخزين: <b>'+(d.storage?"شغال":"مش متوصل")+'</b></div>';
+  if(d.totals){
+    h+='<div class="grid"><div class="card">مستخدمين<div class="big">'+d.totals.users+'</div></div><div class="card">رسائل<div class="big">'+d.totals.chat+'</div></div><div class="card">صور<div class="big">'+d.totals.image+'</div></div><div class="card">صوت<div class="big">'+d.totals.voice+'</div></div></div>';
+    h+='<h2>آخر 7 أيام (رسائل)</h2><div class="card">'+d.days.map(x=>esc(x.day)+': <b>'+x.chat+'</b>').join('<br>')+'</div>';
+    h+='<h2>آخر الأسئلة</h2><div class="card">'+(d.recent_chat.length?d.recent_chat.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+    h+='<h2>آخر طلبات الصور</h2><div class="card">'+(d.recent_image.length?d.recent_image.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+  }
+  $("stats").innerHTML=h;
+}
+async function loadUsers(){
+  $("users").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("users");
+  if(!ok){$("users").innerHTML='<div class="card">خطأ</div>';return;}
+  let h='<div class="card">عدد المستخدمين: <b>'+d.count+'</b> <small>(أحدث 300)</small></div>';
+  d.users.forEach(u=>{
+    h+='<div class="card" data-sub="'+u.sub+'"><b dir="ltr">'+esc(u.name)+'</b> <span class="badge '+(u.plan==="paid"?"paid":"")+'">'+(u.plan==="paid"?"مدفوع"+(u.until?" لحد "+new Date(u.until*1000).toLocaleDateString("ar-EG"):""):"مجاني")+'</span>'+(u.banned?' <span class="badge ban">موقوف</span>':'')
+     +'<br><small>سجّل: '+(u.created?new Date(u.created*1000).toLocaleDateString("ar-EG"):"-")+'</small>'
+     +'<br><small>النهارده: '+Object.keys(SV).map(k=>SV[k]+' '+u.today[k]).join(' | ')+'</small>'
+     +'<br><small>الإجمالي: '+Object.keys(SV).map(k=>SV[k]+' '+u.total[k]).join(' | ')+'</small>'
+     +'<div class="row"><button class="g" data-a="plan" data-v="'+(u.plan==="paid"?"free":"paid")+'">'+(u.plan==="paid"?"رجّعه مجاني":"خليه مدفوع")+'</button>'
+     +'<button class="s" data-a="ban" data-v="'+(u.banned?"0":"1")+'">'+(u.banned?"فك الإيقاف":"إيقاف")+'</button>'
+     +'<button class="r" data-a="del">حذف</button></div></div>';
+  });
+  $("users").innerHTML=h;
+}
+$("users").onclick=async e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const sub=b.closest("[data-sub]").dataset.sub,a=b.dataset.a;
+  if(a==="del"&&!confirm("حذف المستخدم وكل محادثاته نهائيًا؟"))return;
+  b.disabled=true;
+  if(a==="plan")await api("setplan",{sub,plan:b.dataset.v});
+  if(a==="ban")await api("ban",{sub,banned:b.dataset.v==="1"});
+  if(a==="del")await api("delete",{sub});
+  loadUsers();
+};
+async function loadCodes(newList){
+  const {ok,d}=await api("codes");if(!ok)return;
+  const st={unused:"متاح",used:"مستخدم",expired:"منتهي"};
+  let h='<div class="card"><b>إنشاء كود تفعيل</b><div class="row"><input type="number" id="cd_days" value="30" min="1" max="365" style="width:90px"><span>يوم</span><button id="cd_go">إنشاء كود</button></div><small>كل كود يُستخدم مرة واحدة وصالح 90 يوم لحد ما يتفعّل. انسخه وابعته للعميل بعد ما يدفعلك.</small></div>';
+  if(newList)h+='<div class="card" style="border:2px solid #f5c542"><b>الكود الجديد (انسخه دلوقتي):</b>'+newList.map(c=>'<div dir="ltr" style="font-size:22px;font-weight:bold;letter-spacing:1px;margin:6px 0;user-select:all">'+esc(c)+'</div>').join("")+'</div>';
+  h+=d.codes.map(c=>'<div class="card"><b dir="ltr">'+esc(c.code)+'</b> <span class="badge '+(c.status==="unused"?"paid":"")+'">'+st[c.status]+'</span><br><small>'+(c.days||"?")+' يوم | اتعمل '+(c.created?new Date(c.created*1000).toLocaleDateString("ar-EG"):"-")+'</small>'+(c.used_by?'<br><small>استخدمه: <span dir="ltr">'+esc(c.used_by)+'</span> يوم '+new Date(c.used_at*1000).toLocaleDateString("ar-EG")+'</small>':'')+'</div>').join("")||'<div class="card">مفيش أكواد</div>';
+  $("codes").innerHTML=h;
+  $("cd_go").onclick=async()=>{$("cd_go").disabled=true;const r=await api("newcode",{days:parseInt($("cd_days").value||"30",10),count:1});if(r.ok)loadCodes(r.d.new);};
+}
+async function loadCfg(){
+  const {ok,d}=await api("getcfg");if(!ok)return;
+  let h='<h2>تشغيل / إيقاف الخدمات</h2><div class="card">'+Object.keys(SV).map(k=>'<label style="display:block;margin:8px 0"><input type="checkbox" id="sv_'+k+'" '+(d.services[k]?"checked":"")+' style="width:20px;height:20px"> '+SV[k]+'</label>').join("")+'<label style="display:block;margin:8px 0"><input type="checkbox" id="sv_embed" '+(d.services.embed!==false?"checked":"")+' style="width:20px;height:20px"> 🤖 الشات الذكي داخل المواقع المتولدة (زرار الطوارئ)</label></div>';
+  h+='<h2>الحد اليومي لكل مستخدم</h2><small>اكتب -1 يعني بلا حد. بيتصفّر منتصف الليل بتوقيت القاهرة (تقريبًا).</small>';
+  ["free","paid"].forEach(p=>{
+    h+='<div class="card"><b>'+(p==="free"?"الباقة المجانية":"الباقة المدفوعة")+'</b><div class="lim">'+Object.keys(SV).map(k=>'<div><small>'+SV[k]+'</small><input type="number" min="-1" id="l_'+p+'_'+k+'" value="'+d.limits[p][k]+'"></div>').join("")+'</div></div>';
+  });
+  h+='<button id="savecfg" style="width:100%;margin-top:8px">💾 حفظ</button><p id="cmsg"></p>';
+  $("cfg").innerHTML=h;
+  $("savecfg").onclick=async()=>{
+    const cfg={services:{embed:$("sv_embed").checked},limits:{free:{},paid:{}}};
+    Object.keys(SV).forEach(k=>{cfg.services[k]=$("sv_"+k).checked;["free","paid"].forEach(p=>{cfg.limits[p][k]=parseInt($("l_"+p+"_"+k).value||"0",10);});});
+    const r=await api("setcfg",{cfg});$("cmsg").textContent=r.ok?"✅ اتحفظ":"❌ حصل خطأ";
+  };
+}
+
+const fd=ts=>ts?new Date(ts*1000).toISOString().slice(0,10):"";
+const td=v=>v?Math.floor(new Date(v+"T23:59:59Z").getTime()/1000):null;
+async function loadAds(){
+  const r=await api("adslist");if(!r.ok){$("ads").textContent="خطأ";return;}
+  const {ads,cfg,now}=r.d;
+  let h='<div class="card"><b>⚙️ إعدادات المكافأة</b><div class="lim"><div><small>مدة المشاهدة (ثانية)</small><input type="number" id="ac_s" min="5" max="60" value="'+cfg.seconds+'"></div><div><small>محاولات صور للمكافأة</small><input type="number" id="ac_r" min="1" max="5" value="'+cfg.reward+'"></div><div><small>حد المستخدم يوميًا</small><input type="number" id="ac_u" min="0" max="50" value="'+cfg.user_cap+'"></div><div><small>حد الشبكة (IP) يوميًا</small><input type="number" id="ac_i" min="0" max="200" value="'+cfg.ip_cap+'"></div></div><button id="ac_go" style="width:100%;margin-top:8px">💾 حفظ الإعدادات</button> <small id="ac_m"></small></div>';
+  h+='<div class="card"><b>➕ إعلان جديد</b><div id="adform"></div></div>';
+  h+=ads.map(a=>{const st=!a.on?"⏸️ موقوف":(a.end&&a.end<now?"⌛ انتهى":(a.start&&a.start>now?"🕒 لسه مبدأش":"✅ شغال"));return '<div class="card">'+(a.img?'<img src="'+esc(a.img)+'" style="max-width:100%;max-height:120px;border-radius:8px"><br>':'')+'<b>'+esc(a.title||"(بدون عنوان)")+'</b> <small>'+st+'</small><br><small>'+esc(a.text)+'</small><br><small>ترتيب '+a.order+' | من '+(fd(a.start)||"-")+' إلى '+(fd(a.end)||"-")+'</small><div class="row"><button data-e="'+a.id+'">✏️ تعديل</button><button data-t="'+a.id+'">'+(a.on?"⏸️ إيقاف":"▶️ تشغيل")+'</button><button data-d="'+a.id+'">🗑️ حذف</button></div></div>';}).join("");
+  $("ads").innerHTML=h;
+  const form=(a)=>{a=a||{on:true,order:0};
+    $("adform").innerHTML='<input id="af_t" placeholder="العنوان" maxlength="80" value="'+esc(a.title||"")+'" style="width:100%;margin:4px 0"><textarea id="af_x" placeholder="النص" maxlength="300" style="width:100%;margin:4px 0">'+esc(a.text||"")+'</textarea><input id="af_i" placeholder="رابط صورة https:// (أو ارفع صورة تحت)" value="'+esc(a.img&&a.img.startsWith("https")?a.img:"")+'" style="width:100%;margin:4px 0"><input type="file" id="af_f" accept="image/*" style="width:100%;margin:4px 0"><input id="af_l" placeholder="رابط الإعلان https://" value="'+esc(a.link||"")+'" style="width:100%;margin:4px 0"><div class="row"><label>من <input type="date" id="af_s" value="'+fd(a.start)+'"></label><label>إلى <input type="date" id="af_e" value="'+fd(a.end)+'"></label></div><div class="row"><label>أو عدد أيام من النهارده <input type="number" id="af_n" min="1" max="365" placeholder="مثلاً 7" style="width:90px"></label><label>ترتيب <input type="number" id="af_o" min="0" max="999" value="'+(a.order||0)+'" style="width:80px"></label><label><input type="checkbox" id="af_on" '+(a.on?"checked":"")+' style="width:20px;height:20px"> شغال</label></div><button id="af_go" style="width:100%;margin-top:8px">💾 حفظ الإعلان</button> <small id="af_m"></small>';
+    let up=a.img&&a.img.startsWith("data:")?a.img:"";
+    $("af_f").onchange=()=>{const f=$("af_f").files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");const k=Math.min(1,600/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);up=c.toDataURL("image/jpeg",.7);$("af_m").textContent="الصورة جاهزة";};im.src=URL.createObjectURL(f);};
+    $("af_go").onclick=async()=>{let st=td($("af_s").value),en=td($("af_e").value);const n=parseInt($("af_n").value||"0",10);if(n>0){st=now;en=now+n*86400;}
+      const r=await api("adsave",{ad:{id:a.id,title:$("af_t").value,text:$("af_x").value,img:up||$("af_i").value.trim(),link:$("af_l").value.trim(),on:$("af_on").checked,order:parseInt($("af_o").value||"0",10),start:st,end:en}});
+      if(r.ok)loadAds();else $("af_m").textContent="❌ "+(r.d.error||"خطأ");};};
+  form();
+  $("ac_go").onclick=async()=>{const r=await api("adcfgset",{cfg:{seconds:+$("ac_s").value,reward:+$("ac_r").value,user_cap:+$("ac_u").value,ip_cap:+$("ac_i").value}});$("ac_m").textContent=r.ok?"✅ اتحفظ":"❌ خطأ";};
+  $("ads").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.d&&confirm("تحذف الإعلان؟")){await api("addel",{id:b.dataset.d});loadAds();}
+    if(b.dataset.t){const a=ads.find(x=>x.id===b.dataset.t);a.on=!a.on;await api("adsave",{ad:a});loadAds();}
+    if(b.dataset.e){form(ads.find(x=>x.id===b.dataset.e));$("adform").scrollIntoView();}};
+}
+document.querySelector(".tabs").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
+  ["stats","users","codes","ads","cfg"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();
+  if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
+};
+$("go").onclick=login;
+$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+</script></body></html>
