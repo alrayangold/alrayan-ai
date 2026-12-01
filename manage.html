@@ -80,7 +80,7 @@ window.addEventListener("message",async e=>{
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function ago(t){const m=Math.max(0,Math.floor((Date.now()/1000-t)/60));if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";const h=Math.floor(m/60);if(h<24)return"من "+h+" ساعة";return"من "+Math.floor(h/24)+" يوم";}
 async function loadReqs(){
-  const r=await rapi({action:"list"});
+  const r=await rapi({action:"req_list"});
   if(r.s!==200){if(r.s!==401)$("rlist").innerHTML='<p class="hint">'+esc(r.d.error||"حصل خطأ")+'</p>';return;}
   const rs=r.d.requests||[];
   $("rcount").textContent=rs.length?"("+rs.length+")":"";
@@ -93,7 +93,7 @@ async function loadReqs(){
       +'<button type="button" onclick="delReq('+x.i+')">🗑️ مسح</button></div>';
   }).join("");
 }
-window.delReq=async i=>{const r=await rapi({action:"del",i});if(r.s===200)loadReqs();};
+window.delReq=async i=>{const r=await rapi({action:"req_del",i});if(r.s===200)loadReqs();};
 function b64u(s){const p="=".repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));}
 async function subNow(){if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;try{const rg=await navigator.serviceWorker.register("/sw.js");return await rg.pushManager.getSubscription();}catch(e){return null;}}
 async function refreshPushUI(){
