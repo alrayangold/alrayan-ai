@@ -224,9 +224,28 @@ class handler(BaseHTTPRequestHandler):
                 email = str(body.get("email", "")).strip().lower()[:200]
                 if not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", email):
                     return self._send({"error": "اكتب إيميل صحيح"}, 400)
-                item = json.dumps({"i": _s.token_hex(6), "to": email, "code": "%06d" % _s.randbelow(10 ** 6), "t": int(time.time())})
+                code = "%06d" % _s.randbelow(10 ** 6)
+                key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+                if key and frm:
+                    try:
+                        r = kv(["GET", "mailtpl"])
+                        tpl = json.loads(r[0].get("result") or "{}")
+                    except Exception:
+                        tpl = {}
+                    subject = str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]
+                    txt = str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]
+                    try:
+                        payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"}, "to": [{"email": email}],
+                                   "subject": subject.replace("{CODE}", code), "textContent": txt.replace("{CODE}", code)}
+                        req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                                     {"api-key": key, "Content-Type": "application/json"})
+                        urllib.request.urlopen(req, timeout=6).read()
+                        return self._send({"ok": True, "mode": "sent"})
+                    except Exception:
+                        pass
+                item = json.dumps({"i": _s.token_hex(6), "to": email, "code": code, "t": int(time.time())})
                 kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", "199"])
-                return self._send({"ok": True, "queued": True})
+                return self._send({"ok": True, "mode": "queued"})
             if act == "newcode":
                 import secrets
                 days = max(1, min(365, int(body.get("days", 30))))
