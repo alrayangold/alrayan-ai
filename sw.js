@@ -1,3 +1,4 @@
+// v2 - force redeploy for env vars
 // الريان AI - service worker for owner push notifications
 self.addEventListener("push", function (e) {
   var d = {};
