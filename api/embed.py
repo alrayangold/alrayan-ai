@@ -20,6 +20,31 @@ def pipe(cmds, t=3):
         return json.load(r)
 
 
+def gpost(payload, tmax=20, total=55):
+    """Gemini call with retry on overload (429/5xx) and a fallback model."""
+    import time as _t
+    key = os.environ.get("GEMINI_API_KEY", "")
+    m0 = os.environ.get("MODEL", "gemini-3.1-flash-lite")
+    t0, last = _t.time(), None
+    for m in (m0, m0, "gemini-2.5-flash-lite"):
+        left = total - (_t.time() - t0)
+        if left < 4:
+            break
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
+        try:
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=min(tmax, left - 1)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+            _t.sleep(0.7)
+        except Exception as e:
+            last = e
+    raise last or Exception("gemini")
+
+
 class handler(BaseHTTPRequestHandler):
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -97,14 +122,15 @@ class handler(BaseHTTPRequestHandler):
             contents.pop(0)
         if not contents or contents[-1]["role"] != "user":
             return self._send({"error": "طلب غلط"}, 400)
-        model = os.environ.get("MODEL", "gemini-3.1-flash-lite")
-        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, os.environ["GEMINI_API_KEY"])
+        def _refund():
+            try:
+                pipe([["DECR", ksite], ["DECR", kglob], ["DECR", kmin], ["DECR", kipd]])
+            except Exception:
+                pass
         payload = {"system_instruction": {"parts": [{"text": SYSTEM + (persona or "general")}]}, "contents": contents,
                    "generationConfig": {"maxOutputTokens": 300}}
         try:
-            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=25) as rr:
-                data = json.load(rr)
+            data = gpost(payload, 15, 45)
             out = data["candidates"][0]["content"]["parts"][0]["text"].strip()[:1200]
             try:
                 pipe([["INCR", "stat:embed"]])
@@ -112,6 +138,8 @@ class handler(BaseHTTPRequestHandler):
                 pass
             return self._send({"reply": out})
         except urllib.error.HTTPError as e:
+            _refund()
             return self._send({"error": "الذكاء الاصطناعي مشغول دلوقتي، جرّب بعد شوية" if e.code == 429 else "حصل خطأ (%s)" % e.code}, 502)
         except Exception:
+            _refund()
             return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
