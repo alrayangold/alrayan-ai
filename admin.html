@@ -31,8 +31,8 @@ small{color:#999}
 <input id="pw" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password" style="width:100%;margin-bottom:8px">
 <button id="go">دخول</button><p id="err" style="color:#f88"></p></div>
 <div id="app" style="display:none">
-  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button></div>
-  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div>
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="mail">✉️ رسالة الكود</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="mail" style="display:none"></div>
 </div>
 <script>
 const $=i=>document.getElementById(i);
@@ -133,11 +133,32 @@ async function loadAds(){
     if(b.dataset.t){const a=ads.find(x=>x.id===b.dataset.t);a.on=!a.on;await api("adsave",{ad:a});loadAds();}
     if(b.dataset.e){form(ads.find(x=>x.id===b.dataset.e));$("adform").scrollIntoView();}};
 }
+async function loadMail(){
+  $("mail").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("mailtplget");
+  if(!ok){$("mail").innerHTML='<div class="card">خطأ</div>';return;}
+  let h='<div class="card"><b>✉️ رسالة كود التحقق</b><br><small>دي الرسالة اللي بتوصل للمستخدم على إيميله بعد التسجيل. اكتب <b dir="ltr">{CODE}</b> في المكان اللي يظهر فيه الكود. العنوان والنص بيتحفظوا وبيشتغلوا في أي كود جديد على طول.</small>'
+   +'<input id="mt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
+   +'<textarea id="mt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(d.tpl.body)+'</textarea>'
+   +'<div class="row"><button id="mt_go">💾 حفظ الرسالة</button><button class="s" id="mt_def">↩️ رجوع للأساسية</button></div><small id="mt_m"></small></div>';
+  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي حقيقي بنفس الرسالة المحفوظة. بيوصل خلال حوالي 5 دقايق (زي أي تسجيل بالظبط)، وبص في Spam لو مالقيتهوش.</small>'
+   +'<div class="row"><input id="mt_e" type="email" placeholder="name@example.com" dir="ltr"><button class="g" id="mt_t">إرسال كود تجريبي</button></div><small id="mt_tm"></small></div>';
+  $("mail").innerHTML=h;
+  $("mt_go").onclick=async()=>{$("mt_go").disabled=true;
+    const r=await api("mailtplset",{tpl:{subject:$("mt_s").value,body:$("mt_b").value}});
+    $("mt_m").textContent=r.ok?"✅ اتحفظت، أي كود جديد هيوصل بالرسالة دي":"❌ "+(r.d.error||"خطأ");
+    $("mt_go").disabled=false;};
+  $("mt_def").onclick=()=>{$("mt_s").value=d.def.subject;$("mt_b").value=d.def.body;$("mt_m").textContent="رجّعنا النص الأساسي، دوس حفظ عشان يتطبق";};
+  $("mt_t").onclick=async()=>{$("mt_t").disabled=true;
+    const r=await api("mailtest",{email:$("mt_e").value});
+    $("mt_tm").textContent=r.ok?"✅ اتبعت للطابور، هيوصل خلال حوالي 5 دقايق":"❌ "+(r.d.error||"خطأ");
+    $("mt_t").disabled=false;};
+}
 document.querySelector(".tabs").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
-  ["stats","users","codes","ads","cfg"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
-  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();
+  ["stats","users","codes","ads","cfg","mail"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();
   if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
 };
 $("go").onclick=login;
