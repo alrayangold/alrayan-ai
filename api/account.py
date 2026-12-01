@@ -17,17 +17,34 @@ def chash(code, salt_hex):
     return hashlib.sha256((salt_hex + ":" + code).encode()).hexdigest()
 
 
+DEFAULT_TPL = {"subject": "كود التحقق من " + BRAND,
+             "body": "أهلاً بيك،\nده كود التحقق من " + BRAND + ":\n\n{CODE}\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش في " + BRAND + "، تجاهل الرسالة.\n\n" + BRAND}
+
+
+def get_tpl():
+    try:
+        tpl = json.loads(kv(["GET", "mailtpl"])[0].get("result") or "{}")
+    except Exception:
+        tpl = {}
+    return (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"],
+            str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"])
+
+
 def deliver_code(to, code):
-    """Direct send when a free-tier sender key is configured (RESEND_API_KEY + MAIL_FROM); else queue for the relay watcher.
+    """Instant send when BREVO_API_KEY + MAIL_FROM are configured; on any failure, queue for the Gmail relay watcher.
     Returns 'sent' or 'queued'."""
-    key, frm = os.environ.get("RESEND_API_KEY"), os.environ.get("MAIL_FROM")
+    key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
     if key and frm:
-        body = {"from": BRAND + " <" + frm + ">", "to": [to], "subject": "كود التحقق من " + BRAND,
-                "text": "أهلاً بيك،\nده كود التحقق من %s:\n\n%s\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش، تجاهل الرسالة." % (BRAND, code)}
-        req = urllib.request.Request("https://api.resend.com/emails", json.dumps(body).encode(),
-                                     {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=6).read()
-        return "sent"
+        try:
+            subject, body = get_tpl()
+            payload = {"sender": {"email": frm, "name": BRAND}, "to": [{"email": to}],
+                       "subject": subject.replace("{CODE}", code), "textContent": body.replace("{CODE}", code)}
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                         {"api-key": key, "Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=6).read()
+            return "sent"
+        except Exception:
+            pass
     item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": code, "t": int(time.time())})
     kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
     return "queued"
