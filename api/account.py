@@ -1,7 +1,37 @@
-import json, os, re, hashlib, hmac, secrets, time, urllib.request
+import json, os, re, hashlib, hmac, secrets, time, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 MAX_USERS = 2000
+EMAIL_RE = re.compile(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}")
+PEND_TTL = 1800
+MQ_MAX = 200
+BRAND = "وكالة الريان جولد بلس"
+
+
+def mask_email(e):
+    n, d = e.split("@", 1)
+    return n[:2] + "***@" + d
+
+
+def chash(code, salt_hex):
+    return hashlib.sha256((salt_hex + ":" + code).encode()).hexdigest()
+
+
+def deliver_code(to, code):
+    """Direct send when a free-tier sender key is configured (RESEND_API_KEY + MAIL_FROM); else queue for the relay watcher.
+    Returns 'sent' or 'queued'."""
+    key, frm = os.environ.get("RESEND_API_KEY"), os.environ.get("MAIL_FROM")
+    if key and frm:
+        body = {"from": BRAND + " <" + frm + ">", "to": [to], "subject": "كود التحقق من " + BRAND,
+                "text": "أهلاً بيك،\nده كود التحقق من %s:\n\n%s\n\nالكود صالح 30 دقيقة. لو إنت مسجلتش، تجاهل الرسالة." % (BRAND, code)}
+        req = urllib.request.Request("https://api.resend.com/emails", json.dumps(body).encode(),
+                                     {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=6).read()
+        return "sent"
+    item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": code, "t": int(time.time())})
+    kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
+    return "queued"
+
 
 
 def kv(*cmds):
@@ -61,6 +91,37 @@ class handler(BaseHTTPRequestHandler):
         tok = secrets.token_urlsafe(32)
         kv(["SET", "sess:" + tok, json.dumps({"sub": user["sub"], "name": user["name"], "u": ident}, ensure_ascii=False), "EX", "2592000"])
         return "sid=%s; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax" % tok
+
+    def do_GET(self):
+        """Mail relay queue for the verification-code watcher. count is public; pull/ack need MAILQ_SECRET."""
+        try:
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            m = (q.get("mq") or [""])[0]
+            if m == "count":
+                return self._send({"pending": int(kv(["LLEN", "mailq"])[0].get("result") or 0)})
+            sec = os.environ.get("MAILQ_SECRET") or ""
+            if m not in ("pull", "ack") or len(sec) < 16 or not hmac.compare_digest((q.get("k") or [""])[0], sec):
+                return self._send({"error": "no"}, 403)
+            raw = kv(["LRANGE", "mailq", "0", str(MQ_MAX - 1)])[0].get("result") or []
+            now = time.time()
+            if m == "pull":
+                out = []
+                for x in raw:
+                    d = json.loads(x)
+                    if now - d.get("t", 0) > PEND_TTL:
+                        kv(["LREM", "mailq", "1", x])
+                    else:
+                        out.append(d)
+                return self._send({"items": out[:20]})
+            ids = set(((q.get("ids") or [""])[0]).split(","))
+            n = 0
+            for x in raw:
+                if json.loads(x).get("i") in ids:
+                    kv(["LREM", "mailq", "1", x])
+                    n += 1
+            return self._send({"acked": n})
+        except Exception:
+            return self._send({"error": "error"}, 500)
 
     def do_POST(self):
         try:
@@ -134,20 +195,58 @@ class handler(BaseHTTPRequestHandler):
             if not phone and not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
                 return self._send({"error": "رقم الموبايل مش صحيح، اكتبه بالشكل ده: 01012345678"}, 400)
             if act == "signup":
+                email = str(body.get("email", "")).strip().lower()
+                if not EMAIL_RE.fullmatch(email):
+                    return self._send({"error": "اكتب إيميل صحيح علشان يوصلك كود التحقق"}, 400)
                 if len(pw) < 8 or len(pw) > 200:
                     return self._send({"error": "كلمة السر لازم تكون 8 حروف على الأقل"}, 400)
-                if rate("rl:signup:" + ip, 5, 3600):
+                if rate("rl:signup:" + ip, 5, 3600) or rate("rl:signup:em:" + email, 3, 3600):
                     return self._send({"error": "محاولات كتير، جرّب بعد ساعة"}, 429)
                 cnt = kv(["GET", "stat:users"])[0].get("result")
                 if int(cnt or 0) >= MAX_USERS:
                     return self._send({"error": "التسجيل مقفول مؤقتًا (وصلنا الحد الأقصى)"}, 403)
+                if int(kv(["EXISTS", "user:" + username])[0].get("result") or 0):
+                    return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
+                if rate("rl:mq:day", 300, 86400):
+                    return self._send({"error": "التسجيل مزدحم دلوقتي، جرّب بعد شوية"}, 429)
                 salt = secrets.token_bytes(16)
-                user = {"sub": secrets.token_hex(8), "name": mask(username), "salt": salt.hex(), "hash": hash_pw(pw, salt),
-                        "created": int(time.time())}
+                code = "%06d" % secrets.randbelow(10 ** 6)
+                cs = secrets.token_hex(8)
+                pend = {"u": username, "email": email, "salt": salt.hex(), "hash": hash_pw(pw, salt),
+                        "cs": cs, "ch": chash(code, cs), "tries": 0, "t": int(time.time())}
+                kv(["SET", "pend:" + username, json.dumps(pend), "EX", str(PEND_TTL)])
+                mode_ = deliver_code(email, code)
+                return self._send({"pending": True, "email": mask_email(email), "mode": mode_})
+            if act == "resend":
+                s = kv(["GET", "pend:" + username])[0].get("result")
+                if not s:
+                    return self._send({"error": "انتهت المهلة، ابدأ التسجيل من الأول"}, 400)
+                if rate("rl:resend:" + username, 3, 3600):
+                    return self._send({"error": "طلبت كود كتير، جرّب بعد ساعة"}, 429)
+                pend = json.loads(s)
+                code = "%06d" % secrets.randbelow(10 ** 6)
+                pend["ch"], pend["tries"] = chash(code, pend["cs"]), 0
+                kv(["SET", "pend:" + username, json.dumps(pend), "EX", str(PEND_TTL)])
+                return self._send({"pending": True, "email": mask_email(pend["email"]), "mode": deliver_code(pend["email"], code)})
+            if act == "verify":
+                s = kv(["GET", "pend:" + username])[0].get("result")
+                if not s:
+                    return self._send({"error": "انتهت المهلة أو مفيش تسجيل معلّق، ابدأ من الأول"}, 400)
+                pend = json.loads(s)
+                if pend.get("tries", 0) >= 5:
+                    kv(["DEL", "pend:" + username])
+                    return self._send({"error": "غلطت كتير، ابدأ التسجيل من الأول"}, 429)
+                code = re.sub(r"\D", "", str(body.get("code", "")))
+                if not hmac.compare_digest(chash(code, pend["cs"]), pend["ch"]):
+                    pend["tries"] = pend.get("tries", 0) + 1
+                    kv(["SET", "pend:" + username, json.dumps(pend), "KEEPTTL"])
+                    return self._send({"error": "الكود غلط، راجعه وحاول تاني"}, 400)
+                user = {"sub": secrets.token_hex(8), "name": mask(username), "salt": pend["salt"], "hash": pend["hash"],
+                        "email": pend["email"], "created": int(time.time())}
                 ok = kv(["SET", "user:" + username, json.dumps(user), "NX"])[0].get("result")
                 if ok != "OK":
                     return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
-                kv(["INCR", "stat:users"])
+                kv(["INCR", "stat:users"], ["DEL", "pend:" + username])
                 return self._send({"name": mask(username)}, cookie=self._session(user, username))
             if act == "login":
                 if rate("rl:login:ip:" + ip, 20, 900) or rate("rl:login:u:" + username, 8, 900):
