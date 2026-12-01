@@ -1,4 +1,4 @@
-import json, os, hmac, time, urllib.request
+import json, os, hmac, time, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit"]
@@ -8,6 +8,31 @@ DEFAULT_TPL = {"subject": "كود التحقق من وكالة الريان جو
 DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True},
                "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3},
                           "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30}}}
+
+
+def gmail_send(to, subject, text):
+    """Send via Gmail API using the OAuth refresh token. Raises on any failure."""
+    import base64
+    from email.mime.text import MIMEText
+    from email.header import Header
+    from email.utils import formataddr
+    cid, sec, rt = os.environ.get("GMAIL_CLIENT_ID"), os.environ.get("GMAIL_CLIENT_SECRET"), os.environ.get("GMAIL_REFRESH_TOKEN")
+    frm = os.environ.get("GMAIL_FROM")
+    if not (cid and sec and rt and frm):
+        raise RuntimeError("gmail not configured")
+    tok = json.load(urllib.request.urlopen(urllib.request.Request(
+        "https://oauth2.googleapis.com/token",
+        urllib.parse.urlencode({"client_id": cid, "client_secret": sec, "refresh_token": rt, "grant_type": "refresh_token"}).encode()),
+        timeout=5))["access_token"]
+    m = MIMEText(text, "plain", "utf-8")
+    m["To"] = to
+    m["From"] = formataddr((str(Header("وكالة الريان جولد بلس", "utf-8")), frm))
+    m["Reply-To"] = frm
+    m["Subject"] = str(Header(subject, "utf-8"))
+    raw = base64.urlsafe_b64encode(m.as_bytes()).decode()
+    urllib.request.urlopen(urllib.request.Request(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", json.dumps({"raw": raw}).encode(),
+        {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}), timeout=6).read()
 
 
 def kv(*cmds):
@@ -225,6 +250,17 @@ class handler(BaseHTTPRequestHandler):
                 if not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", email):
                     return self._send({"error": "اكتب إيميل صحيح"}, 400)
                 code = "%06d" % _s.randbelow(10 ** 6)
+                try:
+                    r = kv(["GET", "mailtpl"])
+                    tpl = json.loads(r[0].get("result") or "{}")
+                except Exception:
+                    tpl = {}
+                try:
+                    gmail_send(email, (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]).replace("{CODE}", code),
+                               (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]).replace("{CODE}", code))
+                    return self._send({"ok": True, "mode": "sent"})
+                except Exception:
+                    pass
                 key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
                 if key and frm:
                     try:
