@@ -23,7 +23,7 @@ def deliver_code(to, code):
     key, frm = os.environ.get("RESEND_API_KEY"), os.environ.get("MAIL_FROM")
     if key and frm:
         body = {"from": BRAND + " <" + frm + ">", "to": [to], "subject": "كود التحقق من " + BRAND,
-                "text": "أهلاً بيك،\nده كود التحقق من %s:\n\n%s\n\nالكود صالح 30 دقيقة. لو إنت مسجلتش، تجاهل الرسالة." % (BRAND, code)}
+                "text": "أهلاً بيك،\nده كود التحقق من %s:\n\n%s\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش، تجاهل الرسالة." % (BRAND, code)}
         req = urllib.request.Request("https://api.resend.com/emails", json.dumps(body).encode(),
                                      {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=6).read()
@@ -112,7 +112,12 @@ class handler(BaseHTTPRequestHandler):
                         kv(["LREM", "mailq", "1", x])
                     else:
                         out.append(d)
-                return self._send({"items": out[:20]})
+                tpl = {}
+                try:
+                    tpl = json.loads(kv(["GET", "mailtpl"])[0].get("result") or "{}")
+                except Exception:
+                    tpl = {}
+                return self._send({"items": out[:20], "tpl": {"subject": str(tpl.get("subject") or ""), "body": str(tpl.get("body") or "")}})
             ids = set(((q.get("ids") or [""])[0]).split(","))
             n = 0
             for x in raw:
