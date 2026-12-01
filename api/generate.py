@@ -1,4 +1,4 @@
-import json, os, re, secrets, urllib.request, urllib.error
+import json, os, re, secrets, hashlib, hmac, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 EMBED_HINT = (
@@ -203,7 +203,7 @@ PANEL_SYSTEM = ("You build a small OWNER ADMIN PANEL as ONE self-contained HTML 
     "It manages the owner's site content stored as one JSON object. Talk ONLY through this bridge (already provided as window.ALR): "
     "await ALR.get() returns the current JSON object (initially {}); await ALR.set(obj) saves the whole object (max 20000 characters as JSON) and returns true or false. "
     "Design: clean light theme, system font, generous padding (16px), cards with 12px radius and light borders, large touch-friendly buttons (min height 44px, full width on phones), each section with a clear heading, inputs with visible borders and labels, a visible save message, and no empty list bullets (hide empty rows, show a friendly empty-state text). Must look good at 360px width. "
-    "Typical content: lists of items with fields (products, prices, text sections, opening hours, contact info). Always call ALR.get() on load, render it, and call ALR.set(...) after every change; show the save result. "
+    "FULL CONTROL: the owner may ask to change ANYTHING about the panel (layout, colors, fonts, sections, order, labels, adding or removing tools), so redesign freely when asked, while keeping the site data working. ""Besides ALR.get/ALR.set you also have: await ALR.reqs() returns an array of visitor requests [{i,t,name,contact,text}] (t is unix seconds) and await ALR.delreq(i) deletes one by its i; use them if the owner wants a visitor-requests section. ""Typical content: lists of items with fields (products, prices, text sections, opening hours, contact info). Always call ALR.get() on load, render it, and call ALR.set(...) after every change; show the save result. "
     "Never use localStorage or cookies for content. If an existing panel and a requested change are given, return the full updated panel keeping all earlier sections that still make sense. "
     "Output ONLY the HTML starting with <!DOCTYPE html>, no markdown fences.")
 DEFAULT_PANEL = ('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -218,7 +218,7 @@ DEFAULT_PANEL = ('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="
     'document.getElementById("m").textContent=ok?"✅ اتحفظ":"❌ فشل الحفظ"}catch(e){document.getElementById("m").textContent="❌ JSON غلط"}}</script></body></html>')
 PANEL_MAX = 60000
 DATA_MAX = 20000
-PANEL_ACTS = ("panel_get", "panel_gen", "panel_undo", "data_get", "data_set")
+PANEL_ACTS = ("panel_get", "panel_gen", "panel_undo", "panel_save", "data_get", "data_set")
 
 VAPID_PUB = "BLQd8yn5mhJTsAnTvsm_3Vz6pSZ7oilKFtXoBTEYKOCvSD6ao7emOvnBeTJRez4SnTROOMgczFtKQVUoRObmssU"
 VAPID_SUB = "https://alrayan-ai.vercel.app/"
@@ -329,9 +329,11 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def _send(self, obj, code=200, cors=False):
+    def _send(self, obj, code=200, cors=False, cookie=None):
         b = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         if cors:
             self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -370,6 +372,13 @@ class handler(BaseHTTPRequestHandler):
             cur = self._kv(["GET", "panel:" + sid])[0].get("result")
             self._kv(["SET", "panel:" + sid, prev, "EX", str(TTL)], *([["SET", "panelprev:" + sid, cur, "EX", str(TTL)]] if cur else []))
             return self._send({"panel": prev})
+        if act == "panel_save":
+            p = body.get("panel")
+            if not isinstance(p, str) or not p.strip() or len(p) > PANEL_MAX:
+                return self._send({"error": "كود اللوحة فاضي أو كبير (الحد 60 ألف حرف)"}, 400)
+            cur = self._kv(["GET", "panel:" + sid])[0].get("result") or DEFAULT_PANEL
+            self._kv(["SET", "panelprev:" + sid, cur, "EX", str(TTL)], ["SET", "panel:" + sid, p, "EX", str(TTL)])
+            return self._send({"panel": p})
         # panel_gen: counts as a builder use
         _c, _m = gate(self.headers, "builder")
         if _c:
@@ -392,6 +401,35 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": "معرفتش أعمل اللوحة، جرّب وصف تاني"}, 502)
         self._kv(["SET", "panelprev:" + sid, cur, "EX", str(TTL)], ["SET", "panel:" + sid, out, "EX", str(TTL)])
         return self._send({"panel": out})
+
+    def _authz(self, sid, owner_only=False):
+        """Returns (owner_sub, 'owner'|'admin') if allowed to manage site sid, else (None, None). Fails closed."""
+        if not re.fullmatch(r"[A-Za-z0-9]{4,20}", sid or ""):
+            return None, None
+        s = session_user(self.headers)
+        if s and s.get("sub") and self._owned(s["sub"], sid):
+            return s["sub"], "owner"
+        if not owner_only:
+            m = re.search(r"(?:^|;\s*)ssid=([A-Za-z0-9_-]{20,64})", self.headers.get("Cookie", ""))
+            if m:
+                try:
+                    r = self._kv(["GET", "ssess:" + m.group(1)], ["GET", "sm:" + sid])
+                    if r[0].get("result") == sid and r[1].get("result"):
+                        return json.loads(r[1]["result"]).get("sub"), "admin"
+                except Exception:
+                    pass
+        return None, None
+
+    @staticmethod
+    def _hpw(pw, salt):
+        return hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32).hex()
+
+    def _setcred(self, sid, username, password):
+        salt = secrets.token_bytes(16)
+        self._kv(["SET", "scred:" + sid, json.dumps({"u": username, "salt": salt.hex(), "hash": self._hpw(password, salt)}), "EX", str(TTL)])
+        old = self._kv(["LRANGE", "ssl:" + sid, "0", "49"])[0].get("result") or []
+        if old:
+            self._kv(*[["DEL", "ssess:" + t] for t in old], ["DEL", "ssl:" + sid])
 
     def _owned(self, sub, sid):
         if not re.fullmatch(r"[A-Za-z0-9]{4,20}", sid or ""):
@@ -449,14 +487,63 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"ok": True, "pushed": sent}, 200, True)
             except Exception:
                 return self._send({"error": "حصل خطأ، جرّب تاني"}, 500, True)
+        if act == "site_login":
+            sid = str(body.get("id", ""))
+            if not re.fullmatch(r"[A-Za-z0-9]{4,20}", sid):
+                return self._send({"error": "رابط غلط"}, 400)
+            ip = (self.headers.get("X-Real-Ip") or self.headers.get("X-Forwarded-For", "x").split(",")[0]).strip()[:45]
+            try:
+                r = self._kv(["INCR", "rl:sl:ip:" + ip], ["EXPIRE", "rl:sl:ip:" + ip, "900", "NX"],
+                             ["INCR", "rl:sl:s:" + sid], ["EXPIRE", "rl:sl:s:" + sid, "900", "NX"], ["GET", "scred:" + sid])
+                if int(r[0]["result"]) > 20 or int(r[2]["result"]) > 15:
+                    return self._send({"error": "محاولات كتير، جرّب بعد 15 دقيقة"}, 429)
+                c = json.loads(r[4]["result"]) if r[4].get("result") else None
+                u, p = str(body.get("username", "")).strip().lower()[:40], str(body.get("password", ""))[:200]
+                ok = bool(c)
+                h = self._hpw(p, bytes.fromhex(c["salt"]) if c else b"0" * 16)
+                if not (c and hmac.compare_digest(h, c["hash"]) and hmac.compare_digest(u, c["u"])):
+                    return self._send({"error": "اسم المستخدم أو كلمة السر غلط"}, 401)
+                tok = secrets.token_urlsafe(32)
+                self._kv(["SET", "ssess:" + tok, sid, "EX", "2592000"], ["LPUSH", "ssl:" + sid, tok], ["LTRIM", "ssl:" + sid, "0", "19"],
+                         ["EXPIRE", "ssl:" + sid, "2592000"])
+                return self._send({"ok": True}, cookie="ssid=%s; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax" % tok)
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
+        if act == "site_logout":
+            return self._send({"ok": True}, cookie="ssid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
+        if act in ("cred_get", "cred_set"):
+            sid = str(body.get("id", ""))
+            sub, who = self._authz(sid, owner_only=True)
+            if not sub:
+                return self._send({"error": "للمالك بس"}, 403)
+            try:
+                raw = self._kv(["GET", "scred:" + sid])[0].get("result")
+                c = json.loads(raw) if raw else None
+                if act == "cred_get" and c:
+                    return self._send({"username": c["u"], "has_password": True})
+                if act == "cred_get":
+                    pw = secrets.token_urlsafe(9)
+                    u = "admin-" + sid.lower()[:6]
+                    self._setcred(sid, u, pw)
+                    return self._send({"username": u, "password": pw, "new": True})
+                u = str(body.get("username", "")).strip().lower() or (c["u"] if c else "admin-" + sid.lower()[:6])
+                if not re.fullmatch(r"[a-z0-9_.-]{3,30}", u):
+                    return self._send({"error": "اسم المستخدم 3 لـ 30 حرف إنجليزي أو أرقام"}, 400)
+                pw = str(body.get("password", ""))
+                regen = not pw
+                if regen:
+                    pw = secrets.token_urlsafe(9)
+                elif len(pw) < 8 or len(pw) > 100:
+                    return self._send({"error": "كلمة السر لازم 8 حروف على الأقل"}, 400)
+                self._setcred(sid, u, pw)
+                return self._send({"username": u, "password": pw if regen else None, "new": regen, "ok": True})
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
         if act in ("req_list", "req_del", "push_sub", "push_unsub", "push_test"):
-            s = session_user(self.headers)
-            if not s or not s.get("sub"):
-                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
-            sub = s["sub"]
             rsid = str(body.get("id", ""))
-            if not self._owned(sub, rsid):
-                return self._send({"error": "الموقع ده مش بتاعك أو انتهى"}, 404)
+            sub, _who = self._authz(rsid)
+            if not sub:
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
             try:
                 if act == "req_list":
                     raw = self._kv(["LRANGE", "reqs:" + rsid, "0", str(MAX_REQS - 1)])[0].get("result") or []
@@ -520,6 +607,19 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"ok": ok > 0, "sent": ok, "failed": len(res) - ok})
             except Exception:
                 return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
+        if act in PANEL_ACTS:
+            psid = str(body.get("id", ""))
+            _s, who = self._authz(psid)
+            if not _s:
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            try:
+                if who == "admin" and act == "panel_gen":
+                    k = "rl:pg:" + psid
+                    if int(self._kv(["INCR", k], ["EXPIRE", k, "86400", "NX"])[0]["result"]) > 30:
+                        return self._send({"error": "وصلت الحد اليومي لتعديل اللوحة بالذكاء الاصطناعي"}, 429)
+                return self._panel(act, psid, body)
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
         if act in ("mine", "load", "del") + PANEL_ACTS:
             s = session_user(self.headers)
             if not s or not s.get("sub"):
@@ -545,7 +645,7 @@ class handler(BaseHTTPRequestHandler):
                     if not c:
                         return self._send({"error": "الموقع انتهى"}, 404)
                     return self._send({"code": inject_cfg(c, sid), "id": sid})
-                self._kv(["DEL", "site:" + sid, "sm:" + sid, "panel:" + sid, "panelprev:" + sid, "sdata:" + sid, "reqs:" + sid], ["LREM", "mysites:" + sub, "0", sid], ["LREM", "sites:list", "0", sid])
+                self._kv(["DEL", "site:" + sid, "sm:" + sid, "panel:" + sid, "panelprev:" + sid, "sdata:" + sid, "reqs:" + sid, "scred:" + sid], ["LREM", "mysites:" + sub, "0", sid], ["LREM", "sites:list", "0", sid])
                 return self._send({"ok": True})
             except Exception:
                 return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
