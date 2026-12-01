@@ -87,6 +87,35 @@ def ask(history, image=None):
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
+def edit_image(image, instruction):
+    """Gemini image editing (free-tier availability varies). Returns (data_url, note) or raises."""
+    key = os.environ.get("GEMINI_API_KEY", "")
+    payload = {"contents": [{"role": "user", "parts": [
+        {"text": "Edit this image exactly as requested and return the edited image. Keep everything else unchanged, keep the same size and layout, and keep Arabic text spelled correctly. Request: " + instruction[:800]},
+        {"inline_data": {"mime_type": image[0], "data": image[1]}}]}],
+        "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}}
+    last = None
+    for m in ("gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
+        try:
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=50) as r:
+                d = json.load(r)
+            note = ""
+            for p in d["candidates"][0]["content"]["parts"]:
+                pd = p.get("inlineData") or p.get("inline_data")
+                if pd and pd.get("data"):
+                    return "data:%s;base64,%s" % (pd.get("mimeType") or pd.get("mime_type") or "image/png", pd["data"]), note
+                if p.get("text"):
+                    note = p["text"][:300]
+            last = Exception("noimage")
+        except urllib.error.HTTPError as e:
+            last = e
+        except Exception as e:
+            last = e
+    raise last or Exception("edit")
+
+
 def session_user(headers):
     """Return the logged-in user dict from the sid cookie, or None (fails closed)."""
     import re as _re
@@ -183,6 +212,19 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": _m, "login": _c == 401}, _c)
         if not os.environ.get("GEMINI_API_KEY"):
             return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
+        if image and body.get("edit"):
+            try:
+                url, note = edit_image(image, str(history[-1]["text"]))
+                try:
+                    log_event("vision", "edit")
+                except Exception:
+                    pass
+                return self._send({"edited": url, "reply": note or "تمام، دي الصورة بعد التعديل."})
+            except urllib.error.HTTPError as e:
+                msg = "خدمة تعديل الصور بالذكاء الاصطناعي المجانية مش متاحة دلوقتي (حد الاستخدام المجاني أو الخدمة مقفولة على المفتاح، كود %s). جرّب بعد شوية، أو استخدم محرر الصور (✂️) للتعديلات البسيطة." % e.code
+                return self._send({"error": msg, "edit_unavailable": True}, 200)
+            except Exception:
+                return self._send({"error": "مقدرتش أعدّل الصورة دي. جرّب وصف أوضح أو صورة تانية، أو استخدم محرر الصور (✂️).", "edit_unavailable": True}, 200)
         try:
             reply = ask(history, image)
             try:
