@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الريان AI | وكالة الريان جولد بلس</title>
+<meta name="theme-color" content="#0b0b0d"><meta name="description" content="الريان AI: مساعد ذكاء اصطناعي بالمصري. دردشة، صور، فيديو، وصانع مواقع.">
+<link rel="icon" href="/icon.png"><link rel="manifest" href="/manifest.json">
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0f1115; color: #eee;
+         display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header { padding: 12px; text-align: center; font-weight: bold; color: #f5c542; font-size: 16px;
+           background: #171a21; border-bottom: 1px solid #2a2f3a; }
+  #log { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px; min-height: 0; }
+  .m { max-width: 88%; padding: 10px 14px; margin: 8px 0; border-radius: 14px; font-size: 16px;
+       white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+  .u { background: #f5c542; color: #111; margin-right: 0; margin-left: auto; }
+  .typing { opacity:.75; animation: tp 1s ease-in-out infinite; }
+  @keyframes tp { 50% { opacity:.3; } }
+  .b { background: #232834; margin-left: 0; margin-right: auto; }
+  .m img { max-width: 100%; height: auto; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #171a21; width: 100%; }
+  input { flex: 1 1 100%; min-width: 0; padding: 12px; border-radius: 10px; border: 0; font-size: 16px; }
+  button { flex: 1 1 70px; min-width: 0; padding: 12px 6px; border: 0; border-radius: 10px; background: #f5c542;
+           font-weight: bold; font-size: 15px; color: #111; white-space: nowrap; }
+</style>
+<style>
+:root{--g:#f5c542;--g2:#d9a300;--bg:#0b0b0d;--p:#141416;--p2:#1c1c20;--bd:#2a2618;--tx:#ece8de;--mut:#9b9482}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header#top{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;text-align:right;background:var(--p);border-bottom:1px solid var(--bd);font-weight:normal;color:var(--tx)}
+header#top button{flex:0 0 44px;width:44px;height:44px;padding:0;font-size:22px;background:var(--p2);color:var(--g);border:1px solid var(--bd);border-radius:12px}
+.brand{flex:1;display:flex;align-items:center;gap:10px;min-width:0}.brand img{border-radius:10px}
+.brand span{display:flex;flex-direction:column;line-height:1.25;min-width:0}.brand b{color:var(--g);font-size:17px}.brand small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#more{display:none;position:absolute;top:100%;left:8px;z-index:30;width:min(300px,calc(100vw - 16px));background:var(--p);border:1px solid var(--bd);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+#more.open{display:block}
+#more a,#more button{display:block;width:100%;flex:none;text-align:right;padding:12px 14px;margin:2px 0;border:0;border-radius:10px;background:transparent;color:var(--tx);font-size:15px;font-weight:normal;text-decoration:none;white-space:normal;height:auto}
+#more a:hover,#more button:hover{background:var(--p2)}
+#more hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
+#more #who{padding:8px 14px;font-size:13px;color:var(--mut)}#more #who:empty{display:none}
+#more #redeem,#more #adbtn,#more #out,#more #edlink{display:none}
+.m{font-size:16px}.u{background:linear-gradient(135deg,var(--g),var(--g2))}.b{background:var(--p2);border:1px solid var(--bd)}
+form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--p);border-top:1px solid var(--bd);position:relative}
+#row{display:flex;gap:8px;align-items:center}
+#row input#t{flex:1 1 auto;min-width:0;height:46px;padding:0 14px;border-radius:23px;background:#0b0b0d;color:var(--tx);border:1px solid var(--bd);font-size:16px;outline:none}
+#row input#t:focus{border-color:var(--g)}
+#row button{flex:0 0 46px;width:46px;height:46px;padding:0;border-radius:50%;font-size:20px}
+#plus{background:var(--p2);color:var(--g);border:1px solid var(--bd)}#mic{background:var(--p2);color:var(--g);border:1px solid var(--bd)}
+#send{background:linear-gradient(135deg,var(--g),var(--g2));color:#111}
+#tools{display:none;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}#tools.open{display:grid}
+#tools button{flex:none;width:100%;height:46px;padding:0 8px;background:var(--p2)!important;color:var(--tx);border:1px solid var(--bd);font-weight:normal;font-size:15px;white-space:normal;line-height:1.2}
+#tools button:active,#tools button:hover{border-color:var(--g)}
+#hero{text-align:center;padding:9vh 16px 0;max-width:420px;margin:0 auto}
+#hero img{border-radius:20px;box-shadow:0 8px 28px rgba(245,197,66,.25)}#hero h1{color:var(--g);margin:14px 0 6px;font-size:28px}
+#hero p{color:var(--mut);margin:0 0 20px;line-height:1.8;font-size:16px}
+#hero button,#land #start{width:100%;max-width:320px;height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--g),var(--g2));color:#111;font-size:18px;font-weight:bold;box-shadow:0 8px 24px rgba(245,197,66,.25)}
+#land{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 0,#2a2410 0,#0b0b0d 55%),#0b0b0d}
+#land .lc{width:100%;max-width:380px}#land .llogo img{border-radius:22px;box-shadow:0 10px 32px rgba(245,197,66,.3)}
+#land h1{color:var(--g);font-size:34px;margin:16px 0 8px}#land p{color:var(--tx);opacity:.85;line-height:1.9;font-size:17px;margin:0 0 24px}
+#land .lf{margin-top:22px}#land .lf a{color:var(--mut);margin:0 8px;font-size:14px;text-decoration:none}#land .by{color:#6f6a5b;font-size:12px;margin-top:10px}
+#auth{background:radial-gradient(circle at 20% 10%,#2a2410 0,#0b0b0d 45%),#0b0b0d!important}
+#auth .card{background:var(--p)!important;border-color:var(--bd)!important}
+@media (min-width:700px){#log{padding:16px 12%}form#f{padding-left:12%;padding-right:12%}#tools{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header id="top">
+  <button type="button" id="menu" aria-label="المحادثات">☰</button>
+  <div class="brand"><img src="/icon.png" alt="" width="34" height="34"><span><b>الريان AI</b><small>وكالة الريان جولد بلس</small></span></div>
+  <button type="button" id="moreb" aria-label="المزيد">⋯</button>
+  <div id="more">
+    <div id="who"></div>
+    <a href="/builder" id="bldbtn">🛠️ صانع المواقع والتطبيقات</a>
+    <a href="/editor" id="edlink">✂️ محرر صور وفيديو</a>
+    <button type="button" id="adbtn">🎁 شوف إعلان واكسب صورة</button>
+    <button type="button" id="redeem">🎟️ كود التفعيل</button>
+    <hr>
+    <a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a>
+    <button type="button" id="out">خروج</button>
+  </div>
+</header>
+<style>
+#auth{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:radial-gradient(circle at 20% 10%,#2a2410 0,#0f1115 45%),#0f1115}
+#auth .card{width:100%;max-width:380px;background:#171a21;border:1px solid #2a2f3a;border-radius:20px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5);margin:auto}
+#auth .logo{width:64px;height:64px;border-radius:20px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(135deg,#f5c542,#e0a800);box-shadow:0 8px 24px rgba(245,197,66,.35)}
+#auth h2{color:#fff;text-align:center;margin:0;font-size:24px}
+#auth .sub{text-align:center;font-size:14px;color:#9aa3b2;margin:6px 0 16px}
+#auth .tabs{display:flex;background:#0f1115;border-radius:12px;padding:4px;margin-bottom:16px;gap:4px}
+#auth .tabs button{flex:1;background:transparent;color:#9aa3b2;padding:10px;border-radius:9px;font-size:15px;border:0}
+#auth .tabs button.on{background:#f5c542;color:#111;font-weight:bold}
+#auth .fld{position:relative;margin-bottom:12px}
+#auth .fld label{display:block;font-size:13px;color:#9aa3b2;margin-bottom:5px}
+#auth .fld input{width:100%;flex:none;background:#0f1115;border:1px solid #2a2f3a;color:#fff;border-radius:12px;padding:14px;font-size:16px;outline:none}
+#auth .fld input:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.18)}
+#auth .eye{position:absolute;left:8px;bottom:6px;background:transparent;color:#9aa3b2;border:0;padding:8px;font-size:18px;width:auto;flex:none}
+#auth .go{width:100%;padding:14px;font-size:17px;border-radius:12px;background:linear-gradient(135deg,#f5c542,#e0a800);color:#111;font-weight:bold;border:0;margin-top:4px;flex:none}
+#auth .err{color:#ff8a80;font-size:14px;min-height:20px;margin:10px 0 0;text-align:center}
+#auth .note{font-size:12px;color:#7d8696;margin:12px 0 0;line-height:1.7;text-align:center}
+</style>
+<div id="auth">
+  <div class="card">
+    <div class="logo">🤖</div>
+    <h2>الريان AI</h2>
+    <p class="sub" id="asub">أهلاً بيك! سجّل دخولك علشان تكمّل</p>
+    <div class="tabs"><button type="button" id="tlogin" class="on">دخول</button><button type="button" id="tsign">حساب جديد</button></div>
+    <div class="fld"><label for="au">📱 رقم الموبايل</label><input id="au" placeholder="01012345678" autocomplete="tel" inputmode="tel" dir="ltr" style="text-align:right"></div>
+    <div class="fld"><label for="ap">🔒 كلمة السر</label><input id="ap" type="password" placeholder="8 حروف على الأقل" autocomplete="current-password" dir="ltr" style="text-align:right;padding-left:48px"><button type="button" class="eye" id="eye" aria-label="إظهار كلمة السر">👁️</button></div>
+    <div class="fld" id="emw" style="display:none"><label for="aem">✉️ الإيميل (هيوصله كود التحقق)</label><input id="aem" type="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
+    <div id="vbox" style="display:none">
+      <p class="note" id="vmsg" style="color:#f5c542;font-size:14px;margin:0 0 10px"></p>
+      <div class="fld"><label for="acd">🔢 كود التحقق (6 أرقام)</label><input id="acd" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" dir="ltr" style="text-align:center;letter-spacing:6px"></div>
+      <button type="button" id="vgo" class="go">تأكيد وتفعيل الحساب</button>
+      <button type="button" id="vre" class="go" style="background:#2a2f3a;color:#fff;margin-top:8px">إعادة إرسال الكود</button>
+    </div>
+    <button type="button" id="li" class="go">دخول</button>
+    <button type="button" id="su" class="go" style="display:none">إنشاء الحساب</button>
+    <p id="ae" class="err"></p>
+    <p class="note">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة. التسجيل بيتأكد بكود على الإيميل، فاكتب إيميلك الصحيح، وافتكر رقمك وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  const $=i=>document.getElementById(i);
+  function mode(m){const s=m==="sign";$("tlogin").className=s?"":"on";$("tsign").className=s?"on":"";$("li").style.display=s?"none":"block";$("su").style.display=s?"block":"none";$("emw").style.display=s?"block":"none";$("vbox").style.display="none";$("ap").autocomplete=s?"new-password":"current-password";$("asub").textContent=s?"اعمل حساب جديد في ثواني":"أهلاً بيك! سجّل دخولك علشان تكمّل";$("ae").textContent="";}
+  $("tlogin").onclick=()=>mode("login");$("tsign").onclick=()=>mode("sign");
+  $("eye").onclick=()=>{const p=$("ap");p.type=p.type==="password"?"text":"password";};
+})();
+</script>
+<div id="side" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6)">
+  <div style="width:min(320px,85vw);height:100%;background:#171a21;padding:12px;overflow-y:auto;margin-right:0">
+    <button type="button" id="newc" style="width:100%;margin-bottom:10px">➕ محادثة جديدة</button>
+    <div id="hint" style="font-size:13px;color:#aaa;margin-bottom:8px"></div>
+    <div id="convs"></div>
+  </div>
+</div>
+<div id="log"></div>
+<form id="f">
+  <div id="tools">
+    <button type="button" id="img">🎨 صورة من وصف</button>
+    <button type="button" id="bld">🛠️ موقع</button>
+    <button type="button" id="vid">🎬 فيديو</button>
+    <button type="button" id="edt" onclick="location.href='/editor'">✂️ تعديل</button>
+    <button type="button" id="pic">📷 تحليل صورة</button>
+    <button type="button" id="spk">🔊 نطق</button>
+  </div>
+  <div id="row">
+    <button type="button" id="plus" aria-label="أدوات">＋</button>
+    <input id="t" placeholder="اكتب رسالتك..." autocomplete="off" enterkeyhint="send">
+    <button type="button" id="mic" aria-label="تسجيل صوت">🎤</button>
+    <button id="send" aria-label="إرسال">➤</button>
+  </div>
+  <input type="file" id="picf" accept="image/jpeg,image/png,image/webp" style="display:none">
+</form>
+<div id="land"><div class="lc"><div class="llogo"><img src="/icon.png" alt="" width="72" height="72"></div>
+<h1>الريان AI</h1><p>مساعدك الذكي بالمصري: دردشة وصور وفيديو ومواقع في مكان واحد.</p>
+<button type="button" id="start">ابدأ دلوقتي</button>
+<div class="lf"><a href="/about">من نحن</a><a href="/contact">تواصل</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a></div>
+<div class="by">وكالة الريان جولد بلس</div></div></div>
+<script>
+const log = document.getElementById("log");
+const history = [];
+function add(text, cls) {
+  const hh = document.getElementById("hero"); if (hh) hh.remove();
+  const d = document.createElement("div");
+  d.className = "m " + cls;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+const TYPING = "جاري الكتابة...";
+function typing(el){ el.textContent = TYPING; el.classList.add("typing"); }
+async function reveal(el, text){
+  el.classList.remove("typing");
+  const parts = String(text).split(/(\s+)/); const n = parts.length;
+  const step = Math.max(1, Math.ceil(n / 70)); let out = "";
+  for (let i = 0; i < n; i += step) {
+    out += parts.slice(i, i + step).join(""); el.textContent = out;
+    log.scrollTop = log.scrollHeight; await new Promise(r => setTimeout(r, 28));
+  }
+  el.textContent = text; log.scrollTop = log.scrollHeight;
+}
+let speakOn = true, audioEl = null;
+document.getElementById("spk").onclick = (e) => {
+  speakOn = !speakOn;
+  e.target.textContent = speakOn ? "🔊 نطق" : "🔇 صامت";
+  if (!speakOn) { if (audioEl) audioEl.pause(); speechSynthesis.cancel(); }
+};
+function browserSpeak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-EG";
+    const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith("ar"));
+    const pick = vs.find(v => /male|مذكر|Maged|Tarik|Naayf/i.test(v.name) && !/female/i.test(v.name)) || vs[0];
+    if (pick) u.voice = pick;
+    if (!pick || /female|مؤنث|Laila|Zariyah|Hoda/i.test(pick.name)) u.pitch = 0.4;
+    u.rate = 0.95;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+let unlocked = false;
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  try {
+    audioEl = new Audio(SILENT);
+    const p = audioEl.play(); if (p && p.catch) p.catch(() => { unlocked = false; });
+  } catch (e) { unlocked = false; }
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
+}
+["touchstart", "touchend", "pointerdown", "click", "keydown"].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
+async function speak(text, btn, force) {
+  if (!speakOn && !force) return;
+  const clean = text.replace(/[*#`_]/g, "").slice(0, 350);
+  if (btn) btn.textContent = "⏳";
+  try {
+    let d = {};
+    for (let i = 0; i < 2 && !d.wav; i++) {
+      if (i) await new Promise(res => setTimeout(res, 4000));
+      try {
+        const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean }) });
+        d = await r.json();
+      } catch (e) { d = {}; }
+    }
+    if (!d.wav) throw new Error("no audio");
+    if (!audioEl) audioEl = new Audio();
+    audioEl.pause();
+    audioEl.src = "data:audio/wav;base64," + d.wav;
+    audioEl.onended = () => { if (btn) btn.textContent = "▶ اسمع"; };
+    await audioEl.play();
+    if (btn) btn.textContent = "⏹";
+  } catch (e) {
+    if (btn) btn.textContent = "▶ اسمع (صوت الموبايل)";
+    try {
+      if (!("speechSynthesis" in window)) throw 0;
+      add("⚠️ صوت الريان الرجالي مشغول دلوقتي (حد أقصى مجاني)، شغّلت صوت الموبايل. اضغط ▶ اسمع بعد دقيقة للصوت الرجالي.", "b");
+      browserSpeak(clean);
+    } catch (e2) { add("مقدرتش أشغل الصوت على الجهاز ده. اضغط ▶ اسمع تاني.", "b"); }
+  }
+}
+function addPlay(div, text) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = "▶ اسمع";
+  b.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ffcc80;font-size:15px";
+  b.onclick = () => {
+    unlock();
+    if (b.textContent === "⏹") { if (audioEl) audioEl.pause(); try { speechSynthesis.cancel(); } catch (e) {} b.textContent = "▶ اسمع"; return; }
+    speak(text, b, true);
+  };
+  div.appendChild(b);
+  return b;
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+document.getElementById("mic").onclick = () => {
+  if (!SR) { add("المتصفح ده مش بيدعم الإدخال الصوتي، جرّب Chrome.", "b"); return; }
+  const rec = new SR();
+  rec.lang = "ar-EG";
+  rec.onresult = (ev) => {
+    document.getElementById("t").value = ev.results[0][0].transcript;
+    document.getElementById("f").requestSubmit();
+  };
+  rec.onerror = () => add("ماسمعتش كويس، جرّب تاني.", "b");
+  rec.start();
+};
+function showHero() {
+  log.innerHTML = '<div id="hero"><img src="/icon.png" alt="" width="76" height="76"><h1>أهلاً بيك في الريان AI</h1><p>اسألني في أي حاجة، أو اضغط ＋ علشان تعمل صورة أو فيديو أو موقع.</p><button type="button" id="hbtn">ابدأ محادثة</button></div>';
+  document.getElementById("hbtn").onclick = () => document.getElementById("t").focus();
+}
+showHero();
+function addImgDownload(box, url) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "⬇️ نزّل الصورة";
+  b.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#8ab4f8;font-size:15px";
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = "⏳ بنزّل...";
+    try {
+      const r = await fetch(url); const bl = await r.blob(); const a = document.createElement("a");
+      a.href = URL.createObjectURL(bl); a.download = "alrayan-image-" + Date.now() + ".jpg"; document.body.appendChild(a); a.click(); a.remove();
+      b.textContent = "✅ اتنزلت";
+    } catch (e) { window.open(url, "_blank"); b.textContent = "⬇️ نزّل الصورة"; }
+    b.disabled = false;
+  };
+  box.appendChild(b);
+  return b;
+}
+async function saveImage(im, prompt, box, dl) {
+  const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; box.appendChild(note);
+  try {
+    const sc = Math.min(1, 768 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement("canvas");
+    cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.8));
+    if (dl) dl.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "alrayan-image-" + Date.now() + ".jpg"; document.body.appendChild(a); a.click(); a.remove(); };
+    const b64 = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(blob); });
+    const r = await fetch("/imgs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", data: b64, prompt }) });
+    const d = await r.json().catch(() => ({}));
+    if (!d.id) { note.textContent = "⚠️ " + (d.error || "الصورة مش محفوظة") + " (تقدر تنزّلها)"; return; }
+    note.textContent = "💾 اتحفظت في حسابك";
+    history.push({ role: "user", text: "🎨 " + prompt }, { role: "model", text: "[[img:" + d.id + "]]" }); saveConv();
+  } catch (e) { note.textContent = "⚠️ مقدرتش أحفظ الصورة (تقدر تنزّلها)"; }
+}
+let lastImgAt = 0;
+async function genImage(text) {
+  add("🎨 " + text, "u");
+  const wait = add("بجهز الصورة... ممكن تاخد لحد دقيقة", "b");
+  try {
+    let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
+    while (left > 0) { wait.textContent = "⏳ خدمة الصور المجانية بتسمح بصورة كل 45 ثانية. هبدأ بعد " + left + " ثانية..."; await new Promise(r => setTimeout(r, 1000)); left--; }
+    lastImgAt = Date.now();
+    wait.textContent = "بجهز الصورة... ممكن تاخد لحد دقيقة";
+    const r = await fetch("/image", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: text }) });
+    const d = await r.json();
+    if (!d.url) { wait.textContent = d.error || "حصل خطأ"; return; }
+    const im = new Image();
+    im.style.maxWidth = "100%"; im.style.borderRadius = "10px";
+    im.crossOrigin = "anonymous";
+    im.onload = () => { wait.textContent = ""; wait.appendChild(im); const dl = addImgDownload(wait, d.url); log.scrollTop = log.scrollHeight; saveImage(im, text, wait, dl); };
+    im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
+    im.src = d.url;
+  } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
+}
+document.getElementById("img").onclick = () => {
+  const t = document.getElementById("t");
+  const text = t.value.trim();
+  if (!text) { add("اكتب وصف الصورة الأول وبعدين اضغط 🎨 صورة.", "b"); return; }
+  t.value = "";
+  genImage(text);
+};
+const IMG_RE = /^\s*(?:(?:(?:اعمل|اعمللي|اعمللى|اعملي|اعملى|عايز|عاوز|عايزه|عاوزه|ابغى|اريد|هات|هاتلي|هاتلى|اديني|ادينى|ولد|ولّد|صمم|صممي|اصنع|انشئ|ممكن|لو سمحت|من فضلك|فضلا)\s+(?:لي\s+|لى\s+|ليا\s+)?)*(?:صور[ةه]|رسم[ةه]|لوجو|شعار|logo)\s+\S+|\s*(?:ارسم|ارسمي|ارسملي|ارسملى|ارسم لي|ارسم لى|draw|paint|generate (?:an? )?(?:image|picture|photo)|(?:image|picture|photo) of)\s+\S+)/i;
+function isImageRequest(t) { t = t.replace(/[\u064B-\u0652\u0640]/g, ""); return IMG_RE.test(t) && !/(موقع|تطبيق|صفحة هبوط|لاندينج|website|web ?app)/i.test(t) && t.length < 400; }
+
+const BUILD_RE = /(موقع|تطبيق|صفحة هبوط|لاندينج|website|web ?app|landing page)/i;
+const MAKE_RE = /(اعمل|اعملي|عايز|عاوز|ابني|اصنع|صمم|اكتب لي|اكتبلي|make|build|create)/i;
+async function buildSite(text, editCode) {
+  add("🛠️ " + text, "u");
+  const wait = add("⏳ بكتب الكود... ممكن ياخد لحد دقيقة", "b");
+  try {
+    const r = await fetch("/generate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: text, code: editCode || "" }) });
+    const d = await r.json();
+    if (!d.code) { wait.textContent = d.error || "حصل خطأ"; return; }
+    lastSite = d.code;
+    wait.textContent = "✅ الموقع جاهز. ده معاينة، تحت لينك تفتحه في Chrome والكود:";
+    const fr = document.createElement("iframe");
+    fr.sandbox = "allow-scripts allow-forms allow-modals"; fr.srcdoc = d.code;
+    fr.style.cssText = "display:block;width:100%;height:50vh;margin-top:8px;border:0;border-radius:10px;background:#fff";
+    wait.appendChild(fr);
+    const mk = (label, fn, bg) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+      b.style.cssText = "display:inline-block;margin:8px 6px 0 0;padding:8px 12px;border-radius:10px;border:0;font-size:14px;background:" + (bg || "#ffcc80");
+      b.onclick = fn; wait.appendChild(b); return b; };
+    if (d.id) {
+      const u = location.origin + "/s/" + d.id;
+      const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.textContent = u;
+      a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8;direction:ltr;text-align:left;word-break:break-all";
+      wait.appendChild(a);
+      mk("↗️ افتح", () => window.open(u, "_blank"), "#8ab4f8");
+      mk("🔗 انسخ اللينك", async () => { try { await navigator.clipboard.writeText(u); } catch (e) { prompt("انسخ اللينك", u); } });
+      const n = document.createElement("div"); n.textContent = "ملحوظة: اللينك عام، أي حد معاه يقدر يفتحه، وبيفضل لحد 1000 يوم (حوالي 3 سنين)، أو لحد ما يتعمل 300 موقع جديد وبعدها الأقدم بيتمسح.";
+      n.style.cssText = "font-size:12px;color:#999;margin-top:6px"; wait.appendChild(n);
+    }
+    mk("📋 انسخ الكود", async () => { try { await navigator.clipboard.writeText(d.code); } catch (e) { prompt("انسخ الكود", d.code); } }, "#a5d6a7");
+    mk("✏️ عدّل", () => { buildMode = true; document.getElementById("bld").textContent = "🛠️ شغال"; document.getElementById("t").placeholder = "اكتب التعديل المطلوب..."; document.getElementById("t").focus(); editNext = true; }, "#ce93d8");
+    log.scrollTop = log.scrollHeight;
+  } catch (e) { wait.textContent = "مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل"; }
+}
+let buildMode = false, lastSite = "", editNext = false;
+document.getElementById("bld").onclick = (e) => {
+  buildMode = !buildMode; editNext = false;
+  e.target.textContent = buildMode ? "🛠️ شغال" : "🛠️ موقع";
+  document.getElementById("t").placeholder = buildMode ? "اوصف الموقع أو التطبيق اللي عايزه..." : "اكتب رسالتك...";
+  if (buildMode) add("وضع صانع المواقع شغال 🛠️ اوصف الموقع أو التطبيق وابعت، وهطلعلك معاينة ولينك.", "b");
+};
+
+let me = null;
+const $ = (i) => document.getElementById(i);
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("") + "a";
+let convId = newId();
+const _f = window.fetch.bind(window);
+window.fetch = async (...a) => { const r = await _f(...a); if (r.status === 401 && String(a[0]) !== "/account") showLogin(); return r; };
+async function hapi(body) { const r = await fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json(); }
+function updateUI() {
+  $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
+  $("redeem").style.display = me ? "block" : "none";
+  $("adbtn").style.display = me ? "block" : "none";
+  $("edlink").style.display = me ? "block" : "none";
+  $("out").style.display = me ? "block" : "none";
+  $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
+}
+function showLogin() { me = null; $("auth").style.display = "flex"; updateUI(); $("convs").innerHTML = ""; }
+async function acct(action) {
+  $("ae").textContent = "";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value, email: $("aem").value }) });
+    const d = await r.json();
+    if (d.pending) { showVerify(d); return; }
+    if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
+    me = d.name; $("ap").value = ""; $("auth").style.display = "none"; updateUI();
+    if (history.length) saveConv();
+    refreshList();
+  } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; }
+}
+function showVerify(d) {
+  $("vbox").style.display = "block"; $("su").style.display = "none"; $("emw").style.display = "none";
+  $("vmsg").textContent = "بعتنا كود التحقق على " + d.email + " من وكالة الريان جولد بلس." + (d.mode === "queued" ? " ⏳ الكود بيوصل خلال 5 لـ 10 دقايق تقريبًا، استنى ومتقفلش الصفحة. وبص كمان في الرسائل غير المرغوبة (Spam)." : " ⚡ الكود المفروض يوصل خلال دقيقة. لو مالقيتهوش، بص في الرسائل غير المرغوبة (Spam).");
+}
+async function vcall(action) {
+  $("ae").textContent = "";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, username: $("au").value, code: $("acd").value }) });
+    const d = await r.json();
+    if (d.pending) { showVerify(d); $("ae").textContent = "اتبعت كود جديد"; return; }
+    if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
+    me = d.name; $("ap").value = ""; $("acd").value = ""; $("vbox").style.display = "none"; $("auth").style.display = "none"; updateUI();
+    if (history.length) saveConv();
+    refreshList();
+  } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; }
+}
+$("vgo").onclick = () => vcall("verify");
+$("vre").onclick = () => vcall("resend");
+$("li").onclick = () => acct("login");
+$("su").onclick = () => acct("signup");
+$("ap").onkeydown = (e) => { if (e.key === "Enter") acct($("su").style.display === "block" ? "signup" : "login"); };
+$("redeem").onclick = async () => {
+  const c = prompt("اكتب كود التفعيل اللي وصلك (مثال: ABCD-EFGH-JKLM)");
+  if (!c) return;
+  const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "redeem", code: c }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) alert("✅ تم التفعيل! حسابك بقى مدفوع" + (d.until ? " لحد " + new Date(d.until * 1000).toLocaleDateString("ar-EG") : "") + "."); else if (r.status !== 401) alert("❌ " + (d.error || "حصل خطأ"));
+  refreshPlan();
+};
+
+const adM = document.createElement("div");
+adM.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:99;padding:14px";
+adM.innerHTML = '<div style="background:#1b1f2a;border-radius:16px;max-width:420px;width:100%;padding:14px;text-align:center"><div id="adTag" style="font-size:12px;color:#aaa">إعلان</div><div id="adBody"></div><div id="adMsg" style="margin:10px 0;font-weight:bold"></div><button id="adClose" style="display:none;padding:10px 18px">تمام</button></div>';
+document.body.appendChild(adM);
+const aesc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+$("adClose").onclick = () => { adM.style.display = "none"; };
+async function adApi(b) { const r = await _f("/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }); return { ok: r.ok, d: await r.json().catch(() => ({})) }; }
+$("adbtn").onclick = async () => {
+  adM.style.display = "flex"; $("adClose").style.display = "none"; $("adBody").innerHTML = ""; $("adMsg").textContent = "بحمّل الإعلان...";
+  const g = await adApi({ action: "get" });
+  if (!g.ok || !g.d.ad) { $("adMsg").textContent = g.d.error || (g.d.reason === "cap" ? "خلّصت إعلانات النهارده، جرّب بكرة 🙏" : "مفيش إعلانات متاحة دلوقتي."); $("adClose").style.display = "inline-block"; return; }
+  const a = g.d.ad;
+  let h = "";
+  if (a.img && (a.img.startsWith("https://") || a.img.startsWith("data:image/jpeg;base64,"))) h += '<img src="' + aesc(a.img) + '" style="max-width:100%;max-height:260px;border-radius:10px">';
+  if (a.title) h += '<h3 style="color:#f5c542;margin:8px 0">' + aesc(a.title) + "</h3>";
+  if (a.text) h += "<p>" + aesc(a.text) + "</p>";
+  if (a.link && a.link.startsWith("https://")) h += '<a href="' + aesc(a.link) + '" target="_blank" rel="noopener noreferrer nofollow" style="color:#8ab4ff">🔗 افتح الرابط</a>';
+  $("adBody").innerHTML = h;
+  const st = await adApi({ action: "start", ad: a.id });
+  if (!st.ok) { $("adMsg").textContent = st.d.error || "حصل خطأ"; $("adClose").style.display = "inline-block"; return; }
+  let left = st.d.seconds; const t0 = Date.now();
+  const iv = setInterval(async () => {
+    left = st.d.seconds - Math.floor((Date.now() - t0) / 1000);
+    if (left > 0) { $("adMsg").textContent = "استنى " + left + " ثانية عشان تاخد المكافأة..."; return; }
+    clearInterval(iv); $("adMsg").textContent = "بسلّمك المكافأة...";
+    const c = await adApi({ action: "claim", token: st.d.token });
+    $("adMsg").textContent = c.ok ? "🎉 كسبت " + c.d.reward + " محاولة صورة زيادة النهارده!" : (c.d.error || "حصل خطأ");
+    $("adClose").style.display = "inline-block";
+  }, 500);
+};
+async function refreshPlan() {
+  try { const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) }); const d = await r.json();
+    if (r.ok) { $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; updateUI(); } } catch (e) {}
+}
+$("out").onclick = async () => { await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); history.splice(0, history.length); showHero(); convId = newId(); showLogin(); };
+let saveT = null;
+function saveConv() {
+  if (!me || !history.length) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { hapi({ action: "save", id: convId, title: history[0].text.slice(0, 50), messages: history }).catch(() => {}); }, 300);
+}
+async function refreshList() {
+  const box = $("convs"); box.innerHTML = "";
+  if (!me) return;
+  try {
+    const d = await hapi({ action: "list" });
+    (d.items || []).forEach(it => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:6px;margin:6px 0";
+      const b = document.createElement("button"); b.type = "button"; b.textContent = it.title || "محادثة";
+      b.style.cssText = "flex:1;text-align:right;background:#232834;color:#eee;font-weight:normal;overflow:hidden;text-overflow:ellipsis";
+      b.onclick = async () => {
+        const g = await hapi({ action: "get", id: it.id });
+        history.splice(0, history.length, ...(g.messages || []));
+        convId = it.id; log.innerHTML = "";
+        history.forEach(m => {
+          const mm = /^\[\[img:([0-9a-f]{16})\]\]$/.exec(m.text || "");
+          if (mm) { const dv = add("", "b"); const im2 = new Image(); im2.src = "/img/" + mm[1]; im2.style.cssText = "max-width:100%;border-radius:10px"; im2.onerror = () => { dv.textContent = "الصورة اتمسحت أو مش متاحة."; }; dv.appendChild(im2);
+            const dl2 = document.createElement("a"); dl2.href = "/img/" + mm[1]; dl2.download = "alrayan-image.jpg"; dl2.textContent = "⬇️ نزّل الصورة"; dl2.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; dv.appendChild(dl2); return; }
+          const dv = add(m.text, m.role === "user" ? "u" : "b"); if (m.role !== "user") addPlay(dv, m.text); });
+        $("side").style.display = "none";
+      };
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "🗑️";
+      x.style.cssText = "flex:0 0 44px;background:#3a2a2a;color:#eee";
+      x.onclick = async () => { if (confirm("مسح المحادثة دي؟")) { await hapi({ action: "delete", id: it.id }); refreshList(); } };
+      row.appendChild(b); row.appendChild(x); box.appendChild(row);
+    });
+    if (!(d.items || []).length) box.textContent = "لسه مفيش محادثات محفوظة.";
+  } catch (e) {}
+}
+$("menu").onclick = () => { $("side").style.display = "block"; refreshList(); };
+$("side").onclick = (e) => { if (e.target === $("side")) $("side").style.display = "none"; };
+$("newc").onclick = () => {
+  history.splice(0, history.length); convId = newId(); showHero(); $("side").style.display = "none";
+};
+updateUI();
+(async () => {
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) });
+    const d = await r.json();
+    if (r.ok && d.name) { me = d.name; $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; $("auth").style.display = "none"; updateUI(); refreshList(); } else { showLogin(); $("land").style.display = "flex"; }
+  } catch (e) { showLogin(); $("land").style.display = "flex"; }
+})();
+let pendingImg = null;
+$("pic").onclick = () => $("picf").click();
+$("picf").onchange = () => {
+  const f = $("picf").files[0]; $("picf").value = "";
+  if (!f) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { add("ارفع صورة JPG أو PNG أو WEBP.", "b"); return; }
+  const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    pendingImg = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(u);
+    $("pic").textContent = "✅ صورة جاهزة (اضغط للتغيير)";
+    $("t").placeholder = "اكتب طلبك على الصورة (ترجم، اوصف، علّق...) ثم إرسال";
+    $("t").focus();
+  };
+  im.onerror = () => { add("مقدرتش أقرأ الصورة دي.", "b"); };
+  im.src = u;
+};
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const t = document.getElementById("t");
+  let text = t.value.trim();
+  if (pendingImg) {
+    const img = pendingImg; pendingImg = null; t.value = "";
+    $("pic").textContent = "📷 تحليل صورة"; t.placeholder = "اكتب رسالتك...";
+    if (!text) text = "اوصف الصورة دي";
+    const um = add(text, "u"); const th = document.createElement("img"); th.src = img;
+    th.style.cssText = "display:block;max-width:180px;border-radius:8px;margin-top:6px"; um.appendChild(th);
+    const wait2 = add("", "b"); typing(wait2);
+    try {
+      const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ history: [...history.slice(-6).filter(m => !/^\[\[img:/.test(m.text || "")), { role: "user", text }], image: img }) });
+      const d = await r.json();
+      await reveal(wait2, d.reply || d.error || "حصل خطأ");
+      if (d.reply) { history.push({ role: "user", text: text + " (مع صورة)" }); history.push({ role: "model", text: d.reply }); saveConv(); addPlay(wait2, d.reply); }
+      else if (d.login) showLogin();
+    } catch (err) { wait2.classList.remove("typing"); wait2.textContent = "مفيش اتصال بالسيرفر"; }
+    log.scrollTop = log.scrollHeight; return;
+  }
+  if (!text) return;
+  t.value = "";
+  if (buildMode) { const ed = editNext; editNext = false; return buildSite(text, ed ? lastSite : ""); }
+  if (isVideoRequest(text) && !isImageRequest(text)) return makeVideo(text);
+  if (isImageRequest(text)) return genImage(text);
+  add(text, "u");
+  history.push({ role: "user", text });
+  const wait = add("", "b"); typing(wait);
+  try {
+    const r = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ history: history.map(m => /^\[\[img:/.test(m.text || "") ? { role: m.role, text: "(تم عمل صورة)" } : m) }),
+    });
+    const d = await r.json();
+    const reply = d.reply || d.error || "حصل خطأ";
+    await reveal(wait, reply);
+    if (d.reply) { history.push({ role: "model", text: reply }); saveConv(); const pb = addPlay(wait, reply);
+      if (BUILD_RE.test(text) && MAKE_RE.test(text)) { const sb = document.createElement("button"); sb.type = "button"; sb.textContent = "🛠️ اعمله دلوقتي بصانع المواقع";
+        sb.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ce93d8;font-size:15px";
+        sb.onclick = () => { sb.disabled = true; buildSite(text, ""); }; wait.appendChild(sb); } log.scrollTop = log.scrollHeight; speak(reply, pb, false); }
+  } catch (err) {
+    wait.classList.remove("typing"); wait.textContent = "مفيش اتصال بالسيرفر";
+  }
+};
+</script>
+<script>
+// ---- فيديو بتعليق صوتي (سلايد شو): سيناريو + صور + صوت + تجميع على الجهاز ----
+const VIDEO_RE = /(فيديو|video)/i;
+const VMAKE_RE = /(اعمل|اعملي|اعمللي|عايز|عاوز|ابغى|اريد|هات|ولد|صمم|اصنع|انشئ|ممكن|make|create|generate)/i;
+function isVideoRequest(t) { return VIDEO_RE.test(t) && VMAKE_RE.test(t) && t.length < 500; }
+let videoBusy = false;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function postJSON(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok, status: r.status, d };
+}
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(/\s+/), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+async function makeVideo(topic) {
+  if (videoBusy) { add("في فيديو بيتعمل دلوقتي، استنى لما يخلص.", "b"); return; }
+  videoBusy = true;
+  add("🎬 " + topic, "u");
+  const st = add("🎬 بكتب السيناريو...", "b");
+  const say = (s) => { st.textContent = s; log.scrollTop = log.scrollHeight; };
+  try {
+    const p = await postJSON("/vplan", { topic, scenes: 4 });
+    if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
+    const scenes = p.d.scenes;
+    const items = [];
+    for (let i = 0; i < scenes.length; i++) {
+      const s = scenes[i];
+      let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
+      while (left > 0) { say("⏳ مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور المجانية بتسمح بصورة كل 45 ثانية، باقي " + left + " ثانية..."); await sleep(1000); left--; }
+      lastImgAt = Date.now();
+      say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة...");
+      const im = await postJSON("/image", { prompt: s.image });
+      if (!im.d.url) { say(im.d.error || "الصورة فشلت"); return; }
+      let bmp = null;
+      for (let k = 0; k < 2 && !bmp; k++) { try { const rr = await fetch(im.d.url); if (rr.ok) bmp = await createImageBitmap(await rr.blob()); } catch (e) { await sleep(3000); } }
+      if (!bmp) { say("صورة المشهد " + (i + 1) + " ماطلعتش، جرّب تاني بعد شوية."); return; }
+      items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
+    }
+    say("🎞️ بجمّع الفيديو... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
+    const W = 540, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d");
+    const stream = cv.captureStream(30);
+    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+    if (!mime) { say("المتصفح ده مبيدعمش تسجيل الفيديو. جرّب Chrome."); return; }
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const done = new Promise(res => rec.onstop = res);
+    rec.start(500);
+    for (const it of items) {
+      const dur = it.dur, t0 = performance.now();
+      const sc = Math.max(W / it.bmp.width, H / it.bmp.height);
+      await new Promise(res => {
+        const frame = () => {
+          const t = (performance.now() - t0) / 1000, k = Math.min(t / dur, 1), z = 1 + 0.12 * k;
+          const w = it.bmp.width * sc * z, h = it.bmp.height * sc * z;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = Math.min(1, t / 0.4);
+          ctx.drawImage(it.bmp, (W - w) / 2 + (k - 0.5) * 20, (H - h) / 2, w, h);
+          ctx.globalAlpha = 1;
+          const g = ctx.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.8)");
+          ctx.fillStyle = g; ctx.fillRect(0, H * 0.62, W, H * 0.38);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 30px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+          const lines = wrapLines(ctx, it.text, W - 70), y0 = H - 70 - (lines.length - 1) * 42;
+          lines.forEach((ln, i) => { ctx.shadowColor = "#000"; ctx.shadowBlur = 6; ctx.fillText(ln, W / 2, y0 + i * 42); ctx.shadowBlur = 0; });
+          ctx.font = "bold 20px system-ui, sans-serif"; ctx.fillStyle = "#f5c542"; ctx.fillText("الريان AI", W / 2, 40);
+          if (t < dur) requestAnimationFrame(frame); else res();
+        };
+        frame();
+      });
+    }
+    await sleep(300); rec.stop(); await done;
+    const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
+    st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic);
+    const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
+    st.appendChild(vd);
+    const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ نزّل الفيديو (" + ext + ")";
+    a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; st.appendChild(a);
+    const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
+    st.appendChild(note); log.scrollTop = log.scrollHeight;
+    window.__videoDone = { size: blob.size, type: blob.type, scenes: items.length };
+  } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
+  finally { videoBusy = false; }
+}
+document.getElementById("vid").onclick = () => {
+  const t = document.getElementById("t"), text = t.value.trim();
+  if (!text) { add("اكتب موضوع الفيديو الأول (مثال: فيديو عن الأهرامات) وبعدين اضغط 🎬 فيديو.", "b"); return; }
+  t.value = ""; makeVideo(text);
+};
+</script>
+<script>
+(function(){
+  const $=i=>document.getElementById(i), more=$("more"), tools=$("tools");
+  $("moreb").onclick=(e)=>{e.stopPropagation();tools.classList.remove("open");more.classList.toggle("open");};
+  $("plus").onclick=(e)=>{e.stopPropagation();more.classList.remove("open");tools.classList.toggle("open");};
+  tools.addEventListener("click",(e)=>{if(e.target.closest("button"))setTimeout(()=>tools.classList.remove("open"),0);});
+  more.addEventListener("click",(e)=>{if(e.target.closest("button"))more.classList.remove("open");});
+  document.addEventListener("click",(e)=>{if(!e.target.closest("#more,#tools"))  {more.classList.remove("open");tools.classList.remove("open");}});
+  $("start").onclick=()=>{$("land").style.display="none";};
+})();
+</script>
+</body>
+</html>
+
+<!-- v4 -->
