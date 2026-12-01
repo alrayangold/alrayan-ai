@@ -32,7 +32,21 @@ iframe{width:100%;height:70vh;min-height:420px;border:2px solid #2a2f3a;border-r
 </style></head><body>
 <h1>⚙️ لوحة إدارة موقعك</h1>
 <p id="info" style="text-align:center;margin:0 0 8px;font-size:14px"></p>
+<div id="lg" class="card" style="display:none;max-width:420px;margin:12px auto">
+<h2>🔐 تسجيل الدخول</h2>
+<input id="lu" inputmode="tel" autocomplete="username" placeholder="رقم الموبايل" style="width:100%;padding:12px;border-radius:10px;border:0;font-size:16px;margin-bottom:8px">
+<input id="lp" type="password" autocomplete="current-password" placeholder="كلمة السر" style="width:100%;padding:12px;border-radius:10px;border:0;font-size:16px">
+<div class="row"><button id="lgo" type="button">دخول كمدير الموقع</button><button id="lgo2" class="s" type="button">دخول بحساب المالك</button></div><div id="le" class="hint"></div></div>
 <div id="main" style="display:none">
+<div class="card" id="cred" style="display:none"><h2>🔑 دخول مدير الموقع</h2>
+<p class="hint" style="margin-top:0">اسم مستخدم وباسورد خاصين بالموقع ده بس. اعطيهم لأي حد يدير الموقع، فيفتح لوحة الموقع بالرابط الخاص من غير ما يدخل على حسابك.</p>
+<div id="cbox"></div>
+<input id="cu" dir="ltr" placeholder="اسم مستخدم جديد (اختياري)" style="width:100%;padding:10px;border-radius:10px;border:0;font-size:15px;margin:6px 0">
+<input id="cp" dir="ltr" placeholder="باسورد جديد (8 حروف+) أو سيبه فاضي ويتولّد تلقائي" style="width:100%;padding:10px;border-radius:10px;border:0;font-size:15px">
+<div class="row"><button id="cset" class="g" type="button">💾 غيّر البيانات</button></div></div>
+<div class="card"><h2>🔗 رابط لوحتك الخاص</h2><p id="plink" dir="ltr" style="word-break:break-all;margin:0 0 8px;font-size:13px"></p>
+<div class="row"><button id="cplink" class="s" type="button">📋 نسخ الرابط</button></div>
+<p class="hint">الرابط ده بتاع لوحة موقعك لوحده. افتحه من أي جهاز وسجّل دخول بحسابك، ومحدش غيرك يقدر يدخل عليه.</p></div>
 
 <div class="card" id="reqs">
 <h2>📥 طلبات الزوار <span id="rcount" style="color:#a5d6a7"></span></h2>
@@ -51,9 +65,13 @@ iframe{width:100%;height:70vh;min-height:420px;border:2px solid #2a2f3a;border-r
 <p class="hint">آيفون: لازم الأول تضيف الصفحة دي للشاشة الرئيسية (مشاركة ← Add to Home Screen) وبعدين تفعّل الإشعارات من الصفحة المضافة.</p>
 </div>
 
-<details open><summary style="margin-bottom:8px">🎛️ عدّل اللوحة نفسها (أضف أقسام وأدوات)</summary>
+<details open><summary style="margin-bottom:8px">🤖 عدّل اللوحة كلها بوصف (شكل، أقسام، ألوان، أدوات)</summary>
 <textarea id="d" placeholder="مثال: ضيف قسم للمنتجات فيه اسم وسعر وصورة، وقسم لساعات العمل"></textarea>
 <div class="row"><button id="gen">✨ عدّل اللوحة</button><button id="undo" class="s">↩️ رجّع النسخة اللي قبلها</button></div></details>
+<details style="margin:8px 0"><summary style="margin-bottom:8px">✋ تعديل يدوي (بإيدك)</summary>
+<p class="hint">عدّل كود اللوحة مباشرة، دوس «معاينة» تشوف النتيجة، وبعدين «حفظ». «رجّع» بيرجّعلك النسخة اللي قبلها.</p>
+<textarea id="src" dir="ltr" spellcheck="false" style="min-height:220px;font:13px/1.4 ui-monospace,monospace;text-align:left"></textarea>
+<div class="row"><button id="prev" class="s" type="button">👁️ معاينة</button><button id="save" class="g" type="button">💾 حفظ</button></div></details>
 <div id="st"></div>
 <iframe id="pv" sandbox="allow-scripts"></iframe>
 <p style="font-size:13px;color:#999">اللوحة دي ليك إنت بس، لازم تكون مسجّل دخول بحسابك. اللي بتحفظه فيها بيظهر في موقعك للزوار.</p>
@@ -64,19 +82,30 @@ const SID=new URLSearchParams(location.search).get("id")||"";
 const VAPID_PUB="BLQd8yn5mhJTsAnTvsm_3Vz6pSZ7oilKFtXoBTEYKOCvSD6ao7emOvnBeTJRez4SnTROOMgczFtKQVUoRObmssU";
 const BRIDGE='<script>(function(){var n=0,p={};window.addEventListener("message",function(e){var d=e.data;if(d&&d.alrRes&&p[d.id]){p[d.id](d.res);delete p[d.id]}});'
  +'function call(op,data){return new Promise(function(r){var id=++n;p[id]=r;parent.postMessage({alr:1,id:id,op:op,data:data},"*");setTimeout(function(){if(p[id]){delete p[id];r(null)}},15000)})}'
- +'window.ALR={get:function(){return call("get").then(function(r){return r&&r.data||{}})},set:function(o){return call("set",o).then(function(r){return !!(r&&r.ok)})}}})()<\/script>';
+ +'window.ALR={reqs:function(){return call("reqs").then(function(r){return r&&r.data||[]})},delreq:function(i){return call("delreq",{i:i}).then(function(r){return !!(r&&r.ok)})},get:function(){return call("get").then(function(r){return r&&r.data||{}})},set:function(o){return call("set",o).then(function(r){return !!(r&&r.ok)})}}})()<\/script>';
 async function api(b){const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,id:SID})});return {s:r.status,d:await r.json().catch(()=>({}))};}
 async function rapi(b){const r=await fetch("/req",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,id:SID})});return {s:r.status,d:await r.json().catch(()=>({}))};}
-function show(panel){const i=panel.search(/<head[^>]*>/i);const html=i>=0?panel.replace(/<head[^>]*>/i,m=>m+BRIDGE):BRIDGE+panel;$("pv").srcdoc=html;}
+function show(panel){window.CUR=panel;if($("src"))$("src").value=panel;const i=panel.search(/<head[^>]*>/i);const html=i>=0?panel.replace(/<head[^>]*>/i,m=>m+BRIDGE):BRIDGE+panel;$("pv").srcdoc=html;}
 window.addEventListener("message",async e=>{
   if(e.source!==$("pv").contentWindow)return;const m=e.data;if(!m||!m.alr)return;
   let res=null;
   try{
     if(m.op==="get"){const r=await api({action:"data_get"});res=r.s===200?{data:r.d.data}:null;}
+    else if(m.op==="reqs"){const r=await rapi({action:"req_list"});res=r.s===200?{data:r.d.requests||[]}:null;}
+    else if(m.op==="delreq"){const r=await rapi({action:"req_del",i:m.data&&m.data.i});res={ok:r.s===200};loadReqs();}
     else if(m.op==="set"){const r=await api({action:"data_set",data:m.data});res=r.s===200?{ok:true}:{ok:false,error:r.d.error};}
   }catch(x){}
   e.source.postMessage({alrRes:1,id:m.id,res},"*");
 });
+async function loadCred(){
+  const r=await api({action:"cred_get"});
+  if(r.s!==200){$("cred").style.display="none";return;}
+  $("cred").style.display="block";showCred(r.d);
+  if(location.hash==="#cred")$("cred").scrollIntoView();
+}
+function showCred(d){
+  $("cbox").innerHTML='<p dir="ltr" style="margin:6px 0">👤 <b>'+esc(d.username)+'</b></p>'+(d.password?'<p dir="ltr" style="margin:6px 0;background:#0f1115;padding:10px;border-radius:10px">🔑 <b style="color:#a5d6a7;user-select:all">'+esc(d.password)+'</b></p><p class="hint">⚠️ الباسورد ده بيظهر مرة واحدة بس. انسخه وخزّنه دلوقتي.</p>':'<p class="hint">🔒 الباسورد متخزّن مشفّر ومينفعش يتعرض تاني. لو نسيته اضغط «غيّر» وسيب الخانة فاضية يتولّد جديد.</p>');
+}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function ago(t){const m=Math.max(0,Math.floor((Date.now()/1000-t)/60));if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";const h=Math.floor(m/60);if(h<24)return"من "+h+" ساعة";return"من "+Math.floor(h/24)+" يوم";}
 async function loadReqs(){
@@ -126,10 +155,10 @@ $("rrefresh").onclick=loadReqs;
 async function load(){
   if(!/^[A-Za-z0-9]{4,20}$/.test(SID)){$("info").textContent="رابط غلط";return;}
   const r=await api({action:"panel_get"});
-  if(r.s===401){$("info").innerHTML='لازم تسجّل دخول الأول من <a href="/">الصفحة الرئيسية</a> بنفس حسابك اللي عملت بيه الموقع، وبعدين ارجع للرابط ده.';return;}
+  if(r.s===401){$("info").textContent="سجّل دخولك بحسابك اللي عملت بيه الموقع";$("lg").style.display="block";return;}
   if(r.s!==200){$("info").textContent=r.d.error||"الموقع ده مش بتاعك أو انتهى";return;}
-  $("info").innerHTML='موقعك: <a dir="ltr" href="/s/'+SID+'" target="_blank">/s/'+SID+'</a>';$("main").style.display="block";show(r.d.panel);
-  loadReqs();refreshPushUI();setInterval(loadReqs,30000);
+  $("info").innerHTML='موقعك: <a dir="ltr" href="/s/'+SID+'" target="_blank">/s/'+SID+'</a>';$("main").style.display="block";$("plink").textContent=location.origin+"/manage?id="+SID;show(r.d.panel);
+  loadReqs();refreshPushUI();loadCred();setInterval(loadReqs,30000);
   if(location.hash==="#reqs")$("reqs").scrollIntoView();
 }
 $("gen").onclick=async()=>{const d=$("d").value.trim();if(!d){$("st").textContent="اكتب إيه اللي عايزه الأول";return;}
@@ -138,5 +167,11 @@ $("gen").onclick=async()=>{const d=$("d").value.trim();if(!d){$("st").textConten
   catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت";}
   $("gen").disabled=$("undo").disabled=false;};
 $("undo").onclick=async()=>{const r=await api({action:"panel_undo"});if(r.d.panel){show(r.d.panel);$("st").textContent="↩️ رجعت النسخة اللي قبلها";}else $("st").textContent=r.d.error||"حصل خطأ";};
+$("lgo").onclick=async()=>{$("le").textContent="⏳";const r=await api({action:"site_login",username:$("lu").value.trim(),password:$("lp").value});if(r.s===200){$("lg").style.display="none";load();}else $("le").textContent=r.d.error||"فشل الدخول";};
+$("lgo2").onclick=async()=>{$("le").textContent="⏳";const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",username:$("lu").value.trim(),password:$("lp").value})});const d=await r.json().catch(()=>({}));if(r.ok){$("lg").style.display="none";load();}else $("le").textContent=d.error||"فشل الدخول";};
+$("cset").onclick=async()=>{const b={action:"cred_set"};if($("cu").value.trim())b.username=$("cu").value.trim();if($("cp").value)b.password=$("cp").value;const r=await api(b);if(r.s===200){showCred(r.d.password?r.d:{username:r.d.username});$("cp").value="";if(!r.d.password)$("cbox").insertAdjacentHTML("beforeend",'<p class="hint">✅ اتغيّرت</p>');}else $("cbox").insertAdjacentHTML("beforeend",'<p class="hint">❌ '+esc(r.d.error||"خطأ")+'</p>');};
+$("cplink").onclick=async()=>{const u=location.origin+"/manage?id="+SID;try{await navigator.clipboard.writeText(u);$("cplink").textContent="✅ اتنسخ";}catch(e){prompt("انسخ الرابط",u);}};
+$("prev").onclick=()=>{$("pv").srcdoc=$("src").value.replace(/<head[^>]*>/i,m=>m+BRIDGE);$("st").textContent="👁️ ده معاينة، لسه ما اتحفظش";};
+$("save").onclick=async()=>{const p=$("src").value;const r=await api({action:"panel_save",panel:p});if(r.d.panel){show(r.d.panel);$("st").textContent="✅ اتحفظت اللوحة";}else $("st").textContent=r.d.error||"حصل خطأ";};
 load();
 </script></body></html>
