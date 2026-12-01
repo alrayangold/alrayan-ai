@@ -526,6 +526,28 @@ function paintEdit(src, te) {
     im.onload = () => {
       const W = im.width, H = im.height, c = document.createElement("canvas"); c.width = W; c.height = H;
       const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+      if (te.action === "add") {
+        const [ay1, ax1, ay2, ax2] = te.box;
+        const bx = Math.round(ax1 / 1000 * W), by = Math.round(ay1 / 1000 * H), bw0 = Math.max(40, Math.round((ax2 - ax1) / 1000 * W)), bh0 = Math.max(30, Math.round((ay2 - ay1) / 1000 * H));
+        const fam0 = '"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
+        const rtl = /[\u0600-\u06FF]/.test(te.new);
+        x.direction = rtl ? "rtl" : "ltr"; x.textAlign = "center"; x.textBaseline = "middle";
+        const maxW = Math.min(W * 0.92, Math.max(bw0, W * 0.6)), words = te.new.split(/\s+/);
+        let fs = Math.max(18, Math.min(Math.round(H * 0.11), Math.round(bh0 * 0.9)));
+        let lines = [];
+        for (; fs >= 16; fs -= 2) {
+          x.font = "bold " + fs + "px " + fam0; lines = []; let cur = "";
+          for (const w of words) { const t = cur ? cur + " " + w : w; if (x.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+          lines.push(cur);
+          if (lines.length * fs * 1.35 <= Math.max(bh0 * 1.6, H * 0.5) && lines.every(l => x.measureText(l).width <= maxW * 1.02)) break;
+        }
+        const th = lines.length * fs * 1.35;
+        let cx = Math.min(W - maxW / 2, Math.max(maxW / 2, bx + bw0 / 2)), cy = Math.min(H - th / 2 - 4, Math.max(th / 2 + 4, by + bh0 / 2));
+        const col = te.color || "#ffffff", dark = (parseInt(col.substr(1, 2), 16) * 0.299 + parseInt(col.substr(3, 2), 16) * 0.587 + parseInt(col.substr(5, 2), 16) * 0.114) < 140;
+        x.lineJoin = "round"; x.lineWidth = Math.max(3, fs * 0.14); x.strokeStyle = dark ? "rgba(255,255,255,.9)" : "rgba(0,0,0,.75)"; x.fillStyle = col;
+        lines.forEach((l, k) => { const yy = cy - th / 2 + fs * 1.35 * (k + 0.5); x.strokeText(l, cx, yy); x.fillText(l, cx, yy); });
+        res(c.toDataURL("image/png")); return;
+      }
       const [y1, x1, y2, x2] = te.box;
       const pad = Math.max(2, Math.round(H * 0.006));
       let L = Math.max(0, Math.round(x1 / 1000 * W) - pad), R = Math.min(W, Math.round(x2 / 1000 * W) + pad);
@@ -564,7 +586,7 @@ function paintEdit(src, te) {
   });
 }
 let pendingImg = null;
-const EDIT_RE = /(عدل|عدّل|تعديل|غير|غيّر|بدل|بدّل|استبدل|احذف|شيل|امسح|ازل|أزل|ضيف|أضف|اضف|حط|ركب|edit|change|replace|remove|erase|add)/i;
+const EDIT_RE = /(عدل|عدّل|تعديل|غير|غيّر|بدل|بدّل|استبدل|احذف|شيل|امسح|ازل|أزل|ضيف|ضيفي|أضف|اضف|حط|حطي|ركب|اكتب|اكتبي|اكتبلي|كتابة|write|type|put|change|replace|remove|erase|add)/i;
 $("pic").onclick = () => $("picf").click();
 $("picf").onchange = () => {
   const f = $("picf").files[0]; $("picf").value = "";
