@@ -8,7 +8,7 @@ EMBED_HINT = (
     'body: JSON.stringify({site: window.ALRAYAN_SITE_ID, about: "one short sentence describing the site topic, max 250 chars", '
     'messages: [{role:"user", text:"..."},{role:"model", text:"..."}]})}) returns JSON {reply:"..."} or {error:"Arabic message"} '
     '(show the error text to the user). Keep only the last 4 messages, user text max 500 chars, replies are about 4 sentences max, '
-    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. OWNER CONTENT: if the site has editable content (products, prices, texts, hours), load it at runtime with fetch(window.ALRAYAN_AI_URL.replace(\'/ai-embed\',\'/generate\'),{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({action:\'pub\',id:window.ALRAYAN_SITE_ID})}) which returns {data:{...}} (the owner\'s JSON, initially {}), render from it and keep sensible defaults when empty. Also add read-aloud: a small 🔊/🔇 toggle button (default ON) next to the chat that reads every AI reply aloud using only window.speechSynthesis (free browser speech, no external calls, no API keys): pick a voice whose lang starts with ar when the reply is Arabic, cancel ongoing speech before speaking each new reply, and stop speaking immediately when the user mutes. ')
+    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. OWNER CONTENT: if the site has editable content (products, prices, texts, hours), load it at runtime with fetch(window.ALRAYAN_AI_URL.replace(\'/ai-embed\',\'/generate\'),{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({action:\'pub\',id:window.ALRAYAN_SITE_ID})}) which returns {data:{...}} (the owner\'s JSON, initially {}), render from it and keep sensible defaults when empty. Also add read-aloud: a small 🔊/🔇 toggle button (default ON) next to the chat that reads every AI reply aloud using only window.speechSynthesis (free browser speech, no external calls, no API keys): pick a voice whose lang starts with ar when the reply is Arabic, cancel ongoing speech before speaking each new reply, and stop speaking immediately when the user mutes. VISITOR REQUESTS (REQUIRED in every site): add a clearly visible contact/order section with a small form (fields: name, phone or WhatsApp, request text) that POSTs JSON {action:"send", site: window.ALRAYAN_SITE_ID, name, contact, text} to window.ALRAYAN_AI_URL.replace("/ai-embed","/req"); it returns {ok:true} or {error:"Arabic message"}. Disable the button while sending, show a thank-you message on ok, or the error text otherwise. The site owner receives these in their admin panel with a phone notification. ')
 SYSTEM = ("You are an expert front-end developer. Given a description (usually Arabic), produce ONE complete, "
           "self-contained HTML file (inline CSS and JavaScript, no build step, no external API keys; CDN libraries "
           "allowed only if really needed). Make it responsive, mobile-first, polished and modern. If the description is in "
@@ -123,7 +123,7 @@ def store(code, sub="", title=""):
         while n > MAX_SITES:
             old = pipe([["RPOP", "sites:list"]])[0].get("result")
             if old:
-                pipe([["DEL", "site:" + old, "sm:" + old]])
+                pipe([["DEL", "site:" + old, "sm:" + old, "sdata:" + old, "panel:" + old, "panelprev:" + old, "reqs:" + old]])
             n -= 1
         return sid
     except Exception:
@@ -345,7 +345,7 @@ class handler(BaseHTTPRequestHandler):
                     if not c:
                         return self._send({"error": "الموقع انتهى"}, 404)
                     return self._send({"code": inject_cfg(c, sid), "id": sid})
-                self._kv(["DEL", "site:" + sid, "sm:" + sid, "panel:" + sid, "panelprev:" + sid, "sdata:" + sid], ["LREM", "mysites:" + sub, "0", sid], ["LREM", "sites:list", "0", sid])
+                self._kv(["DEL", "site:" + sid, "sm:" + sid, "panel:" + sid, "panelprev:" + sid, "sdata:" + sid, "reqs:" + sid], ["LREM", "mysites:" + sub, "0", sid], ["LREM", "sites:list", "0", sid])
                 return self._send({"ok": True})
             except Exception:
                 return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
