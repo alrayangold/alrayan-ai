@@ -57,7 +57,7 @@ def gpost(payload, tmax=20, total=55):
 
 VISION_NOTE = (" المستخدم رفع صورة مع طلبه: نفّذ طلبه على الصورة (ترجمة النص اللي فيها، وصف، تعليق، شرح، استخراج نص). "
                "ترجم للغة اللي يطلبها، ولو مطلبش فللعربية. متساعدش في أي استخدام ضار أو غير قانوني أو انتهاك خصوصية "
-               "(مثلاً التعرف على هوية أشخاص من وجوههم)، وقول ده بأدب.")
+               "(مثلاً التعرف على هوية أشخاص من وجوههم)، وقول ده بأدب. الموقع نفسه بيقدر يضيف نص على صورة أو يغيّر كلمة فيها لو المستخدم طلب كده بوضوح (مثلاً: اكتب على الصورة كذا، أو غيّر كلمة X لـ Y). متقترحش أبداً تطبيقات تانية (زي PicsArt أو فوتوشوب) ولا تقول إنك مش بتعدّل الصور؛ لو الطلب مش واضح اطلب منه يكتبه بالشكل ده.")
 
 
 def check_image(img):
@@ -118,12 +118,17 @@ def edit_image(image, instruction):
 
 def locate_text(image, instruction):
     """Free fallback: use the vision model to find the text to replace. Returns dict or None."""
-    prompt = ("المستخدم رفع صورة وعايز يغيّر نص جواها. الطلب: " + instruction[:600] + "\n"
-              "حدّد الكلمة أو العبارة اللي لازم تتغيّر بالظبط (مش السطر كله لو التغيير في كلمة واحدة) وارجع JSON فقط بالشكل: "
-              '{"ok": true/false, "old": "النص الحالي بالظبط زي ما هو في الصورة", "new": "النص الجديد المطلوب", '
+    prompt = ("المستخدم رفع صورة وعايز تعديل نص عليها. الطلب: " + instruction[:600] + "\n"
+              "حدّد نوع الطلب وارجع JSON فقط بالشكل: "
+              '{"action": "replace" أو "add", "ok": true/false, "old": "...", "new": "النص النهائي المطلوب كتابته", '
               '"box": [ymin, xmin, ymax, xmax], "color": "#rrggbb", "edge": "left"|"right"|"middle"} '
-              "الإحداثيات من 0 لـ 1000 نسبة لأبعاد الصورة، والصندوق يحيط بالنص القديم فقط بإحكام. color هو لون خط النص القديم. edge: لو النص القديم هو آخر كلمة في سطره من ناحية اليسار اكتب left، ولو من ناحية اليمين اكتب right، ولو في نص السطر اكتب middle. "
-              "لو الطلب مش تغيير نص موجود في الصورة أو النص مش موجود، ارجع ok=false.")
+              "الإحداثيات من 0 لـ 1000 نسبة لأبعاد الصورة. "
+              "action=replace: لو الطلب تغيير كلمة أو عبارة موجودة في الصورة؛ old هو النص الحالي بالظبط، والصندوق يحيط بالنص القديم فقط بإحكام، "
+              "color لون خط النص القديم، وedge: لو النص القديم هو آخر كلمة في سطره من ناحية اليسار اكتب left ومن ناحية اليمين right وفي نص السطر middle. "
+              "action=add: لو الطلب إضافة أو كتابة نص جديد على الصورة؛ old فاضي، new هو النص المطلوب بالظبط زي ما المستخدم كتبه (بدون تغيير)، "
+              "والصندوق هو أنسب مكان واضح وهادي في الصورة (مفيهوش وشوش أو تفاصيل مهمة) لكتابة النص بخط كبير مقروء، "
+              "ولو المستخدم حدد مكان (فوق/تحت/منتصف) التزم بيه، وcolor لون يتباين بوضوح مع الخلفية في المكان ده (أبيض أو أسود أو أصفر)، وedge=middle. "
+              "لو الطلب مش تعديل نص على الصورة أو النص القديم مش موجود ارجع ok=false.")
     payload = {"contents": [{"role": "user", "parts": [
         {"inline_data": {"mime_type": image[0], "data": image[1]}}, {"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1}}
@@ -141,7 +146,10 @@ def locate_text(image, instruction):
     col = str(j.get("color") or "")
     if not re.match(r"^#[0-9a-fA-F]{6}$", col):
         col = ""
-    return {"old": str(j.get("old", ""))[:200], "new": str(j["new"])[:200], "box": b, "color": col, "edge": j.get("edge") if j.get("edge") in ("left", "right", "middle") else "middle"}
+    act = "add" if j.get("action") == "add" else "replace"
+    if act == "replace" and not str(j.get("old", "")).strip():
+        return None
+    return {"action": act, "old": str(j.get("old", ""))[:200], "new": str(j["new"])[:200], "box": b, "color": col, "edge": j.get("edge") if j.get("edge") in ("left", "right", "middle") else "middle"}
 
 
 def session_user(headers):
@@ -259,8 +267,10 @@ class handler(BaseHTTPRequestHandler):
                     log_event("vision", "textedit")
                 except Exception:
                     pass
+                if te["action"] == "add":
+                    return self._send({"textedit": te, "reply": "تمام، كتبتلك «%s» على الصورة. لو عايز مكان أو لون أو حجم تاني قولي (مثلاً: خليه فوق، أو بالأبيض)." % te["new"]})
                 return self._send({"textedit": te, "reply": "لقيت النص «%s» وهغيّره لـ «%s». ده تعديل بسيط مجاني (بيغطي مكان النص القديم ويكتب الجديد)، فالخط ممكن يختلف شوية عن الأصلي." % (te["old"], te["new"])})
-            return self._send({"error": "مقدرتش أحدد النص اللي عايز تغيّره في الصورة. اكتب الطلب بالشكل ده: «غيّر كلمة X لـ Y» وبالنص زي ما هو مكتوب في الصورة، أو استخدم محرر الصور (✂️).", "edit_unavailable": True}, 200)
+            pass
         try:
             reply = ask(history, image)
             try:
