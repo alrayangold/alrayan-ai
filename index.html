@@ -95,6 +95,8 @@
   <button type="button" id="bld" style="background:#ce93d8">🛠️ موقع</button>
   <button type="button" id="vid" style="background:#ef9a9a">🎬 فيديو</button>
   <button type="button" id="edt" style="background:#b39ddb" onclick="location.href='/editor'">✂️ تعديل</button>
+  <button type="button" id="pic" style="background:#80deea">📷 تحليل صورة</button>
+  <input type="file" id="picf" accept="image/jpeg,image/png,image/webp" style="display:none">
   <button type="button" id="mic" style="background:#a5d6a7">🎤 صوت</button>
   <button type="button" id="spk" style="background:#ffcc80">🔊 نطق</button>
 </form>
@@ -443,10 +445,46 @@ updateUI();
     if (r.ok && d.name) { me = d.name; $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; $("auth").style.display = "none"; updateUI(); refreshList(); } else showLogin();
   } catch (e) { showLogin(); }
 })();
+let pendingImg = null;
+$("pic").onclick = () => $("picf").click();
+$("picf").onchange = () => {
+  const f = $("picf").files[0]; $("picf").value = "";
+  if (!f) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { add("ارفع صورة JPG أو PNG أو WEBP.", "b"); return; }
+  const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    pendingImg = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(u);
+    $("pic").textContent = "✅ صورة جاهزة (اضغط للتغيير)";
+    $("t").placeholder = "اكتب طلبك على الصورة (ترجم، اوصف، علّق...) ثم إرسال";
+    $("t").focus();
+  };
+  im.onerror = () => { add("مقدرتش أقرأ الصورة دي.", "b"); };
+  im.src = u;
+};
 document.getElementById("f").onsubmit = async (e) => {
   e.preventDefault();
   const t = document.getElementById("t");
-  const text = t.value.trim();
+  let text = t.value.trim();
+  if (pendingImg) {
+    const img = pendingImg; pendingImg = null; t.value = "";
+    $("pic").textContent = "📷 تحليل صورة"; t.placeholder = "اكتب رسالتك...";
+    if (!text) text = "اوصف الصورة دي";
+    const um = add(text, "u"); const th = document.createElement("img"); th.src = img;
+    th.style.cssText = "display:block;max-width:180px;border-radius:8px;margin-top:6px"; um.appendChild(th);
+    const wait2 = add("...", "b");
+    try {
+      const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ history: [...history.slice(-6).filter(m => !/^\[\[img:/.test(m.text || "")), { role: "user", text }], image: img }) });
+      const d = await r.json();
+      wait2.textContent = d.reply || d.error || "حصل خطأ";
+      if (d.reply) { history.push({ role: "user", text: text + " (مع صورة)" }); history.push({ role: "model", text: d.reply }); saveConv(); addPlay(wait2, d.reply); }
+      else if (d.login) showLogin();
+    } catch (err) { wait2.textContent = "مفيش اتصال بالسيرفر"; }
+    log.scrollTop = log.scrollHeight; return;
+  }
   if (!text) return;
   t.value = "";
   if (buildMode) { const ed = editNext; editNext = false; return buildSite(text, ed ? lastSite : ""); }
