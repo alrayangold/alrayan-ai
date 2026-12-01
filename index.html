@@ -330,7 +330,7 @@ async function acct(action) {
 }
 function showVerify(d) {
   $("vbox").style.display = "block"; $("su").style.display = "none"; $("emw").style.display = "none";
-  $("vmsg").textContent = "بعتنا كود التحقق على " + d.email + " من وكالة الريان جولد بلس." + (d.mode === "queued" ? " ⏳ الكود بيوصل خلال 5 لـ 10 دقايق تقريبًا، استنى ومتقفلش الصفحة. وبص كمان في الرسائل غير المرغوبة (Spam)." : "");
+  $("vmsg").textContent = "بعتنا كود التحقق على " + d.email + " من وكالة الريان جولد بلس." + (d.mode === "queued" ? " ⏳ الكود بيوصل خلال 5 لـ 10 دقايق تقريبًا، استنى ومتقفلش الصفحة. وبص كمان في الرسائل غير المرغوبة (Spam)." : " ⚡ الكود المفروض يوصل خلال دقيقة. لو مالقيتهوش، بص في الرسائل غير المرغوبة (Spam).");
 }
 async function vcall(action) {
   $("ae").textContent = "";
