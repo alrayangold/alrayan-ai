@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>محرر الصور والفيديو - الريان AI</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#11141b;color:#eee;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:12px;max-width:560px;margin:auto}
+*{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#eee;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:12px;max-width:560px;margin:auto}
 h1{font-size:18px;color:#f5c542;margin:4px 0 10px}a{color:#8ab4ff}
 .tabs{display:flex;gap:6px;margin-bottom:10px}button,select,input,textarea{font:inherit}
 button{background:#2a3142;color:#eee;border:0;border-radius:10px;padding:10px 12px;cursor:pointer}
@@ -33,6 +33,7 @@ progress{width:100%}
     <div class="row"><div><label>مكان النص</label><input type="range" id="p_ty" min="5" max="95" value="85"></div><div><label>حجم</label><input type="range" id="p_ts" min="4" max="20" value="9"></div><div><label>لون</label><input type="color" id="p_tc" value="#ffffff" style="width:100%;height:36px"></div></div>
   </div>
   <button class="pri" id="p_dl" style="width:100%">⬇️ حمّل الصورة المعدّلة</button>
+  <div class="card" id="pout" style="display:none;text-align:center"><img id="pimg" alt="الصورة المعدّلة" style="max-width:100%;border-radius:10px"><a id="pdl" download="alrayan-edit.jpg" style="display:block;margin-top:8px;background:#f5c542;color:#111;font-weight:bold;padding:10px;border-radius:10px;text-decoration:none">⬇️ تحميل</a><button id="pshare" style="display:none;width:100%;margin-top:8px">📤 مشاركة / حفظ في المعرض</button></div>
 </div>
 
 <div id="video" style="display:none">
@@ -89,8 +90,19 @@ $("pf").onchange=()=>{const f=$("pf").files[0];if(!f)return;if(f.size>25e6){msg(
   const i=new Image();i.onload=()=>{img=i;rot=0;flip=false;msg("");drawPhoto(pc,720)};i.onerror=()=>msg("مش قادر أفتح الصورة",true);i.src=URL.createObjectURL(f)};
 $("p_dl").onclick=async()=>{if(!img){msg("اختار صورة الأول",true);return}
   if(!(await useSvc("pedit")))return;
+  try{
   const c=document.createElement("canvas");drawPhoto(c,2048);
-  c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="alrayan-edit.jpg";document.body.appendChild(a);a.click();a.remove();msg("✅ اتحملت الصورة")},"image/jpeg",.92)};
+  const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));
+  if(!b){msg("مقدرتش أجهّز الصورة. جرّب صورة أصغر.",true);return}
+  const url=URL.createObjectURL(b);
+  $("pout").style.display="block";$("pimg").src=url;$("pdl").href=url;
+  const file=new File([b],"alrayan-edit.jpg",{type:"image/jpeg"});
+  $("pshare").style.display=(navigator.canShare&&navigator.canShare({files:[file]}))?"block":"none";
+  $("pshare").onclick=async()=>{try{await navigator.share({files:[file],title:"صورة معدّلة"})}catch(e){}};
+  $("pout").scrollIntoView({behavior:"smooth"});
+  try{const a=document.createElement("a");a.href=url;a.download="alrayan-edit.jpg";document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  msg("✅ الصورة المعدّلة جاهزة تحت. لو التحميل ماحصلش اضغط ⬇️ تحميل أو اضغط مطولاً على الصورة واحفظها.");
+  }catch(err){msg("حصل خطأ أثناء تجهيز الصورة: "+(err.message||err),true)}};
 // ---------- video ----------
 const vv=$("vv");let vfile=null,busy=false;
 $("vf").onchange=()=>{const f=$("vf").files[0];if(!f)return;
