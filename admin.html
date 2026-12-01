@@ -141,7 +141,7 @@ async function loadMail(){
    +'<input id="mt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
    +'<textarea id="mt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(d.tpl.body)+'</textarea>'
    +'<div class="row"><button id="mt_go">💾 حفظ الرسالة</button><button class="s" id="mt_def">↩️ رجوع للأساسية</button></div><small id="mt_m"></small></div>';
-  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي حقيقي بنفس الرسالة المحفوظة. بيوصل خلال حوالي 5 دقايق (زي أي تسجيل بالظبط)، وبص في Spam لو مالقيتهوش.</small>'
+  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي حقيقي بنفس الرسالة المحفوظة. بيوصل خلال دقيقة تقريبًا، وبص في Spam لو مالقيتهوش.</small>'
    +'<div class="row"><input id="mt_e" type="email" placeholder="name@example.com" dir="ltr"><button class="g" id="mt_t">إرسال كود تجريبي</button></div><small id="mt_tm"></small></div>';
   $("mail").innerHTML=h;
   $("mt_go").onclick=async()=>{$("mt_go").disabled=true;
@@ -151,7 +151,7 @@ async function loadMail(){
   $("mt_def").onclick=()=>{$("mt_s").value=d.def.subject;$("mt_b").value=d.def.body;$("mt_m").textContent="رجّعنا النص الأساسي، دوس حفظ عشان يتطبق";};
   $("mt_t").onclick=async()=>{$("mt_t").disabled=true;
     const r=await api("mailtest",{email:$("mt_e").value});
-    $("mt_tm").textContent=r.ok?"✅ اتبعت للطابور، هيوصل خلال حوالي 5 دقايق":"❌ "+(r.d.error||"خطأ");
+    $("mt_tm").textContent=r.ok?(r.d.mode==="sent"?"✅ اتبعت فورًا، المفروض يوصل خلال دقيقة":"✅ اتبعت للطابور، هيوصل خلال حوالي 5 دقايق"):"❌ "+(r.d.error||"خطأ");
     $("mt_t").disabled=false;};
 }
 document.querySelector(".tabs").onclick=e=>{
