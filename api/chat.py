@@ -30,16 +30,36 @@ def log_event(kind, text=""):
     kv(*cmds)
 
 
-def ask(history):
+
+def gpost(payload, tmax=20, total=55):
+    """Gemini call with retry on overload (429/5xx) and a fallback model."""
+    import time as _t
     key = os.environ.get("GEMINI_API_KEY", "")
-    model = os.environ.get("MODEL", "gemini-2.0-flash")
-    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, key)
+    m0 = os.environ.get("MODEL", "gemini-3.1-flash-lite")
+    t0, last = _t.time(), None
+    for m in (m0, m0, "gemini-2.5-flash-lite"):
+        left = total - (_t.time() - t0)
+        if left < 4:
+            break
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
+        try:
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=min(tmax, left - 1)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+            _t.sleep(0.7)
+        except Exception as e:
+            last = e
+    raise last or Exception("gemini")
+
+def ask(history):
     contents = [{"role": "user" if m["role"] == "user" else "model",
                  "parts": [{"text": str(m["text"])[:4000]}]} for m in history[-20:]]
     payload = {"system_instruction": {"parts": [{"text": SYSTEM}]}, "contents": contents}
-    req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=50) as r:
-        data = json.load(r)
+    data = gpost(payload, 20, 55)
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
