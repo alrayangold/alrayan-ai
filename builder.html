@@ -19,6 +19,8 @@ pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:
 <p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
 <textarea id="d" placeholder="اوصف الموقع أو التطبيق اللي عايزه... مثال: صفحة هبوط لمحل ورد بألوان وردي وأبيض مع زر واتساب"></textarea>
 <div class="row"><button id="go">✨ اعمل</button><button id="ed" class="s">✏️ عدّل اللي اتعمل</button></div>
+<div class="row"><button id="mine" class="s">📂 مواقعي</button><button id="newb" class="g">➕ موقع جديد</button></div>
+<div id="ml" style="display:none"></div>
 <div id="st"></div>
 <iframe id="pv" sandbox="allow-scripts allow-forms allow-modals"></iframe>
 <div class="row"><button id="cp" class="g">📋 انسخ الكود</button><button id="dl" class="g">⬇️ نزّل ملف</button><button id="sh" class="s">👁️ الكود</button></div>
@@ -26,19 +28,32 @@ pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:
 <p id="lw" style="display:none;font-size:13px;color:#999">اللينك عام: أي حد معاه اللينك يقدر يفتحه، وبيفضل لحد 1000 يوم (حوالي 3 سنين)، أو لحد ما يتعمل 300 موقع جديد وبعدها الأقدم بيتمسح.</p>
 <pre id="code" style="display:none"></pre>
 <script>
-let code="";const $=i=>document.getElementById(i);
+let code="",curId="";const $=i=>document.getElementById(i);
 async function run(edit){
   const d=$("d").value.trim();if(!d){$("st").textContent="اكتب وصف الأول";return;}
   $("st").textContent="⏳ بكتب الكود... ممكن ياخد لحد دقيقة";$("go").disabled=$("ed").disabled=true;
   try{
-    const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:d,code:edit?code:""})});
+    const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({description:d,code:edit?code:"",id:edit?curId:""})});
     if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=$("ed").disabled=false;return;}
     const j=await r.json();
-    if(!j.code){$("st").textContent=j.error||"حصل خطأ";return;}
-    code=j.code;if(j.id){const u=location.origin+"/s/"+j.id;$("lu").value=u;$("lk").style.display="flex";$("lw").style.display="block";$("lo").onclick=()=>window.open(u,"_blank");$("lc").onclick=async()=>{try{await navigator.clipboard.writeText(u);$("st").textContent="🔗 اتنسخ";}catch(e){$("lu").select();}};}else{$("lk").style.display="none";}$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
+    if(!j.code){$("st").textContent=j.error||"حصل خطأ";$("go").disabled=$("ed").disabled=false;return;}
+    code=j.code;curId=j.id||"";if(j.id){const u=location.origin+"/s/"+j.id;$("lu").value=u;$("lk").style.display="flex";$("lw").style.display="block";$("lo").onclick=()=>window.open(u,"_blank");$("lc").onclick=async()=>{try{await navigator.clipboard.writeText(u);$("st").textContent="🔗 اتنسخ";}catch(e){$("lu").select();}};}else{$("lk").style.display="none";}$("pv").srcdoc=code;$("code").textContent=code;$("st").textContent="✅ تم. ده المعاينة، وتقدر تعدّل أو تنسخ الكود.";
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل";}
   $("go").disabled=$("ed").disabled=false;
 }
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function showSite(id,c){code=c;curId=id;$("pv").srcdoc=c;$("code").textContent=c;const u=location.origin+"/s/"+id;$("lu").value=u;$("lk").style.display="flex";$("lw").style.display="block";$("lo").onclick=()=>window.open(u,"_blank");$("lc").onclick=async()=>{try{await navigator.clipboard.writeText(u);$("st").textContent="🔗 اتنسخ اللينك"}catch(e){$("st").textContent=u}};}
+async function mineApi(b){const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return {s:r.status,d:await r.json().catch(()=>({}))};}
+$("mine").onclick=async()=>{const box=$("ml");if(box.style.display==="block"){box.style.display="none";return;}
+  const r=await mineApi({action:"mine"});if(r.s===401){$("st").innerHTML='لازم تسجّل دخول الأول من <a href="/">الصفحة الرئيسية</a>';return;}
+  const L=r.d.sites||[];box.style.display="block";
+  box.innerHTML=L.length?L.map(x=>'<div style="background:#171a21;border-radius:10px;padding:8px;margin:6px 0"><div style="font-size:14px;margin-bottom:6px">'+esc(x.title||x.id)+'</div><div class="row" style="margin:0"><button class="s" data-o="'+esc(x.id)+'">✏️ فتح وتعديل</button><button class="g" data-v="'+esc(x.id)+'">↗️ عرض</button><button data-d="'+esc(x.id)+'" style="background:#ef9a9a">🗑️ مسح</button></div></div>').join(""):"<p style='text-align:center;color:#999'>لسه معملتش مواقع.</p>";};
+$("ml").onclick=async e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.v){window.open(location.origin+"/s/"+t.dataset.v,"_blank");return;}
+  if(t.dataset.o){$("st").textContent="⏳ بفتح الموقع...";const r=await mineApi({action:"load",id:t.dataset.o});if(r.d.code){showSite(r.d.id,r.d.code);$("st").textContent="✅ اتفتح. اكتب التعديل اللي عايزه واضغط «عدّل اللي اتعمل» (نفس اللينك هيتحدّث).";$("ml").style.display="none";window.scrollTo(0,0);}else $("st").textContent=r.d.error||"حصل خطأ";}
+  if(t.dataset.d&&confirm("تمسح الموقع ده نهائيًا؟")){const r=await mineApi({action:"del",id:t.dataset.d});$("st").textContent=r.d.ok?"🗑️ اتمسح":(r.d.error||"حصل خطأ");if(r.d.ok){if(curId===t.dataset.d){curId="";code="";$("lk").style.display="none";$("pv").srcdoc="";}$("ml").style.display="none";}}};
+$("newb").onclick=()=>{code="";curId="";$("d").value="";$("pv").srcdoc="";$("lk").style.display="none";$("st").textContent="موقع جديد. اوصف اللي عايزه واضغط «اعمل».";};
 $("go").onclick=()=>run(false);
 $("ed").onclick=()=>{if(!code){$("st").textContent="اعمل موقع الأول";return;}run(true);};
 $("cp").onclick=async()=>{if(!code)return;try{await navigator.clipboard.writeText(code);$("st").textContent="📋 اتنسخ";}catch(e){$("code").style.display="block";$("st").textContent="انسخ من الصندوق تحت";}};
