@@ -663,15 +663,21 @@ async function makeVideo(topic) {
     const items = [];
     for (let i = 0; i < scenes.length; i++) {
       const s = scenes[i];
-      let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
-      while (left > 0) { say("⏳ مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور المجانية بتسمح بصورة كل 45 ثانية، باقي " + left + " ثانية..."); await sleep(1000); left--; }
-      lastImgAt = Date.now();
-      say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة...");
-      const im = await postJSON("/image", { prompt: s.image });
-      if (!im.d.url) { say(im.d.error || "الصورة فشلت"); return; }
       let bmp = null;
-      for (let k = 0; k < 2 && !bmp; k++) { try { const rr = await fetch(im.d.url); if (rr.ok) bmp = await createImageBitmap(await rr.blob()); } catch (e) { await sleep(3000); } }
-      if (!bmp) { say("صورة المشهد " + (i + 1) + " ماطلعتش، جرّب تاني بعد شوية."); return; }
+      for (let att = 0; att < 3 && !bmp; att++) {
+        let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
+        while (left > 0) { say("⏳ مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور المجانية بتسمح بصورة كل 45 ثانية، باقي " + left + " ثانية..."); await sleep(1000); left--; }
+        lastImgAt = Date.now();
+        say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة..." + (att ? " (محاولة " + (att + 1) + ")" : ""));
+        try {
+          const im = await postJSON("/image", { prompt: s.image });
+          if (im.d.url) { for (let k = 0; k < 2 && !bmp; k++) { try { const rr = await fetch(im.d.url); if (rr.ok) bmp = await createImageBitmap(await rr.blob()); } catch (e) { await sleep(3000); } } }
+        } catch (e) {}
+      }
+      if (!bmp) {
+        if (items.length) bmp = items[items.length - 1].bmp;
+        else { say("الصورة الأولى ماطلعتش (خدمة الصور المجانية مشغولة). جرّب تاني بعد دقيقة."); return; }
+      }
       items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
     }
     say("🎞️ بجمّع الفيديو... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
