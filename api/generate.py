@@ -279,7 +279,10 @@ class handler(BaseHTTPRequestHandler):
         if not desc:
             return self._send({"error": "اكتب إيه اللي عايزه في لوحة الإدارة"}, 400)
         cur = self._kv(["GET", "panel:" + sid])[0].get("result") or DEFAULT_PANEL
-        text = "Existing panel:\n" + cur[:50000] + "\n\nRequested change:\n" + desc
+        dj = self._kv(["GET", "sdata:" + sid])[0].get("result") or "{}"
+        text = ("Existing panel:\n" + cur[:50000] + "\n\nCurrent saved site data (JSON). The panel MUST read and write exactly these "
+                "field names and keep every existing item displaying correctly; never show undefined:\n" + dj[:8000] +
+                "\n\nRequested change:\n" + desc)
         payload = {"system_instruction": {"parts": [{"text": PANEL_SYSTEM}]},
                    "contents": [{"role": "user", "parts": [{"text": text}]}],
                    "generationConfig": {"maxOutputTokens": 16000}}
