@@ -236,6 +236,7 @@ class handler(BaseHTTPRequestHandler):
                     txt = str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]
                     try:
                         payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"}, "to": [{"email": email}],
+                                   "replyTo": {"email": frm, "name": "وكالة الريان جولد بلس"},
                                    "subject": subject.replace("{CODE}", code), "textContent": txt.replace("{CODE}", code)}
                         req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
                                                      {"api-key": key, "Content-Type": "application/json"})
