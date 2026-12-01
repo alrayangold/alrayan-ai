@@ -520,6 +520,7 @@ updateUI();
   } catch (e) { showLogin(); $("land").style.display = "flex"; }
 })();
 let pendingImg = null;
+const EDIT_RE = /(عدل|عدّل|تعديل|غير|غيّر|بدل|بدّل|استبدل|احذف|شيل|امسح|ازل|أزل|ضيف|أضف|اضف|حط|ركب|edit|change|replace|remove|erase|add)/i;
 $("pic").onclick = () => $("picf").click();
 $("picf").onchange = () => {
   const f = $("picf").files[0]; $("picf").value = "";
@@ -551,9 +552,11 @@ document.getElementById("f").onsubmit = async (e) => {
     const wait2 = add("", "b"); typing(wait2);
     try {
       const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ history: [...history.slice(-6).filter(m => !/^\[\[img:/.test(m.text || "")), { role: "user", text }], image: img }) });
+        body: JSON.stringify({ history: [...history.slice(-6).filter(m => !/^\[\[img:/.test(m.text || "")), { role: "user", text }], image: img, edit: EDIT_RE.test(text) }) });
       const d = await r.json();
       await reveal(wait2, d.reply || d.error || "حصل خطأ");
+      if (d.edited) { const eim = document.createElement("img"); eim.src = d.edited; eim.style.cssText = "display:block;max-width:100%;border-radius:10px;margin-top:8px"; wait2.appendChild(eim);
+        const ea = document.createElement("a"); ea.href = d.edited; ea.download = "alrayan-edit.png"; ea.textContent = "⬇️ نزّل الصورة المعدّلة"; ea.style.cssText = "display:block;margin-top:8px;color:#f5c542"; wait2.appendChild(ea); log.scrollTop = log.scrollHeight; return; }
       if (d.reply) { history.push({ role: "user", text: text + " (مع صورة)" }); history.push({ role: "model", text: d.reply }); saveConv(); addPlay(wait2, d.reply); }
       else if (d.login) showLogin();
     } catch (err) { wait2.classList.remove("typing"); wait2.textContent = "مفيش اتصال بالسيرفر"; }
