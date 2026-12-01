@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة إدارة الموقع | الريان AI</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;overflow-x:hidden}
+body{font-family:system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px;padding-top:20px}
+h1{color:#f5c542;font-size:18px;text-align:center;margin:8px 0 10px;line-height:1.5}
+a{color:#8ab4f8}
+textarea{width:100%;min-height:90px;border-radius:10px;border:0;padding:12px;font-size:16px;font-family:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}@media(max-width:480px){button{flex:1 1 100%}}
+button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:10px;background:#f5c542;font-weight:bold;font-size:15px;color:#111}
+button.s{background:#8ab4f8}button.g{background:#a5d6a7}
+iframe{width:100%;height:70vh;min-height:420px;border:2px solid #2a2f3a;border-radius:10px;background:#fff}
+#st{color:#f5c542;min-height:22px}
+</style></head><body>
+<h1>⚙️ لوحة إدارة موقعك</h1>
+<p id="info" style="text-align:center;margin:0 0 8px;font-size:14px"></p>
+<div id="main" style="display:none">
+<details open><summary style="margin-bottom:8px">🎛️ عدّل اللوحة نفسها (أضف أقسام وأدوات)</summary>
+<textarea id="d" placeholder="مثال: ضيف قسم للمنتجات فيه اسم وسعر وصورة، وقسم لساعات العمل"></textarea>
+<div class="row"><button id="gen">✨ عدّل اللوحة</button><button id="undo" class="s">↩️ رجّع النسخة اللي قبلها</button></div></details>
+<div id="st"></div>
+<iframe id="pv" sandbox="allow-scripts"></iframe>
+<p style="font-size:13px;color:#999">اللوحة دي ليك إنت بس، لازم تكون مسجّل دخول بحسابك. اللي بتحفظه فيها بيظهر في موقعك للزوار.</p>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const SID=new URLSearchParams(location.search).get("id")||"";
+const BRIDGE='<script>(function(){var n=0,p={};window.addEventListener("message",function(e){var d=e.data;if(d&&d.alrRes&&p[d.id]){p[d.id](d.res);delete p[d.id]}});'
+ +'function call(op,data){return new Promise(function(r){var id=++n;p[id]=r;parent.postMessage({alr:1,id:id,op:op,data:data},"*");setTimeout(function(){if(p[id]){delete p[id];r(null)}},15000)})}'
+ +'window.ALR={get:function(){return call("get").then(function(r){return r&&r.data||{}})},set:function(o){return call("set",o).then(function(r){return !!(r&&r.ok)})}}})()<\/script>';
+async function api(b){const r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,id:SID})});return {s:r.status,d:await r.json().catch(()=>({}))};}
+function show(panel){const i=panel.search(/<head[^>]*>/i);const html=i>=0?panel.replace(/<head[^>]*>/i,m=>m+BRIDGE):BRIDGE+panel;$("pv").srcdoc=html;}
+window.addEventListener("message",async e=>{
+  if(e.source!==$("pv").contentWindow)return;const m=e.data;if(!m||!m.alr)return;
+  let res=null;
+  try{
+    if(m.op==="get"){const r=await api({action:"data_get"});res=r.s===200?{data:r.d.data}:null;}
+    else if(m.op==="set"){const r=await api({action:"data_set",data:m.data});res=r.s===200?{ok:true}:{ok:false,error:r.d.error};}
+  }catch(x){}
+  e.source.postMessage({alrRes:1,id:m.id,res},"*");
+});
+async function load(){
+  if(!/^[A-Za-z0-9]{4,20}$/.test(SID)){$("info").textContent="رابط غلط";return;}
+  const r=await api({action:"panel_get"});
+  if(r.s===401){$("info").innerHTML='لازم تسجّل دخول الأول من <a href="/">الصفحة الرئيسية</a> بنفس حسابك اللي عملت بيه الموقع، وبعدين ارجع للرابط ده.';return;}
+  if(r.s!==200){$("info").textContent=r.d.error||"الموقع ده مش بتاعك أو انتهى";return;}
+  $("info").innerHTML='موقعك: <a dir="ltr" href="/s/'+SID+'" target="_blank">/s/'+SID+'</a>';$("main").style.display="block";show(r.d.panel);
+}
+$("gen").onclick=async()=>{const d=$("d").value.trim();if(!d){$("st").textContent="اكتب إيه اللي عايزه الأول";return;}
+  $("st").textContent="⏳ بعدّل اللوحة... ممكن ياخد لحد دقيقة";$("gen").disabled=$("undo").disabled=true;
+  try{const r=await api({action:"panel_gen",description:d});if(r.d.panel){show(r.d.panel);$("st").textContent="✅ اتعدّلت. لو مش عاجبك اضغط «رجّع».";$("d").value="";}else $("st").textContent=r.d.error||"حصل خطأ";}
+  catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت";}
+  $("gen").disabled=$("undo").disabled=false;};
+$("undo").onclick=async()=>{const r=await api({action:"panel_undo"});if(r.d.panel){show(r.d.panel);$("st").textContent="↩️ رجعت النسخة اللي قبلها";}else $("st").textContent=r.d.error||"حصل خطأ";};
+load();
+</script></body></html>
