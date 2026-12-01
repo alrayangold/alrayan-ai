@@ -7,7 +7,9 @@ def inject_cfg(code, sid):
     import html as _h
     code = re.sub(r'<script id="alrayan-ai-cfg">.*?</script>', "", code, flags=re.S)
     code = re.sub(r"<!--alrayan-brand-->.*?<!--/alrayan-brand-->", "", code, flags=re.S)
-    tag = '<script id="alrayan-ai-cfg">window.ALRAYAN_SITE_ID="%s";window.ALRAYAN_AI_URL="https://alrayan-ai.vercel.app/ai-embed";</script>' % sid
+    code = re.sub(r"(?:window\.)?ALRAYAN_(?:SITE_ID|AI_URL)\s*=\s*(?:\"[^\"\n]*\"|'[^'\n]*')\s*;?", "", code)
+    tag = ('<script id="alrayan-ai-cfg">(function(w){var c={ALRAYAN_SITE_ID:"%s",ALRAYAN_AI_URL:"https://alrayan-ai.vercel.app/ai-embed"};'
+           'for(var k in c){Object.defineProperty(w,k,{value:c[k],writable:false,configurable:false});}})(window);</script>') % sid
     m = re.search(r"<head[^>]*>", code, re.I) or re.search(r"<html[^>]*>", code, re.I) or re.search(r"<!doctype[^>]*>", code, re.I)
     code = code[:m.end()] + tag + code[m.end():] if m else tag + code
     t = re.search(r"<title[^>]*>(.*?)</title>", code, re.I | re.S)
