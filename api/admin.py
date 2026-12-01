@@ -2,6 +2,9 @@ import json, os, hmac, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit"]
+DEFAULT_TPL = {"subject": "كود التحقق من وكالة الريان جولد بلس",
+             "body": "أهلاً بيك،\nده كود التحقق من وكالة الريان جولد بلس:\n\n{CODE}\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش في وكالة الريان جولد بلس، تجاهل الرسالة.\n\nوكالة الريان جولد بلس"}
+
 DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True},
                "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3},
                           "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30}}}
@@ -197,6 +200,33 @@ class handler(BaseHTTPRequestHandler):
                 if _re.fullmatch(r"[0-9a-f]{8}", pid):
                     kv(["HDEL", "social:posts", pid])
                 return self._send({"ok": True})
+            if act == "mailtplget":
+                r = kv(["GET", "mailtpl"])
+                try:
+                    tpl = json.loads(r[0].get("result") or "{}")
+                except Exception:
+                    tpl = {}
+                return self._send({"tpl": {"subject": str(tpl.get("subject") or DEFAULT_TPL["subject"]),
+                                           "body": str(tpl.get("body") or DEFAULT_TPL["body"])},
+                                   "def": DEFAULT_TPL, "custom": bool(tpl.get("body"))})
+            if act == "mailtplset":
+                t = body.get("tpl") or {}
+                subject = str(t.get("subject", "")).strip()[:150]
+                txt = str(t.get("body", "")).strip()[:2000]
+                if not subject:
+                    return self._send({"error": "اكتب عنوان الرسالة"}, 400)
+                if "{CODE}" not in txt:
+                    return self._send({"error": "الرسالة لازم تحتوي على {CODE} في المكان اللي يظهر فيه الكود"}, 400)
+                kv(["SET", "mailtpl", json.dumps({"subject": subject, "body": txt}, ensure_ascii=False)])
+                return self._send({"ok": True})
+            if act == "mailtest":
+                import secrets as _s, re as _re
+                email = str(body.get("email", "")).strip().lower()[:200]
+                if not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", email):
+                    return self._send({"error": "اكتب إيميل صحيح"}, 400)
+                item = json.dumps({"i": _s.token_hex(6), "to": email, "code": "%06d" % _s.randbelow(10 ** 6), "t": int(time.time())})
+                kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", "199"])
+                return self._send({"ok": True, "queued": True})
             if act == "newcode":
                 import secrets
                 days = max(1, min(365, int(body.get("days", 30))))
