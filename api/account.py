@@ -38,6 +38,7 @@ def deliver_code(to, code):
         try:
             subject, body = get_tpl()
             payload = {"sender": {"email": frm, "name": BRAND}, "to": [{"email": to}],
+                       "replyTo": {"email": frm, "name": BRAND},
                        "subject": subject.replace("{CODE}", code), "textContent": body.replace("{CODE}", code)}
             req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
                                          {"api-key": key, "Content-Type": "application/json"})
