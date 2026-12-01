@@ -531,7 +531,7 @@ function paintEdit(src, te) {
       let L = Math.max(0, Math.round(x1 / 1000 * W) - pad), R = Math.min(W, Math.round(x2 / 1000 * W) + pad);
       let T = Math.max(0, Math.round(y1 / 1000 * H) - pad), B = Math.min(H, Math.round(y2 / 1000 * H) + pad);
       const fam = '"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
-      const fs0 = Math.max(10, Math.round((B - T) * 0.72));
+      const fs0 = Math.max(10, Math.round((B - T) * 1.0));
       x.font = "bold " + fs0 + "px " + fam;
       const need = Math.ceil(x.measureText(te.new).width + pad * 2);
       if (need > R - L && (te.edge === "left" || te.edge === "right")) {
@@ -554,7 +554,7 @@ function paintEdit(src, te) {
       if (!col) col = lum(mid) > 140 ? "#111111" : "#ffffff";
       else { const q = [1, 3, 5].map(i => parseInt(col.substr(i, 2), 16)); if (Math.abs(lum(q) - lum(mid)) < 60) col = lum(mid) > 140 ? "#111111" : "#ffffff"; }
       x.fillStyle = col; x.direction = /[\u0600-\u06FF]/.test(te.new) ? "rtl" : "ltr"; x.textAlign = "center"; x.textBaseline = "middle";
-      let fs = Math.round(bh * 0.72);
+      let fs = Math.round(bh * 1.0);
       for (; fs > 8; fs -= 2) { x.font = "bold " + fs + "px " + fam; if (x.measureText(te.new).width <= bw - pad) break; }
       x.fillText(te.new, L + bw / 2, T + bh / 2 + fs * 0.04);
       res(c.toDataURL("image/png"));
