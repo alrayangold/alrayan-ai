@@ -8,12 +8,13 @@ EMBED_HINT = (
     'body: JSON.stringify({site: window.ALRAYAN_SITE_ID, about: "one short sentence describing the site topic, max 250 chars", '
     'messages: [{role:"user", text:"..."},{role:"model", text:"..."}]})}) returns JSON {reply:"..."} or {error:"Arabic message"} '
     '(show the error text to the user). Keep only the last 4 messages, user text max 500 chars, replies are about 4 sentences max, '
-    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. ')
+    'limited per day, so show a loading state, disable the send button while waiting and handle errors nicely. Also add read-aloud: a small 🔊/🔇 toggle button (default ON) next to the chat that reads every AI reply aloud using only window.speechSynthesis (free browser speech, no external calls, no API keys): pick a voice whose lang starts with ar when the reply is Arabic, cancel ongoing speech before speaking each new reply, and stop speaking immediately when the user mutes. ')
 SYSTEM = ("You are an expert front-end developer. Given a description (usually Arabic), produce ONE complete, "
           "self-contained HTML file (inline CSS and JavaScript, no build step, no external API keys; CDN libraries "
           "allowed only if really needed). Make it responsive, mobile-first, polished and modern. If the description is in "
           "Arabic use lang=ar dir=rtl and Arabic text. If the user gives an existing code and an edit request, return the full "
-          "updated file. " + EMBED_HINT + "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences.")
+          "updated file. " + EMBED_HINT + "NEVER fake an AI chat with canned or hard-coded replies: any chat or assistant box must really call the endpoint above and show its reply or its error text. Do not add your own agency footer or watermark. "
+          "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences.")
 
 
 def log_event(kind, text=""):
@@ -30,19 +31,38 @@ def log_event(kind, text=""):
         pass
 
 
-def gen(desc, code):
+def gpost(payload, tmax=20, total=55):
+    """Gemini call with retry on overload (429/5xx) and a fallback model."""
+    import time as _t
     key = os.environ.get("GEMINI_API_KEY", "")
-    model = os.environ.get("MODEL", "gemini-3.1-flash-lite")
-    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, key)
+    m0 = os.environ.get("MODEL", "gemini-3.1-flash-lite")
+    t0, last = _t.time(), None
+    for m in (m0, m0, "gemini-2.5-flash-lite"):
+        left = total - (_t.time() - t0)
+        if left < 4:
+            break
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
+        try:
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=min(tmax, left - 1)) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (429, 500, 502, 503, 504):
+                raise
+            _t.sleep(0.7)
+        except Exception as e:
+            last = e
+    raise last or Exception("gemini")
+
+def gen(desc, code):
     text = desc[:3000]
     if code:
         text = "Existing code:\n" + code[:60000] + "\n\nRequested change:\n" + text
     payload = {"system_instruction": {"parts": [{"text": SYSTEM}]},
                "contents": [{"role": "user", "parts": [{"text": text}]}],
                "generationConfig": {"maxOutputTokens": 16000}}
-    req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=100) as r:
-        data = json.load(r)
+    data = gpost(payload, 50, 58)
     out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
     out = re.sub(r"^```[a-zA-Z]*\s*", "", out)
     out = re.sub(r"\s*```$", "", out)
@@ -50,17 +70,39 @@ def gen(desc, code):
 
 
 def inject_cfg(code, sid):
+    import html as _h
     code = re.sub(r'<script id="alrayan-ai-cfg">.*?</script>', "", code, flags=re.S)
+    code = re.sub(r"<!--alrayan-brand-->.*?<!--/alrayan-brand-->", "", code, flags=re.S)
     tag = '<script id="alrayan-ai-cfg">window.ALRAYAN_SITE_ID="%s";window.ALRAYAN_AI_URL="https://alrayan-ai.vercel.app/ai-embed";</script>' % sid
     m = re.search(r"<head[^>]*>", code, re.I) or re.search(r"<html[^>]*>", code, re.I) or re.search(r"<!doctype[^>]*>", code, re.I)
-    return code[:m.end()] + tag + code[m.end():] if m else tag + code
+    code = code[:m.end()] + tag + code[m.end():] if m else tag + code
+    t = re.search(r"<title[^>]*>(.*?)</title>", code, re.I | re.S)
+    name = _h.escape(re.sub(r"<[^>]+>", "", t.group(1)).strip()[:40]) if t else ""
+    logo = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="20" height="20" '
+            'style="flex:0 0 auto"><defs><linearGradient id="alrayan-lg" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="#f5c542"/><stop offset="1" stop-color="#2b6cb0"/></linearGradient></defs>'
+            '<circle cx="24" cy="24" r="22" fill="url(#alrayan-lg)"/>'
+            '<path d="M24 10 L36 22 L24 40 L12 22 Z" fill="#0f1115" opacity=".85"/>'
+            '<path d="M24 14 L32 22 L24 34 L16 22 Z" fill="#f5c542"/>'
+            '<rect x="22.5" y="17" width="3" height="10" rx="1.2" fill="#0f1115"/>'
+            '<rect x="19" y="20.5" width="10" height="3" rx="1.2" fill="#0f1115"/>'
+            '</svg>')
+    badge = ('<!--alrayan-brand--><a dir="rtl" href="https://alrayan-ai.vercel.app/" target="_blank" rel="noopener" '
+             'style="position:fixed!important;left:8px!important;bottom:8px!important;z-index:2147483647!important;'
+             'background:rgba(15,17,21,.88)!important;color:#f5c542!important;font:600 12px/1.4 system-ui,sans-serif!important;padding:5px 10px!important;'
+             'border-radius:999px!important;border:1px solid rgba(245,197,66,.5)!important;max-width:90vw!important;'
+             'display:flex!important;align-items:center!important;gap:6px!important;text-decoration:none!important;'
+             'opacity:1!important;visibility:visible!important">' + logo + '<span>%s%s</span></a><!--/alrayan-brand-->'
+             % ((name + " &middot; ") if name else "", "تم إنشاؤه بواسطة وكالة الريان جولد بلس"))
+    i = code.lower().rfind("</body>")
+    return code[:i] + badge + code[i:] if i >= 0 else code + badge
 
 
-MAX_SITES = 300
+MAX_SITES = 1000
 TTL = 86400000  # 1000 days
 
 
-def store(code):
+def store(code, sub="", title=""):
     url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
     if not url or not tok or len(code) > 150000:
         return None
@@ -72,12 +114,13 @@ def store(code):
         with urllib.request.urlopen(req, timeout=4) as r:
             return json.load(r)
     try:
-        res = pipe([["SET", "site:" + sid, code, "EX", str(TTL)], ["LPUSH", "sites:list", sid], ["LLEN", "sites:list"]])
+        res = pipe([["SET", "site:" + sid, code, "EX", str(TTL)], ["LPUSH", "sites:list", sid], ["LLEN", "sites:list"]]
+                    + ([["SET", "sm:" + sid, json.dumps({"sub": sub, "title": title[:60], "t": int(__import__("time").time())}, ensure_ascii=False), "EX", str(TTL)], ["LPUSH", "mysites:" + sub, sid]] if sub else []))
         n = int(res[2].get("result") or 0)
         while n > MAX_SITES:
             old = pipe([["RPOP", "sites:list"]])[0].get("result")
             if old:
-                pipe([["DEL", "site:" + old]])
+                pipe([["DEL", "site:" + old, "sm:" + old]])
             n -= 1
         return sid
     except Exception:
@@ -161,21 +204,82 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _kv(self, *cmds):
+        url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
+        req = urllib.request.Request(url.rstrip("/") + "/pipeline", json.dumps(list(cmds)).encode(),
+                                     {"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=4) as r:
+            return json.load(r)
+
+    def _owned(self, sub, sid):
+        if not re.fullmatch(r"[A-Za-z0-9]{4,20}", sid or ""):
+            return False
+        m = self._kv(["GET", "sm:" + sid])[0].get("result")
+        try:
+            return bool(m) and json.loads(m).get("sub") == sub
+        except Exception:
+            return False
+
     def do_POST(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(n))
+        except Exception:
+            return self._send({"error": "طلب غلط"}, 400)
+        act = body.get("action")
+        if act in ("mine", "load", "del"):
+            s = session_user(self.headers)
+            if not s or not s.get("sub"):
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            sub = s["sub"]
+            try:
+                if act == "mine":
+                    ids = self._kv(["LRANGE", "mysites:" + sub, "0", "29"])[0].get("result") or []
+                    metas = self._kv(*[["GET", "sm:" + i] for i in ids]) if ids else []
+                    out = []
+                    for i, m in zip(ids, metas):
+                        if m.get("result"):
+                            j = json.loads(m["result"])
+                            out.append({"id": i, "title": j.get("title", ""), "t": j.get("t", 0)})
+                    return self._send({"sites": out})
+                sid = str(body.get("id", ""))
+                if not self._owned(sub, sid):
+                    return self._send({"error": "الموقع ده مش بتاعك أو انتهى"}, 404)
+                if act == "load":
+                    c = self._kv(["GET", "site:" + sid])[0].get("result")
+                    if not c:
+                        return self._send({"error": "الموقع انتهى"}, 404)
+                    return self._send({"code": inject_cfg(c, sid), "id": sid})
+                self._kv(["DEL", "site:" + sid, "sm:" + sid], ["LREM", "mysites:" + sub, "0", sid], ["LREM", "sites:list", "0", sid])
+                return self._send({"ok": True})
+            except Exception:
+                return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
         _c, _m = gate(self.headers, "builder")
         if _c:
             return self._send({"error": _m, "login": _c == 401}, _c)
         if not os.environ.get("GEMINI_API_KEY"):
             return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            body = json.loads(self.rfile.read(n))
+            sub = session_user(self.headers)["sub"]
             desc = str(body.get("description", "")).strip()
             if not desc:
                 return self._send({"error": "اكتب وصف الأول"}, 400)
-            code = gen(desc, str(body.get("code", "")))
+            sid_edit = str(body.get("id", "") or "")
+            editing = bool(sid_edit) and self._owned(sub, sid_edit)
+            if not editing:
+                cnt = int(self._kv(["LLEN", "mysites:" + sub])[0].get("result") or 0)
+                if cnt >= 10:
+                    return self._send({"error": "وصلت 10 مواقع. امسح موقع قديم من «مواقعي» الأول."}, 400)
+            cin = str(body.get("code", ""))
+            cin = re.sub(r'<script id="alrayan-ai-cfg">.*?</script>', "", cin, flags=re.S)
+            cin = re.sub(r"<!--alrayan-brand-->.*?<!--/alrayan-brand-->", "", cin, flags=re.S)
+            code = gen(desc, cin)
             log_event("build", desc)
-            sid = store(code)
+            if editing:
+                self._kv(["SET", "site:" + sid_edit, code, "EX", str(TTL)])
+                sid = sid_edit
+            else:
+                sid = store(code, sub, desc)
             self._send({"code": inject_cfg(code, sid) if sid else code, "id": sid})
         except urllib.error.HTTPError as e:
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
