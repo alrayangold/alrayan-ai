@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الريان AI</title>
+<title>الريان AI | وكالة الريان جولد بلس</title>
+<meta name="theme-color" content="#0b0b0d"><meta name="description" content="الريان AI: مساعد ذكاء اصطناعي بالمصري. دردشة، صور، فيديو، وصانع مواقع.">
+<link rel="icon" href="/icon.png"><link rel="manifest" href="/manifest.json">
 <style>
   * { box-sizing: border-box; }
   html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
@@ -24,17 +26,60 @@
   button { flex: 1 1 70px; min-width: 0; padding: 12px 6px; border: 0; border-radius: 10px; background: #f5c542;
            font-weight: bold; font-size: 15px; color: #111; white-space: nowrap; }
 </style>
+<style>
+:root{--g:#f5c542;--g2:#d9a300;--bg:#0b0b0d;--p:#141416;--p2:#1c1c20;--bd:#2a2618;--tx:#ece8de;--mut:#9b9482}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header#top{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;text-align:right;background:var(--p);border-bottom:1px solid var(--bd);font-weight:normal;color:var(--tx)}
+header#top button{flex:0 0 44px;width:44px;height:44px;padding:0;font-size:22px;background:var(--p2);color:var(--g);border:1px solid var(--bd);border-radius:12px}
+.brand{flex:1;display:flex;align-items:center;gap:10px;min-width:0}.brand img{border-radius:10px}
+.brand span{display:flex;flex-direction:column;line-height:1.25;min-width:0}.brand b{color:var(--g);font-size:17px}.brand small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#more{display:none;position:absolute;top:100%;left:8px;z-index:30;width:min(300px,calc(100vw - 16px));background:var(--p);border:1px solid var(--bd);border-radius:14px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+#more.open{display:block}
+#more a,#more button{display:block;width:100%;flex:none;text-align:right;padding:12px 14px;margin:2px 0;border:0;border-radius:10px;background:transparent;color:var(--tx);font-size:15px;font-weight:normal;text-decoration:none;white-space:normal;height:auto}
+#more a:hover,#more button:hover{background:var(--p2)}
+#more hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
+#more #who{padding:8px 14px;font-size:13px;color:var(--mut)}#more #who:empty{display:none}
+#more #redeem,#more #adbtn,#more #out,#more #edlink{display:none}
+.m{font-size:16px}.u{background:linear-gradient(135deg,var(--g),var(--g2))}.b{background:var(--p2);border:1px solid var(--bd)}
+form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--p);border-top:1px solid var(--bd);position:relative}
+#row{display:flex;gap:8px;align-items:center}
+#row input#t{flex:1 1 auto;min-width:0;height:46px;padding:0 14px;border-radius:23px;background:#0b0b0d;color:var(--tx);border:1px solid var(--bd);font-size:16px;outline:none}
+#row input#t:focus{border-color:var(--g)}
+#row button{flex:0 0 46px;width:46px;height:46px;padding:0;border-radius:50%;font-size:20px}
+#plus{background:var(--p2);color:var(--g);border:1px solid var(--bd)}#mic{background:var(--p2);color:var(--g);border:1px solid var(--bd)}
+#send{background:linear-gradient(135deg,var(--g),var(--g2));color:#111}
+#tools{display:none;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}#tools.open{display:grid}
+#tools button{flex:none;width:100%;height:46px;padding:0 8px;background:var(--p2)!important;color:var(--tx);border:1px solid var(--bd);font-weight:normal;font-size:15px;white-space:normal;line-height:1.2}
+#tools button:active,#tools button:hover{border-color:var(--g)}
+#hero{text-align:center;padding:9vh 16px 0;max-width:420px;margin:0 auto}
+#hero img{border-radius:20px;box-shadow:0 8px 28px rgba(245,197,66,.25)}#hero h1{color:var(--g);margin:14px 0 6px;font-size:28px}
+#hero p{color:var(--mut);margin:0 0 20px;line-height:1.8;font-size:16px}
+#hero button,#land #start{width:100%;max-width:320px;height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--g),var(--g2));color:#111;font-size:18px;font-weight:bold;box-shadow:0 8px 24px rgba(245,197,66,.25)}
+#land{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 0,#2a2410 0,#0b0b0d 55%),#0b0b0d}
+#land .lc{width:100%;max-width:380px}#land .llogo img{border-radius:22px;box-shadow:0 10px 32px rgba(245,197,66,.3)}
+#land h1{color:var(--g);font-size:34px;margin:16px 0 8px}#land p{color:var(--tx);opacity:.85;line-height:1.9;font-size:17px;margin:0 0 24px}
+#land .lf{margin-top:22px}#land .lf a{color:var(--mut);margin:0 8px;font-size:14px;text-decoration:none}#land .by{color:#6f6a5b;font-size:12px;margin-top:10px}
+#auth{background:radial-gradient(circle at 20% 10%,#2a2410 0,#0b0b0d 45%),#0b0b0d!important}
+#auth .card{background:var(--p)!important;border-color:var(--bd)!important}
+@media (min-width:700px){#log{padding:16px 12%}form#f{padding-left:12%;padding-right:12%}#tools{grid-template-columns:repeat(3,1fr)}}
+</style>
 </head>
 <body>
-<header>الريان AI | وكالة الريان جولد بلس
-  <div id="acct" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:6px;flex-wrap:wrap">
-    <button type="button" id="menu" style="flex:0 0 auto;padding:6px 12px;font-size:14px;background:#2a2f3a;color:#eee">☰ محادثاتي</button>
-    <span id="who" style="font-size:13px;font-weight:normal;color:#ccc"></span>
-    <a href="/editor" id="edlink" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#b39ddb;color:#111;border-radius:8px;text-decoration:none">✂️ محرر صور وفيديو</a>
-    <button type="button" id="adbtn" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#7bd88f;color:#111">🎁 شوف إعلان واكسب صورة</button>
-    <button type="button" id="redeem" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#f5c542;color:#111">🎟️ كود التفعيل</button>
-    <button type="button" id="out" style="display:none;flex:0 0 auto;padding:6px 12px;font-size:13px;background:#2a2f3a;color:#eee">خروج</button>
-  </div><a href="/builder" id="bldbtn" style="display:inline-block;margin-top:8px;padding:9px 20px;font-size:15px;font-weight:bold;background:#f5c542;color:#111;border-radius:10px;text-decoration:none">🛠️ صانع المواقع والتطبيقات</a></header>
+<header id="top">
+  <button type="button" id="menu" aria-label="المحادثات">☰</button>
+  <div class="brand"><img src="/icon.png" alt="" width="34" height="34"><span><b>الريان AI</b><small>وكالة الريان جولد بلس</small></span></div>
+  <button type="button" id="moreb" aria-label="المزيد">⋯</button>
+  <div id="more">
+    <div id="who"></div>
+    <a href="/builder" id="bldbtn">🛠️ صانع المواقع والتطبيقات</a>
+    <a href="/editor" id="edlink">✂️ محرر صور وفيديو</a>
+    <button type="button" id="adbtn">🎁 شوف إعلان واكسب صورة</button>
+    <button type="button" id="redeem">🎟️ كود التفعيل</button>
+    <hr>
+    <a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a>
+    <button type="button" id="out">خروج</button>
+  </div>
+</header>
 <style>
 #auth{display:flex;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:radial-gradient(circle at 20% 10%,#2a2410 0,#0f1115 45%),#0f1115}
 #auth .card{width:100%;max-width:380px;background:#171a21;border:1px solid #2a2f3a;border-radius:20px;padding:22px 20px;box-shadow:0 20px 50px rgba(0,0,0,.5);margin:auto}
@@ -91,21 +136,32 @@
 </div>
 <div id="log"></div>
 <form id="f">
-  <input id="t" placeholder="اكتب رسالتك..." autocomplete="off">
-  <button style="flex:1 1 70px">إرسال ➤</button>
-  <button type="button" id="img" style="background:#8ab4f8">🎨 صورة</button>
-  <button type="button" id="bld" style="background:#ce93d8">🛠️ موقع</button>
-  <button type="button" id="vid" style="background:#ef9a9a">🎬 فيديو</button>
-  <button type="button" id="edt" style="background:#b39ddb" onclick="location.href='/editor'">✂️ تعديل</button>
-  <button type="button" id="pic" style="background:#80deea">📷 تحليل صورة</button>
+  <div id="tools">
+    <button type="button" id="img">🎨 صورة من وصف</button>
+    <button type="button" id="bld">🛠️ موقع</button>
+    <button type="button" id="vid">🎬 فيديو</button>
+    <button type="button" id="edt" onclick="location.href='/editor'">✂️ تعديل</button>
+    <button type="button" id="pic">📷 تحليل صورة</button>
+    <button type="button" id="spk">🔊 نطق</button>
+  </div>
+  <div id="row">
+    <button type="button" id="plus" aria-label="أدوات">＋</button>
+    <input id="t" placeholder="اكتب رسالتك..." autocomplete="off" enterkeyhint="send">
+    <button type="button" id="mic" aria-label="تسجيل صوت">🎤</button>
+    <button id="send" aria-label="إرسال">➤</button>
+  </div>
   <input type="file" id="picf" accept="image/jpeg,image/png,image/webp" style="display:none">
-  <button type="button" id="mic" style="background:#a5d6a7">🎤 صوت</button>
-  <button type="button" id="spk" style="background:#ffcc80">🔊 نطق</button>
 </form>
+<div id="land"><div class="lc"><div class="llogo"><img src="/icon.png" alt="" width="72" height="72"></div>
+<h1>الريان AI</h1><p>مساعدك الذكي بالمصري: دردشة وصور وفيديو ومواقع في مكان واحد.</p>
+<button type="button" id="start">ابدأ دلوقتي</button>
+<div class="lf"><a href="/about">من نحن</a><a href="/contact">تواصل</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a></div>
+<div class="by">وكالة الريان جولد بلس</div></div></div>
 <script>
 const log = document.getElementById("log");
 const history = [];
 function add(text, cls) {
+  const hh = document.getElementById("hero"); if (hh) hh.remove();
   const d = document.createElement("div");
   d.className = "m " + cls;
   d.textContent = text;
@@ -211,7 +267,11 @@ document.getElementById("mic").onclick = () => {
   rec.onerror = () => add("ماسمعتش كويس، جرّب تاني.", "b");
   rec.start();
 };
-add("أهلا! أنا الريان AI. اسألني في أي حاجة، أو اكتب وصف واضغط 🎨 صورة وهعملهالك.", "b");
+function showHero() {
+  log.innerHTML = '<div id="hero"><img src="/icon.png" alt="" width="76" height="76"><h1>أهلاً بيك في الريان AI</h1><p>اسألني في أي حاجة، أو اضغط ＋ علشان تعمل صورة أو فيديو أو موقع.</p><button type="button" id="hbtn">ابدأ محادثة</button></div>';
+  document.getElementById("hbtn").onclick = () => document.getElementById("t").focus();
+}
+showHero();
 function addImgDownload(box, url) {
   const b = document.createElement("button"); b.type = "button"; b.textContent = "⬇️ نزّل الصورة";
   b.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#8ab4f8;font-size:15px";
@@ -325,10 +385,10 @@ window.fetch = async (...a) => { const r = await _f(...a); if (r.status === 401 
 async function hapi(body) { const r = await fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json(); }
 function updateUI() {
   $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
-  $("redeem").style.display = me ? "inline-block" : "none";
-  $("adbtn").style.display = me ? "inline-block" : "none";
-  $("edlink").style.display = me ? "inline-block" : "none";
-  $("out").style.display = me ? "inline-block" : "none";
+  $("redeem").style.display = me ? "block" : "none";
+  $("adbtn").style.display = me ? "block" : "none";
+  $("edlink").style.display = me ? "block" : "none";
+  $("out").style.display = me ? "block" : "none";
   $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
 }
 function showLogin() { me = null; $("auth").style.display = "flex"; updateUI(); $("convs").innerHTML = ""; }
@@ -410,7 +470,7 @@ async function refreshPlan() {
   try { const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) }); const d = await r.json();
     if (r.ok) { $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; updateUI(); } } catch (e) {}
 }
-$("out").onclick = async () => { await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); history.splice(0, history.length); log.innerHTML = ""; convId = newId(); showLogin(); };
+$("out").onclick = async () => { await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); history.splice(0, history.length); showHero(); convId = newId(); showLogin(); };
 let saveT = null;
 function saveConv() {
   if (!me || !history.length) return;
@@ -449,16 +509,15 @@ async function refreshList() {
 $("menu").onclick = () => { $("side").style.display = "block"; refreshList(); };
 $("side").onclick = (e) => { if (e.target === $("side")) $("side").style.display = "none"; };
 $("newc").onclick = () => {
-  history.splice(0, history.length); convId = newId(); log.innerHTML = "";
-  add("محادثة جديدة. اسألني في أي حاجة.", "b"); $("side").style.display = "none";
+  history.splice(0, history.length); convId = newId(); showHero(); $("side").style.display = "none";
 };
 updateUI();
 (async () => {
   try {
     const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) });
     const d = await r.json();
-    if (r.ok && d.name) { me = d.name; $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; $("auth").style.display = "none"; updateUI(); refreshList(); } else showLogin();
-  } catch (e) { showLogin(); }
+    if (r.ok && d.name) { me = d.name; $("who").dataset.plan = d.plan === "paid" ? " ⭐ مدفوع" : " (مجاني)"; $("auth").style.display = "none"; updateUI(); refreshList(); } else { showLogin(); $("land").style.display = "flex"; }
+  } catch (e) { showLogin(); $("land").style.display = "flex"; }
 })();
 let pendingImg = null;
 $("pic").onclick = () => $("picf").click();
@@ -618,6 +677,17 @@ document.getElementById("vid").onclick = () => {
   if (!text) { add("اكتب موضوع الفيديو الأول (مثال: فيديو عن الأهرامات) وبعدين اضغط 🎬 فيديو.", "b"); return; }
   t.value = ""; makeVideo(text);
 };
+</script>
+<script>
+(function(){
+  const $=i=>document.getElementById(i), more=$("more"), tools=$("tools");
+  $("moreb").onclick=(e)=>{e.stopPropagation();tools.classList.remove("open");more.classList.toggle("open");};
+  $("plus").onclick=(e)=>{e.stopPropagation();more.classList.remove("open");tools.classList.toggle("open");};
+  tools.addEventListener("click",(e)=>{if(e.target.closest("button"))setTimeout(()=>tools.classList.remove("open"),0);});
+  more.addEventListener("click",(e)=>{if(e.target.closest("button"))more.classList.remove("open");});
+  document.addEventListener("click",(e)=>{if(!e.target.closest("#more,#tools"))  {more.classList.remove("open");tools.classList.remove("open");}});
+  $("start").onclick=()=>{$("land").style.display="none";};
+})();
 </script>
 </body>
 </html>
