@@ -5,6 +5,9 @@ SVCS = ["chat", "image", "builder", "voice", "pedit", "vedit", "vision"]
 DEFAULT_TPL = {"subject": "كود التحقق من وكالة الريان جولد بلس",
              "body": "أهلاً بيك،\nده كود التحقق من وكالة الريان جولد بلس:\n\n{CODE}\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش في وكالة الريان جولد بلس، تجاهل الرسالة.\n\nوكالة الريان جولد بلس"}
 
+DEFAULT_REM_TPL = {"subject": "⏰ باقتك في نت كونكت بتخلص {LEFT}",
+                   "body": "أهلاً بيك {NAME}،\n\nباقتك ({PKG}) في نت كونكت هتخلص {LEFT} — يوم {DATE} الساعة {TIME} بتوقيت مصر.\n\nجدّد دلوقتي عشان خدمتك متقفلش، والمدة الجديدة بتتضاف على الباقي من باقتك:\nhttps://alrayan-ai.vercel.app/topup\n\nتابع اشتراكك من لوحتك:\nhttps://alrayan-ai.vercel.app/dashboard\n\nوكالة الريان جولد بلس"}
+
 DEFAULT_CFG = {"services": {"embed": True, "chat": True, "image": True, "builder": True, "voice": True, "pedit": True, "vedit": True, "vision": True},
                "limits": {"free": {"chat": 30, "image": 5, "builder": 3, "voice": 30, "pedit": 10, "vedit": 3, "vision": 5},
                           "paid": {"chat": -1, "image": 50, "builder": 30, "voice": -1, "pedit": 100, "vedit": 30, "vision": 50}}}
@@ -418,6 +421,25 @@ class handler(BaseHTTPRequestHandler):
                 if "{CODE}" not in txt:
                     return self._send({"error": "الرسالة لازم تحتوي على {CODE} في المكان اللي يظهر فيه الكود"}, 400)
                 kv(["SET", "mailtpl", json.dumps({"subject": subject, "body": txt}, ensure_ascii=False)])
+                return self._send({"ok": True})
+            if act == "remtplget":
+                r = kv(["GET", "remtpl"])
+                try:
+                    tpl = json.loads(r[0].get("result") or "{}")
+                except Exception:
+                    tpl = {}
+                return self._send({"tpl": {"subject": str(tpl.get("subject") or DEFAULT_REM_TPL["subject"]),
+                                           "body": str(tpl.get("body") or DEFAULT_REM_TPL["body"])},
+                                   "def": DEFAULT_REM_TPL, "custom": bool(tpl.get("body"))})
+            if act == "remtplset":
+                t = body.get("tpl") or {}
+                subject = str(t.get("subject", "")).strip()[:150]
+                txt = str(t.get("body", "")).strip()[:2000]
+                if not subject:
+                    return self._send({"error": "اكتب عنوان الرسالة"}, 400)
+                if "{LEFT}" not in txt:
+                    return self._send({"error": "الرسالة لازم تحتوي على {LEFT} في مكان الوقت المتبقي"}, 400)
+                kv(["SET", "remtpl", json.dumps({"subject": subject, "body": txt}, ensure_ascii=False)])
                 return self._send({"ok": True})
             if act == "mailtest":
                 import secrets as _s, re as _re
