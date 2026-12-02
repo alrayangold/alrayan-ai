@@ -123,7 +123,7 @@ function limText(p){
 async function load(){
   const {ok,d}=await api("pkgs");
   if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
-  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];$("wallet").textContent=WALLET;
+  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];BUYERS=d.buyers||[];$("wallet").textContent=WALLET;
   const td=d.trial_days||2,dn=td===1?"يوم واحد":td===2?"يومين":td<=10?td+" أيام":td+" يوم";
   $("ttitle").textContent="🎁 تجربة مجانية "+dn;
   $("tdesc").textContent="جرّب الباقة المدفوعة "+dn+" ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.";
@@ -176,6 +176,7 @@ function cycleMsgs(){
   const msgs=[];
   PKGS.forEach(p=>msgs.push(p.name+" بـ "+p.price+" جنيه"));
   MSGS.forEach(m=>msgs.push(m));
+  BUYERS.forEach(b=>msgs.push("🎉 "+b.name+(b.pkg?" اشترى "+b.pkg:" اشترى باقة")));
   msgs.push("تجربة مجانية يومين 🎁");
   msgs.push("حوّل بفودافون كاش أو أي محفظة 📲");
   msgs.push("تفعيل بعد مراجعة سريعة ⚡");
