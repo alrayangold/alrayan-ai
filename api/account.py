@@ -148,6 +148,66 @@ class handler(BaseHTTPRequestHandler):
             m = (q.get("mq") or [""])[0]
             if m == "count":
                 return self._send({"pending": int(kv(["LLEN", "mailq"])[0].get("result") or 0)})
+            if (q.get("remind") or [""])[0] == "1":
+                if rate("rl:remind", 6, 3600):
+                    return self._send({"error": "rate"}, 429)
+                now = time.time()
+                lo, hi = now, now + 172800
+                cursor, users = "0", []
+                for _ in range(8):
+                    r = kv(["SCAN", cursor, "MATCH", "user:*", "COUNT", "500"])[0].get("result")
+                    if not r:
+                        break
+                    cursor, keys = str(r[0]), (r[1] or [])
+                    if keys:
+                        for v in (kv(["MGET"] + keys)[0].get("result") or []):
+                            if v:
+                                try:
+                                    users.append(json.loads(v))
+                                except Exception:
+                                    pass
+                    if cursor == "0":
+                        break
+                subs = [u["sub"] for u in users if u.get("sub") and u.get("email")]
+                fls = {}
+                for i in range(0, len(subs), 200):
+                    batch = subs[i:i + 200]
+                    for k, v in zip(batch, (kv(["MGET"] + ["uflag:" + x for x in batch])[0].get("result") or [])):
+                        if v:
+                            try:
+                                fls[k] = json.loads(v)
+                            except Exception:
+                                pass
+                sent = failed = skipped = 0
+                for u in users:
+                    fl = fls.get(u.get("sub"))
+                    if not fl or fl.get("plan") != "paid" or not fl.get("until"):
+                        continue
+                    uts = float(fl["until"])
+                    if not (lo < uts <= hi):
+                        continue
+                    flag = "rem:" + str(u["sub"]) + ":" + str(int(uts))
+                    if kv(["SET", flag, "1", "NX", "EX", "691200"])[0].get("result") != "OK":
+                        skipped += 1
+                        continue
+                    pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
+                    dstr = time.strftime("%d/%m/%Y", time.gmtime(uts + 7200))
+                    tstr = time.strftime("%H:%M", time.gmtime(uts + 7200))
+                    days_left = max(0, int((uts - now) // 86400))
+                    subj = "⏰ باقتك في نت كونكت بتخلص " + ("بكرة" if days_left == 1 else ("النهارده" if days_left == 0 else "بعد يومين"))
+                    body = ("أهلاً بيك " + str(u.get("name") or "") + ",\n\n"
+                            "باقتك (" + pkg + ") في نت كونكت هتخلص يوم " + dstr + " الساعة " + tstr + " بتوقيت مصر.\n\n"
+                            "جدّد دلوقتي عشان خدمتك متقفلش، والمدة الجديدة بتتضاف على الباقي من باقتك:\n"
+                            "https://alrayan-ai.vercel.app/topup\n\n"
+                            "تابع اشتراكك من لوحتك:\n"
+                            "https://alrayan-ai.vercel.app/dashboard\n\n" + BRAND)
+                    try:
+                        gmail_send(u["email"], subj, body)
+                        sent += 1
+                    except Exception:
+                        failed += 1
+                        kv(["DEL", flag])
+                return self._send({"ok": True, "checked": len(users), "in_window": sum(1 for u in users if fls.get(u.get("sub"), {}).get("plan") == "paid" and fls.get(u.get("sub"), {}).get("until") and lo < float(fls[u["sub"]]["until"]) <= hi), "sent": sent, "failed": failed, "already_sent": skipped})
             sec = os.environ.get("MAILQ_SECRET") or ""
             if m not in ("pull", "ack") or len(sec) < 16 or not hmac.compare_digest((q.get("k") or [""])[0], sec):
                 return self._send({"error": "no"}, 403)
