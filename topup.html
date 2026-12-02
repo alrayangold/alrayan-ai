@@ -42,9 +42,29 @@ label{display:block;font-size:14px;color:#9db3d4;margin:10px 0 5px}
 .bigp.bad .ringwrap::before{animation:none;background:#e5484d;opacity:.35}
 .bigp .resicon{position:absolute;inset:9px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:#0b1a30}
 .bigp .dismiss{margin-top:12px;background:#16283f;color:#dbe7fb;border:0;border-radius:10px;padding:8px 18px;font-size:14px;cursor:pointer}
+.sub{text-align:center;padding:20px 16px 16px;background:radial-gradient(ellipse at 50% 0%,#122c54 0,#0b1a30 70%);border:1px solid rgba(96,165,250,.35);border-radius:22px;box-shadow:0 12px 40px rgba(3,10,25,.6),inset 0 1px 0 rgba(147,197,253,.15);position:relative;overflow:hidden;margin:4px 0 12px}
+.sub::before{content:"";position:absolute;top:-60%;left:-25%;width:60%;height:220%;background:linear-gradient(105deg,transparent 30%,rgba(147,197,253,.09) 50%,transparent 70%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+.sub .pk{color:#fff;font-weight:800;font-size:19px;text-shadow:0 2px 14px rgba(37,99,235,.45)}
+.sub .grid3{display:flex;gap:8px;margin-top:12px}
+.sub .cell{flex:1;background:#0a1830;border:1px solid #1d3a63;border-radius:14px;padding:10px 4px;min-width:0}
+.sub .cell .ic{font-size:22px}
+.sub .cell .v{font-size:19px;font-weight:800;color:#fff;margin-top:2px}
+.sub .cell .l{font-size:12px;color:#7d90b3}
+.sub small{color:#a8c3ec}
+.sub .re{background:none;border:1px solid #2b4f7e;color:#9ec5ff;border-radius:10px;padding:5px 14px;font-size:12.5px;cursor:pointer;margin-top:10px}
 footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;border-top:1px solid #14263f}footer a{margin:0 8px;text-decoration:none;color:#7ab3ff}
 </style></head><body>
 <header><img src="/icon.png" alt=""><b>الريان AI</b><span style="flex:1"></span><a class="back" style="margin-right:0" href="/dashboard">📊 لوحتي</a><a class="back" style="margin-right:0" href="/">الرئيسية</a></header><main>
+<div class="sub" id="subc" style="display:none">
+<div class="pk" id="subpk">—</div>
+<div class="grid3">
+<div class="cell"><div class="ic">📦</div><div class="v" id="sPkg">—</div><div class="l">باقتك المفعلة</div></div>
+<div class="cell"><div class="ic">⏳</div><div class="v" id="sDays">—</div><div class="l">الأيام المتبقية</div></div>
+<div class="cell"><div class="ic">⚡</div><div class="v" id="sSpd"><span class="spin"></span></div><div class="l">سرعة النت عندك</div></div>
+</div>
+<div><small id="sSpdd">بنقيس السرعة الحقيقية من السيرفر...</small></div>
+<button class="re" id="sRe">🔄 إعادة قياس السرعة</button>
+</div>
 <div class="warn" id="expw" style="display:none"></div>
 <h1>💳 نت كونكت</h1>
 <p>اختار الباقة اللي تناسبك، حوّل قيمتها بالمحفظة، وارفع سكرين شوت للتحويل.</p>
@@ -222,5 +242,39 @@ $("tgo").onclick=async()=>{
     if(left>0&&left<172800){const dd=Math.ceil(left/86400);
       $("expw").style.display="block";
       $("expw").innerHTML="⏰ <b>باقتك "+(d.pkg?"("+d.pkg+") ":"")+"بتخلص "+(dd===0?"النهارده":dd===1?"بكرة":"بعد يومين")+" ("+new Date(d.until*1000).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})+")!</b> جدّد من هنا والمدة الجديدة هتتضاف على الباقي.";}}}catch(e){}
+})();
+</script><script>
+let _testing=false;
+async function subSpeed(){
+  if(_testing)return;_testing=true;
+  $("sSpd").innerHTML='<span class="spin"></span>';$("sSpdd").textContent="بنقيس بتحميل بيانات حقيقية من السيرفر...";
+  let bytes=0,ms=0,okn=0;
+  for(let i=0;i<3;i++){
+    const t=performance.now();
+    try{const r=await fetch("/?st="+Date.now()+i,{cache:"no-store"});const b=await r.blob();bytes+=b.size;ms+=performance.now()-t;okn++;}catch(e){}
+  }
+  _testing=false;
+  if(!okn){$("sSpd").textContent="—";$("sSpdd").textContent="القياس فشل، اتأكد من النت ودوس إعادة";return;}
+  const kbps=bytes/1024/(ms/1000);
+  $("sSpd").textContent=kbps>=1000?(kbps/1024).toFixed(2)+" م.ب/ث":Math.round(kbps)+" ك.ب/ث";
+  $("sSpdd").textContent="قياس حقيقي من السيرفر لجهازك دلوقتي ("+Math.round(bytes/1024)+" كيلوبايت)";
+}
+$("sRe").onclick=subSpeed;
+(async()=>{
+  try{
+    const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"action":"me"}'});const d=await r.json();
+    if(!d.phone)return;
+    $("subc").style.display="block";
+    const paid=d.plan==="paid";
+    $("subpk").textContent=paid?"✅ اشتراكك فعّال":"🆓 أنت على الباقة المجانية";
+    $("sPkg").textContent=paid?(d.pkg||"مدفوعة"):"مجانية";
+    if(paid&&d.until){
+      const left=d.until-Date.now()/1000;
+      if(left>0){const dl=Math.ceil(left/86400);$("sDays").textContent=dl===1?"يوم واحد":dl===2?"يومين":dl<=10?dl+" أيام":dl+" يوم";}
+      else $("sDays").textContent="خلصت";
+    }else if(paid){$("sDays").textContent="∞ مفتوح";}
+    else $("sDays").textContent="—";
+    subSpeed();
+  }catch(e){}
 })();
 </script></body></html>
