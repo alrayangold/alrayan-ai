@@ -771,6 +771,7 @@ document.getElementById("vid").onclick = () => {
   try{
     if(sessionStorage.getItem("adSplash"))return;
     const r=await fetch("/ads");const d=await r.json();
+    (function(){var ann=d.ann||{};if(!ann.on||!ann.text)return;var eA=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};var bar=document.createElement("div");bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(135deg,#f5c518,#d4a017);color:#000;font-weight:bold;overflow:hidden;padding:7px 0;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.4)";if(ann.text.length>40){bar.innerHTML='<div style="display:inline-block;white-space:nowrap;animation:annslide 18s linear infinite">'+eA(ann.text)+' &nbsp;✦&nbsp; '+eA(ann.text)+' &nbsp;✦&nbsp; </div><style>@keyframes annslide{from{transform:translateX(0)}to{transform:translateX(50%%)}}</style>';}else{bar.style.textAlign="center";bar.textContent=ann.text;}document.body.appendChild(bar);document.body.style.paddingTop=((parseInt(getComputedStyle(document.body).paddingTop)||0)+34)+"px";})();
     if(!d.ads||!d.ads.length)return;
     sessionStorage.setItem("adSplash","1");
     const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
