@@ -184,7 +184,8 @@ def run_reminders(now):
             skipped += 1
             continue
         pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
-        rep = {"{NAME}": str(u.get("name_raw") or u.get("_uname") or u.get("name") or ""), "{PKG}": pkg, "{LEFT}": left,
+        nm_ = str(u.get("name_raw") or u.get("_uname") or u.get("name") or "")
+        rep = {"{NAME}": nm_, "{المميز}": nm_, "{الاسم}": nm_, "{PKG}": pkg, "{LEFT}": left,
                "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
         subj, body_ = tsbj, tbdy
         for k_, v_ in rep.items():
