@@ -140,12 +140,14 @@ async function loadCfg(){
     h+='<div class="card"><b>'+(p==="free"?"الباقة المجانية":"الباقة المدفوعة")+'</b><div class="lim">'+Object.keys(SV).map(k=>'<div><small>'+SV[k]+'</small><input type="number" min="-1" id="l_'+p+'_'+k+'" value="'+d.limits[p][k]+'"></div>').join("")+'</div></div>';
   });
   h+='<button id="savecfg" style="width:100%;margin-top:8px">💾 حفظ</button><p id="cmsg"></p>';
+  h+='<h2>🔓 فك حظر التسجيل</h2><div class="card"><small>لو عميل (أو إنت) شاف رسالة «محاولات كتير، جرّب بعد ساعة» في صفحة التسجيل، دوس هنا لمسح عدّاد المحاولات فورًا. بيمسح حظر التسجيل بس، باقي الحماية شغالة.</small><div class="row"><button id="rl_go">🔓 فك حظر التسجيل دلوقتي</button></div><small id="rl_m"></small></div>';
   $("cfg").innerHTML=h;
   $("savecfg").onclick=async()=>{
     const cfg={services:{embed:$("sv_embed").checked},limits:{free:{},paid:{}}};
     Object.keys(SV).forEach(k=>{cfg.services[k]=$("sv_"+k).checked;["free","paid"].forEach(p=>{cfg.limits[p][k]=parseInt($("l_"+p+"_"+k).value||"0",10);});});
     const r=await api("setcfg",{cfg});$("cmsg").textContent=r.ok?"✅ اتحفظ":"❌ حصل خطأ";
   };
+  $("rl_go").onclick=async()=>{$("rl_go").disabled=true;const r=await api("clearrl");$("rl_m").textContent=r.ok?("✅ اتفك الحظر — اتمسح "+r.d.deleted+" عدّاد. التسجيل شغال دلوقتي"):"❌ "+(r.d.error||"خطأ");$("rl_go").disabled=false;};
 }
 
 const fd=ts=>ts?new Date(ts*1000).toISOString().slice(0,10):"";
