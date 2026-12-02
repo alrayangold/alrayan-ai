@@ -117,7 +117,7 @@ async function loadStatus(){
   const {ok,d}=await api("status",{ids:ids()});
   if(!ok)return;
   const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
-  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b> — '+r.price+' جنيه '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
+  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
 }
 $("tgo").onclick=async()=>{
   $("terr").textContent="";$("tok").textContent="";
