@@ -66,7 +66,13 @@ class handler(BaseHTTPRequestHandler):
         now = int(time.time())
         out = [{"title": a.get("title", ""), "text": a.get("text", ""), "img": a.get("img", ""),
                 "video": a.get("video", ""), "link": a.get("link", ""), "phone": a.get("phone", "")} for a in active_ads(now)]
-        self._send({"ads": out})
+        try:
+            c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+            a2 = c.get("ann") or {}
+            ann = {"text": str(a2.get("text", "")).strip()[:120], "on": bool(a2.get("on"))}
+        except Exception:
+            ann = {"text": "", "on": False}
+        self._send({"ads": out, "ann": ann})
 
     def do_POST(self):
         s = session(self.headers)
