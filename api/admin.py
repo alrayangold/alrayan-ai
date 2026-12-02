@@ -452,9 +452,10 @@ class handler(BaseHTTPRequestHandler):
                     tpl = json.loads(r[0].get("result") or "{}")
                 except Exception:
                     tpl = {}
+                tsubj = "🧪 تجربة: " + (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"])
+                ttxt = "⚠️ دي رسالة تجريبية من لوحة الإدارة للمعاينة بس — الكود اللي تحت ده مش حقيقي ومش هيفعّل أي حساب.\n\n" + (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"])
                 try:
-                    gmail_send(email, (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]).replace("{CODE}", code),
-                               (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]).replace("{CODE}", code))
+                    gmail_send(email, tsubj.replace("{CODE}", code), ttxt.replace("{CODE}", code))
                     return self._send({"ok": True, "mode": "sent"})
                 except Exception:
                     pass
@@ -465,8 +466,8 @@ class handler(BaseHTTPRequestHandler):
                         tpl = json.loads(r[0].get("result") or "{}")
                     except Exception:
                         tpl = {}
-                    subject = str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]
-                    txt = str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]
+                    subject = "🧪 تجربة: " + (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"])
+                    txt = "⚠️ دي رسالة تجريبية من لوحة الإدارة للمعاينة بس — الكود اللي تحت ده مش حقيقي ومش هيفعّل أي حساب.\n\n" + (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"])
                     try:
                         payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"}, "to": [{"email": email}],
                                    "replyTo": {"email": frm, "name": "وكالة الريان جولد بلس"},
@@ -480,6 +481,44 @@ class handler(BaseHTTPRequestHandler):
                 item = json.dumps({"i": _s.token_hex(6), "to": email, "code": code, "t": int(time.time())})
                 kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", "199"])
                 return self._send({"ok": True, "mode": "queued"})
+            if act == "remtest":
+                import re as _re
+                email = str(body.get("email", "")).strip().lower()[:200]
+                if not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", email):
+                    return self._send({"error": "اكتب إيميل صحيح"}, 400)
+                try:
+                    r = kv(["GET", "remtpl"])
+                    tpl = json.loads(r[0].get("result") or "{}")
+                except Exception:
+                    tpl = {}
+                uts = time.time() + 86400
+                rep = {"{NAME}": "محمد (تجربة)", "{PKG}": "نت 30 يوم", "{LEFT}": "بكرة",
+                       "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
+                subj = str(tpl.get("subject") or "").strip() or DEFAULT_REM_TPL["subject"]
+                txt = str(tpl.get("body") or "").strip() or DEFAULT_REM_TPL["body"]
+                for k_, v_ in rep.items():
+                    subj = subj.replace(k_, v_)
+                    txt = txt.replace(k_, v_)
+                subj = "🧪 تجربة: " + subj
+                txt = "⚠️ دي رسالة تجريبية من لوحة الإدارة ببيانات وهمية للمعاينة بس، مش لعميل حقيقي.\n\n" + txt
+                try:
+                    gmail_send(email, subj, txt)
+                    return self._send({"ok": True, "mode": "sent"})
+                except Exception:
+                    pass
+                key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+                if key and frm:
+                    try:
+                        payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"}, "to": [{"email": email}],
+                                   "replyTo": {"email": frm, "name": "وكالة الريان جولد بلس"},
+                                   "subject": subj, "textContent": txt}
+                        req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                                     {"api-key": key, "Content-Type": "application/json"})
+                        urllib.request.urlopen(req, timeout=6).read()
+                        return self._send({"ok": True, "mode": "sent"})
+                    except Exception:
+                        pass
+                return self._send({"error": "الإرسال فشل، جرّب تاني"}, 502)
             if act == "newcode":
                 import secrets
                 days = max(1, min(365, int(body.get("days", 30))))
