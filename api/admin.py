@@ -556,6 +556,11 @@ class handler(BaseHTTPRequestHandler):
         if act == "setplan":
             fl["plan"] = "paid" if body.get("plan") == "paid" else "free"
             fl.pop("until", None)
+            hrs = int(body.get("hours") or 0)
+            if fl["plan"] == "paid" and 0 < hrs <= 24 * 365:
+                fl["until"] = time.time() + hrs * 3600
+                fl["pkg_name"] = str(body.get("pkg") or fl.get("pkg_name") or "باقة تجريبية")[:80]
+                fl["pkg_since"] = int(time.time())
             kv(["SET", "uflag:" + sub, json.dumps(fl)])
         elif act == "ban":
             fl["banned"] = bool(body.get("banned"))
