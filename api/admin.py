@@ -335,6 +335,9 @@ class handler(BaseHTTPRequestHandler):
                         fl.pop("limits", None)
                     kv(["SET", "uflag:" + sub, json.dumps(fl, ensure_ascii=False)])
                     rec["status"] = "accepted"
+                    code = str(body.get("code", "")).strip()[:60]
+                    if code:
+                        rec["code"] = code
                 elif dec == "reject":
                     rec["status"] = "rejected"
                     rec["reason"] = str(body.get("reason", "")).strip()[:200]
