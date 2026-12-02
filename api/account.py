@@ -514,7 +514,26 @@ def topup_handle(act, body, ip, headers):
         phone = norm_phone(body.get("phone", ""))
         if not phone:
             return {"error": "اكتب رقم موبايل مصري صحيح"}
-        ids = kv(["LRANGE", "top:ph:" + phone, "0", "4"])[0].get("result") or []
+        if rate("rl:track:" + ip, 30, 3600):
+            return {"error": "محاولات كتير، جرّب بعد ساعة"}, 429
+        sphone = ""
+        tok = cookie_token(headers)
+        if tok:
+            try:
+                s_ = kv(["GET", "sess:" + tok])[0].get("result")
+                sphone = json.loads(s_).get("u", "") if s_ else ""
+            except Exception:
+                sphone = ""
+        oid = str(body.get("id", "")).strip().lower()
+        if sphone != phone:
+            if not re.fullmatch(r"[0-9a-f]{12}", oid):
+                return {"error": "عشان حماية بياناتك: سجّل دخول بنفس الرقم، أو اكتب رقم الطلب (12 حرف/رقم) اللي ظهرلك مع الطلب."}
+            v = kv(["GET", "top:" + oid])[0].get("result")
+            if not v or json.loads(v).get("phone") != phone:
+                return {"error": "رقم الطلب مش صحيح للرقم ده. تأكد منه أو سجّل دخول بنفس الرقم."}
+            ids = [oid]
+        else:
+            ids = kv(["LRANGE", "top:ph:" + phone, "0", "4"])[0].get("result") or []
         out = []
         if ids:
             vals = kv(["MGET"] + ["top:" + i for i in ids])[0].get("result") or []
@@ -522,7 +541,7 @@ def topup_handle(act, body, ip, headers):
                 if not v:
                     continue
                 r = json.loads(v)
-                out.append({"pname": r.get("pname", ""), "price": r.get("price", 0), "kind": r.get("kind", "topup"),
+                out.append({"id": i, "pname": r.get("pname", ""), "price": r.get("price", 0), "kind": r.get("kind", "topup"),
                             "ts": r.get("ts", 0), "status": r.get("status", "pending"), "reason": r.get("reason", "")})
         out.sort(key=lambda r: -r["ts"])
         return {"reqs": out}
