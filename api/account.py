@@ -193,8 +193,8 @@ class handler(BaseHTTPRequestHandler):
                     pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
                     dstr = time.strftime("%d/%m/%Y", time.gmtime(uts + 7200))
                     tstr = time.strftime("%H:%M", time.gmtime(uts + 7200))
-                    days_left = max(0, int((uts - now) // 86400))
-                    subj = "⏰ باقتك في نت كونكت بتخلص " + ("بكرة" if days_left == 1 else ("النهارده" if days_left == 0 else "بعد يومين"))
+                    days_left = max(1, int((uts - now + 86399) // 86400))
+                    subj = "⏰ باقتك في نت كونكت بتخلص " + ("بكرة" if days_left == 1 else ("بعد يومين" if days_left == 2 else "قريب"))
                     body = ("أهلاً بيك " + str(u.get("name") or "") + ",\n\n"
                             "باقتك (" + pkg + ") في نت كونكت هتخلص يوم " + dstr + " الساعة " + tstr + " بتوقيت مصر.\n\n"
                             "جدّد دلوقتي عشان خدمتك متقفلش، والمدة الجديدة بتتضاف على الباقي من باقتك:\n"
