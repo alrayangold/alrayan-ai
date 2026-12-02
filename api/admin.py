@@ -189,6 +189,114 @@ class handler(BaseHTTPRequestHandler):
                        "user_cap": max(0, min(50, int(c.get("user_cap", 5)))), "ip_cap": max(0, min(200, int(c.get("ip_cap", 15))))}
                 kv(["SET", "adcfg", json.dumps(new)])
                 return self._send({"ok": True, "cfg": new})
+            if act == "toplist":
+                ids = (kv(["LRANGE", "top:list", "0", "99"]) or [{}])[0].get("result") or []
+                reqs = []
+                if ids:
+                    vals = (kv(["MGET"] + ["top:" + i for i in ids]) or [{}])[0].get("result") or []
+                    for i, v in zip(ids, vals):
+                        if v:
+                            try:
+                                reqs.append(json.loads(v))
+                            except Exception:
+                                pass
+                raw = (kv(["HGETALL", "toppkg"]) or [{}])[0].get("result") or []
+                pkgs = []
+                for i in range(0, len(raw) - 1, 2):
+                    try:
+                        pkgs.append(json.loads(raw[i + 1]))
+                    except Exception:
+                        pass
+                pkgs.sort(key=lambda p: p.get("price", 0))
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                return self._send({"reqs": sorted(reqs, key=lambda r: -r.get("ts", 0)), "pkgs": pkgs,
+                                   "wallet": str(c.get("wallet") or "01092897494")})
+            if act == "topwallet":
+                import re as _re
+                w = _re.sub(r"\D", "", str(body.get("wallet", "")).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+                if not _re.fullmatch(r"01[0125]\d{8}", w):
+                    return self._send({"error": "اكتب رقم محفظة مصري صحيح (11 رقم يبدأ بـ 01)"}, 400)
+                kv(["SET", "topcfg", json.dumps({"wallet": w})])
+                return self._send({"ok": True, "wallet": w})
+            if act == "pkgsave":
+                import secrets as _s, re as _re
+                p = body.get("pkg") or {}
+                pid = str(p.get("id") or "")
+                if not _re.fullmatch(r"[0-9a-f]{8}", pid):
+                    if int((kv(["HLEN", "toppkg"]) or [{}])[0].get("result") or 0) >= 20:
+                        return self._send({"error": "الحد الأقصى 20 باقة"}, 400)
+                    pid = _s.token_hex(4)
+                name = str(p.get("name", "")).strip()[:80]
+                if not name:
+                    return self._send({"error": "اكتب اسم الباقة"}, 400)
+                lims = {}
+                for k, v in (p.get("limits") or {}).items():
+                    if k in SVCS:
+                        try:
+                            lims[k] = max(-1, min(1000000, int(v)))
+                        except Exception:
+                            pass
+                rec = {"id": pid, "name": name, "price": max(0, min(1000000, int(p.get("price", 0)))),
+                       "days": max(0, min(3650, int(p.get("days", 0)))), "desc": str(p.get("desc", "")).strip()[:300],
+                       "on": bool(p.get("on")), "limits": lims}
+                kv(["HSET", "toppkg", pid, json.dumps(rec, ensure_ascii=False)])
+                return self._send({"ok": True, "id": pid})
+            if act == "pkgdel":
+                kv(["HDEL", "toppkg", str(body.get("id", ""))])
+                return self._send({"ok": True})
+            if act == "topact":
+                import re as _re
+                rid = str(body.get("id", ""))
+                if not _re.fullmatch(r"[0-9a-f]{12}", rid):
+                    return self._send({"error": "bad id"}, 400)
+                raw = (kv(["GET", "top:" + rid]) or [{}])[0].get("result")
+                if not raw:
+                    return self._send({"error": "الطلب مش موجود"}, 404)
+                rec = json.loads(raw)
+                if rec.get("status") != "pending":
+                    return self._send({"error": "الطلب ده اتعامل معاه قبل كده"}, 409)
+                dec = str(body.get("decision", ""))
+                phone = str(rec.get("phone", ""))
+                if dec == "accept":
+                    us = (kv(["GET", "user:" + phone]) or [{}])[0].get("result")
+                    if not us:
+                        return self._send({"error": "مفيش حساب متسجل بالرقم ده في الموقع. ارفض الطلب أو خليه يسجّل الأول"}, 400)
+                    sub = json.loads(us)["sub"]
+                    try:
+                        fl = json.loads((kv(["GET", "uflag:" + sub]) or [{}])[0].get("result") or "{}")
+                    except Exception:
+                        fl = {}
+                    days = int(rec.get("days", 0))
+                    now = time.time()
+                    if days > 0:
+                        if fl.get("plan") == "paid" and not fl.get("until"):
+                            until = None
+                        else:
+                            base = max(now, float(fl["until"])) if fl.get("plan") == "paid" and fl.get("until") else now
+                            until = int(base + days * 86400)
+                        fl["plan"] = "paid"
+                        if until:
+                            fl["until"] = until
+                        else:
+                            fl.pop("until", None)
+                    lims = rec.get("limits") or {}
+                    if lims:
+                        fl["limits"] = {k: int(v) for k, v in lims.items() if k in SVCS}
+                    else:
+                        fl.pop("limits", None)
+                    kv(["SET", "uflag:" + sub, json.dumps(fl, ensure_ascii=False)])
+                    rec["status"] = "accepted"
+                elif dec == "reject":
+                    rec["status"] = "rejected"
+                    rec["reason"] = str(body.get("reason", "")).strip()[:200]
+                else:
+                    return self._send({"error": "bad decision"}, 400)
+                kv(["SET", "top:" + rid, json.dumps(rec, ensure_ascii=False)],
+                   ["DEL", "toppend:%s:%s" % (phone, str(rec.get("pkg", "")))])
+                return self._send({"ok": True, "status": rec["status"]})
             if act == "soclist":
                 raw = (kv(["HGETALL", "social:posts"]) or [{}])[0].get("result") or []
                 posts = []
