@@ -184,6 +184,18 @@ async function loadMail(){
   h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي حقيقي بنفس الرسالة المحفوظة. بيوصل خلال دقيقة تقريبًا، وبص في Spam لو مالقيتهوش.</small>'
    +'<div class="row"><input id="mt_e" type="email" placeholder="name@example.com" dir="ltr"><button class="g" id="mt_t">إرسال كود تجريبي</button></div><small id="mt_tm"></small></div>';
   $("mail").innerHTML=h;
+  const r2=await api("remtplget");
+  if(r2.ok){
+    $("mail").insertAdjacentHTML("beforeend",'<div class="card"><b>⏰ رسالة تذكير انتهاء الباقة</b><br><small>دي الرسالة اللي بتوصل للعميل على إيميله قبل ما باقته تخلص (بـ 48 ساعة وقبلها بـ 6 ساعات كمان). الحاجات دي بتتبدل لوحدها: <b dir="ltr">{NAME}</b> اسم العميل، <b dir="ltr">{PKG}</b> اسم الباقة، <b dir="ltr">{LEFT}</b> الوقت المتبقي (بكرة / بعد يومين / بعد 6 ساعات)، <b dir="ltr">{DATE}</b> و <b dir="ltr">{TIME}</b> تاريخ وساعة الانتهاء.</small>'
+     +'<input id="rt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(r2.d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
+     +'<textarea id="rt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(r2.d.tpl.body)+'</textarea>'
+     +'<div class="row"><button id="rt_go">💾 حفظ رسالة التذكير</button><button class="s" id="rt_def">↩️ رجوع للأساسية</button></div><small id="rt_m"></small>'
+     +'<div class="note" style="margin-top:10px"><b>معاينة ببيانات تجريبية:</b><br><span id="rt_pv" style="white-space:pre-wrap"></span></div></div>');
+    const pv=()=>{let t=$("rt_b").value;const R={"{NAME}":"محمد","{PKG}":"نت 30 يوم","{LEFT}":"بكرة","{DATE}":"03/12/2026","{TIME}":"14:30"};for(const k in R)t=t.split(k).join(R[k]);let sj=$("rt_s").value;for(const k in R)sj=sj.split(k).join(R[k]);$("rt_pv").textContent="📧 "+sj+"\n\n"+t;};
+    $("rt_b").oninput=pv;$("rt_s").oninput=pv;pv();
+    $("rt_go").onclick=async()=>{$("rt_go").disabled=true;const r=await api("remtplset",{tpl:{subject:$("rt_s").value,body:$("rt_b").value}});$("rt_m").textContent=r.ok?"✅ اتحفظت — أي تذكير جديد هيتبعت بالرسالة دي":"❌ "+(r.d.error||"خطأ");$("rt_go").disabled=false;};
+    $("rt_def").onclick=()=>{$("rt_s").value=r2.d.def.subject;$("rt_b").value=r2.d.def.body;pv();$("rt_m").textContent="رجّعنا النص الأساسي، دوس حفظ عشان يتطبق";};
+  }
   $("mt_go").onclick=async()=>{$("mt_go").disabled=true;
     const r=await api("mailtplset",{tpl:{subject:$("mt_s").value,body:$("mt_b").value}});
     $("mt_m").textContent=r.ok?"✅ اتحفظت، أي كود جديد هيوصل بالرسالة دي":"❌ "+(r.d.error||"خطأ");
