@@ -423,7 +423,8 @@ def topup_handle(act, body, ip, headers):
                 if r.get("phone") != sphone and i not in (body.get("ids") or []):
                     continue
                 out.append({"id": i, "pname": r.get("pname", ""), "price": r.get("price", 0), "kind": r.get("kind", "topup"),
-                            "ts": r.get("ts", 0), "status": r.get("status", "pending"), "reason": r.get("reason", "")})
+                            "ts": r.get("ts", 0), "status": r.get("status", "pending"), "reason": r.get("reason", ""),
+                            "code": r.get("code", "") if r.get("status") == "accepted" else ""})
         out.sort(key=lambda r: -r["ts"])
         return {"reqs": out}
 
