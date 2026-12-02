@@ -37,7 +37,7 @@ def gpost(payload, tmax=20, total=55):
     key = os.environ.get("GEMINI_API_KEY", "")
     m0 = os.environ.get("MODEL", "gemini-3.1-flash-lite")
     t0, last = _t.time(), None
-    for m in (m0, m0, "gemini-2.5-flash-lite"):
+    for m in (m0, m0, "gemini-2.5-flash-lite", "gemini-2.5-flash"):
         left = total - (_t.time() - t0)
         if left < 4:
             break
@@ -48,6 +48,13 @@ def gpost(payload, tmax=20, total=55):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             last = e
+            if e.code == 404:
+                try:
+                    body_ = e.read().decode()[:200]
+                except Exception:
+                    body_ = ""
+                last = urllib.error.HTTPError(e.url, 404, "%s not found: %s" % (m, body_), e.headers, None)
+                continue
             if e.code not in (429, 500, 502, 503, 504):
                 raise
             _t.sleep(0.7)
@@ -285,6 +292,7 @@ class handler(BaseHTTPRequestHandler):
                 pass
             self._send({"reply": reply})
         except urllib.error.HTTPError as e:
-            self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
+            msg = str(e.reason)[:120] if e.code == 404 else str(e.code)
+            self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % msg}, 502)
         except Exception:
             self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
