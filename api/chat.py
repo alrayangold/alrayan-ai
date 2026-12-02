@@ -37,7 +37,8 @@ def gpost(payload, tmax=20, total=55):
     key = os.environ.get("GEMINI_API_KEY", "")
     m0 = os.environ.get("MODEL", "gemini-3.1-flash-lite")
     t0, last = _t.time(), None
-    for m in (m0, m0, "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+    fails = []
+    for m in (m0, m0, "gemini-3.5-flash-lite", "gemini-3.8-flash"):
         left = total - (_t.time() - t0)
         if left < 4:
             break
@@ -48,11 +49,12 @@ def gpost(payload, tmax=20, total=55):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             last = e
+            try:
+                body_ = e.read().decode()[:160]
+            except Exception:
+                body_ = ""
+            fails.append("%s:%s" % (m, e.code))
             if e.code == 404:
-                try:
-                    body_ = e.read().decode()[:200]
-                except Exception:
-                    body_ = ""
                 last = urllib.error.HTTPError(e.url, 404, "%s not found: %s" % (m, body_), e.headers, None)
                 continue
             if e.code not in (429, 500, 502, 503, 504):
@@ -60,6 +62,9 @@ def gpost(payload, tmax=20, total=55):
             _t.sleep(0.7)
         except Exception as e:
             last = e
+            fails.append("%s:err" % m)
+    if last is not None and getattr(last, "code", None) in (404, 429) and fails:
+        last = urllib.error.HTTPError(getattr(last, "url", ""), last.code, " | ".join(fails)[:140], getattr(last, "headers", None), None)
     raise last or Exception("gemini")
 
 VISION_NOTE = (" المستخدم رفع صورة مع طلبه: نفّذ طلبه على الصورة (ترجمة النص اللي فيها، وصف، تعليق، شرح، استخراج نص). "
