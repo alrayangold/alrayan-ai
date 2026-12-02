@@ -100,6 +100,7 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <div class="ok" id="okmsg"></div>
 </div></div>
 <div id="mine"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">طلباتك</h2><div id="reqs"><div class="card">مفيش طلبات لسه</div></div></div>
+<div id="trackbox"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">📍 تتبع طلبك</h2><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="trph" placeholder="رقم الموبايل اللي قدّمت بيه" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><button class="btn" id="trgo">تتبع</button></div><div class="err" id="trerr"></div><div id="trres" style="margin-top:8px"></div><small style="color:#9db3d4">🔑 الكود السري بيظهر من نفس الجهاز اللي اتقدّم منه الطلب بس، عشان حمايتك.</small></div></div>
 </main><footer><a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a><a href="/status">📡 حالة الشبكة</a><div style="margin-top:8px">وكالة الريان جولد بلس © 2026</div></footer>
 <script>
 const $=i=>document.getElementById(i);
@@ -123,7 +124,7 @@ function limText(p){
 async function load(){
   const {ok,d}=await api("pkgs");
   if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
-  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];BUYERS=d.buyers||[];$("wallet").textContent=WALLET;
+  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];BUYERS=d.buyers||[];(function(){var ann=d.ann||{};if(!ann.on||!ann.text)return;var eA=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};var bar=document.createElement("div");bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(135deg,#f5c518,#d4a017);color:#000;font-weight:bold;overflow:hidden;padding:7px 0;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.4)";if(ann.text.length>40){bar.innerHTML='<div style="display:inline-block;white-space:nowrap;animation:annslide 18s linear infinite">'+eA(ann.text)+' &nbsp;✦&nbsp; '+eA(ann.text)+' &nbsp;✦&nbsp; </div><style>@keyframes annslide{from{transform:translateX(0)}to{transform:translateX(50%%)}}</style>';}else{bar.style.textAlign="center";bar.textContent=ann.text;}document.body.appendChild(bar);document.body.style.paddingTop=((parseInt(getComputedStyle(document.body).paddingTop)||0)+34)+"px";})();$("wallet").textContent=WALLET;
   const td=d.trial_days||2,dn=td===1?"يوم واحد":td===2?"يومين":td<=10?td+" أيام":td+" يوم";
   $("ttitle").textContent="🎁 تجربة مجانية "+dn;
   $("tdesc").textContent="جرّب الباقة المدفوعة "+dn+" ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.";
@@ -224,6 +225,17 @@ async function loadStatus(){
   const st={pending:'<span class="st p"><span class="spin"></span>قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
   $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.status==="accepted"&&r.code?'<br><small>🔑 الكود السري: <b>'+esc(r.code)+'</b></small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
 }
+$("trgo").onclick=async()=>{
+  $("trerr").textContent="";$("trres").innerHTML="";
+  const ph=$("trph").value.trim();
+  if(!ph){$("trerr").textContent="اكتب رقم الموبايل";return;}
+  $("trgo").disabled=true;
+  const {ok,d}=await api("track",{phone:ph});
+  $("trgo").disabled=false;
+  if(!ok){$("trerr").textContent=(d&&d.error)||"حصل خطأ، جرّب تاني";return;}
+  const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
+  $("trres").innerHTML=d.reqs&&d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname||(r.kind==="trial"?"التجربة المجانية":"باقة"))+'</b> '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات على الرقم ده</div>';
+};
 $("tgo").onclick=async()=>{
   $("terr").textContent="";$("tok").textContent="";
   const ph=$("tph").value.trim();
