@@ -213,14 +213,28 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     c = {}
                 return self._send({"reqs": sorted(reqs, key=lambda r: -r.get("ts", 0)), "pkgs": pkgs,
-                                   "wallet": str(c.get("wallet") or "01092897494")})
+                                   "wallet": str(c.get("wallet") or "01092897494"),
+                                   "trial_on": bool(c.get("trial_on", True))})
             if act == "topwallet":
                 import re as _re
                 w = _re.sub(r"\D", "", str(body.get("wallet", "")).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
                 if not _re.fullmatch(r"01[0125]\d{8}", w):
                     return self._send({"error": "اكتب رقم محفظة مصري صحيح (11 رقم يبدأ بـ 01)"}, 400)
-                kv(["SET", "topcfg", json.dumps({"wallet": w})])
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                c["wallet"] = w
+                kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
                 return self._send({"ok": True, "wallet": w})
+            if act == "toptrial":
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                c["trial_on"] = bool(body.get("on"))
+                kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
+                return self._send({"ok": True, "trial_on": c["trial_on"]})
             if act == "pkgsave":
                 import secrets as _s, re as _re
                 p = body.get("pkg") or {}
