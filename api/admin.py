@@ -240,6 +240,7 @@ class handler(BaseHTTPRequestHandler):
                                    "trial_on": bool(c.get("trial_on", True)),
                                    "trial_days": max(1, min(30, int(c.get("trial_days", 2) or 2))),
                                    "msgs": [str(m)[:80] for m in (c.get("msgs") or [])][:12],
+                                   "ann": {"text": str((c.get("ann") or {}).get("text", ""))[:120], "on": bool((c.get("ann") or {}).get("on"))},
                                    "buyers": [{"name": str(b.get("name", ""))[:40], "pkg": str(b.get("pkg", ""))[:60]}
                                               for b in (c.get("buyers") or []) if isinstance(b, dict) and str(b.get("name", "")).strip()][:20]})
             if act == "topwallet":
@@ -292,6 +293,15 @@ class handler(BaseHTTPRequestHandler):
                 c["msgs"] = clean
                 kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
                 return self._send({"ok": True, "msgs": clean})
+            if act == "annset":
+                txt = str(body.get("text", "")).strip()[:120]
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                c["ann"] = {"text": txt, "on": bool(body.get("on")) and bool(txt)}
+                kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
+                return self._send({"ok": True, "ann": c["ann"]})
             if act == "topbuyers":
                 bs = body.get("buyers") or []
                 if not isinstance(bs, list):
