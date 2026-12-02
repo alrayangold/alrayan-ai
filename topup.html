@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d"><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
+<title>شحن الحساب | الريان AI</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0b0b0d;color:#ece8de;line-height:1.9}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#121214;border-bottom:1px solid #2a2618}
+header img{width:34px;height:34px;border-radius:10px}header b{color:#f5c542;font-size:17px}header a.back{margin-right:auto;color:#f5c542;text-decoration:none;font-size:14px;border:1px solid #3a3320;padding:6px 12px;border-radius:10px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{color:#f5c542;font-size:24px;margin:8px 0 4px}
+p{margin:6px 0;color:#d8d3c6}.card{background:#16161a;border:1px solid #2a2618;border-radius:16px;padding:16px;margin:12px 0}
+.pkg{cursor:pointer;transition:border-color .15s}.pkg:hover{border-color:#f5c542}.pkg.sel{border-color:#f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.25)}
+.pkg b{color:#f5c542;font-size:18px}.pkg .pr{color:#fff;font-weight:bold;font-size:20px}
+.btn{display:inline-block;background:linear-gradient(135deg,#f5c542,#d9a300);color:#111;font-weight:bold;padding:13px 22px;border-radius:12px;border:0;font-size:16px;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}.btn.s{background:#2a2f3a;color:#eee}
+input[type=tel],input[type=text]{width:100%;background:#0f1115;border:1px solid #2a2f3a;color:#fff;border-radius:12px;padding:13px;font-size:16px;outline:none}
+input:focus{border-color:#f5c542}
+label{display:block;font-size:14px;color:#b8b2a2;margin:10px 0 5px}
+.wallet{font-size:26px;font-weight:bold;color:#f5c542;letter-spacing:1px;text-align:center;background:#0f1115;border:1px dashed #3a3320;border-radius:12px;padding:12px;margin:8px 0;user-select:all}
+.note{font-size:13px;color:#b8a35a;background:#1a1710;border:1px solid #2a2618;border-radius:12px;padding:10px 12px;margin:10px 0}
+.err{color:#ff8a80;font-size:14px;min-height:20px;margin:8px 0}
+.ok{color:#a5d6a7;font-size:14px;margin:8px 0}
+.st{display:inline-block;padding:2px 10px;border-radius:8px;font-size:13px;background:#2a2f3a}
+.st.p{background:#f5c542;color:#111}.st.a{background:#a5d6a7;color:#111}.st.r{background:#e57373;color:#111}
+#prev{max-width:100%;max-height:220px;border-radius:12px;margin-top:8px;display:none}
+footer{text-align:center;color:#8a8576;font-size:13px;padding:20px 16px 30px;border-top:1px solid #1d1b12}footer a{margin:0 8px;text-decoration:none;color:#b8a35a}
+</style></head><body>
+<header><img src="/icon.png" alt=""><b>الريان AI</b><a class="back" href="/">الرئيسية</a></header><main>
+<h1>💳 شحن الحساب</h1>
+<p>اختار الباقة اللي تناسبك، حوّل قيمتها بالمحفظة، وارفع سكرين شوت للتحويل.</p>
+<div class="note">ملحوظة: التفعيل مش تلقائي، بيتم بعد مراجعة يدوية من الإدارة للتحويل، وممكن ياخد شوية وقت.</div>
+<div class="card" style="border-color:#3a3320"><b style="color:#f5c542;font-size:17px">🎁 تجربة مجانية يومين</b>
+<p style="margin:4px 0">جرّب الباقة المدفوعة يومين ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.</p>
+<div class="err" id="terr"></div>
+<div class="ok" id="tok"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="tph" placeholder="01012345678" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><button class="btn" id="tgo">اطلب التجربة</button></div></div>
+<div id="step1"><h2 style="color:#f5c542;font-size:17px;margin:14px 0 6px">١) اختار الباقة</h2><div id="pkgs"><div class="card">⏳ جاري التحميل...</div></div></div>
+<div id="step2" style="display:none">
+<h2 style="color:#f5c542;font-size:17px;margin:14px 0 6px">٢) حوّل الفلوس</h2>
+<div class="card"><p>حوّل <b id="amount" style="color:#f5c542"></b> جنيه بفودافون كاش أو أي محفظة إلكترونية على الرقم ده:</p>
+<div class="wallet" id="wallet" dir="ltr"></div>
+<button class="btn s" id="copy" style="width:100%">📋 نسخ الرقم</button></div>
+<h2 style="color:#f5c542;font-size:17px;margin:14px 0 6px">٣) ابعت الطلب</h2>
+<div class="card">
+<label for="ph">📱 رقم الموبايل اللي متسجل بيه في الموقع</label>
+<input type="tel" id="ph" placeholder="01012345678" inputmode="tel" dir="ltr" style="text-align:right">
+<label for="shot">🧾 سكرين شوت التحويل</label>
+<input type="file" id="shot" accept="image/*" style="width:100%;color:#b8b2a2">
+<img id="prev" alt="">
+<div class="err" id="err"></div>
+<button class="btn" id="send" style="width:100%">إرسال الطلب</button>
+<div class="ok" id="okmsg"></div>
+</div></div>
+<div id="mine"><h2 style="color:#f5c542;font-size:17px;margin:18px 0 6px">طلباتك</h2><div id="reqs"><div class="card">مفيش طلبات لسه</div></div></div>
+</main><footer><a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a><div style="margin-top:8px">وكالة الريان جولد بلس © 2026</div></footer>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PKGS=[],WALLET="",SEL=null,IMG="";
+const SV={chat:"شات",image:"صور",builder:"مواقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو",vision:"تحليل صور"};
+const ids=()=>{try{return JSON.parse(localStorage.getItem("topids")||"[]")}catch(e){return[]}};
+const saveId=i=>{const a=ids();a.unshift(i);localStorage.setItem("topids",JSON.stringify(a.slice(0,20)))};
+async function api(action,extra){
+  const r=await fetch("/topup-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...(extra||{})})});
+  const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
+}
+function limText(p){
+  const L=p.limits||{},ks=Object.keys(L);
+  let h="";
+  if(p.days)h+="باقة مدفوعة "+p.days+" يوم";
+  if(ks.length)h+=(h?" + ":"")+ks.map(k=>SV[k]+" "+(L[k]<0?"بلا حد":L[k]+" يوميًا")).join("، ");
+  return h;
+}
+async function load(){
+  const {ok,d}=await api("pkgs");
+  if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
+  PKGS=d.pkgs;WALLET=d.wallet;$("wallet").textContent=WALLET;
+  $("pkgs").innerHTML=PKGS.length?PKGS.map(p=>'<div class="card pkg" data-id="'+p.id+'"><b>'+esc(p.name)+'</b> <span class="pr">'+p.price+' جنيه</span>'+(p.desc?'<br><small>'+esc(p.desc)+'</small>':'')+(limText(p)?'<br><small style="color:#b8a35a">'+esc(limText(p))+'</small>':'')+'</div>').join(""):'<div class="card">مفيش باقات متاحة دلوقتي، جرّب بعدين</div>';
+}
+$("pkgs").onclick=e=>{
+  const c=e.target.closest(".pkg");if(!c)return;
+  document.querySelectorAll(".pkg").forEach(x=>x.classList.toggle("sel",x===c));
+  SEL=PKGS.find(p=>p.id===c.dataset.id);
+  $("amount").textContent=SEL.price;
+  $("step2").style.display="block";$("step2").scrollIntoView({behavior:"smooth"});
+};
+$("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(WALLET);$("copy").textContent="✅ اتنسخ";setTimeout(()=>$("copy").textContent="📋 نسخ الرقم",1500);};
+$("shot").onchange=()=>{
+  $("err").textContent="";IMG="";$("prev").style.display="none";
+  const f=$("shot").files[0];if(!f)return;
+  if(!f.type.startsWith("image/")){$("err").textContent="الملف لازم يكون صورة";return;}
+  const im=new Image();
+  im.onload=()=>{
+    const k=Math.min(1,1000/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    IMG=c.toDataURL("image/jpeg",.75);
+    if(IMG.length>480000){IMG="";$("err").textContent="الصورة كبيرة، خد سكرين شوت أوضح وأصغر";return;}
+    $("prev").src=IMG;$("prev").style.display="block";
+  };
+  im.onerror=()=>{$("err").textContent="الصورة مش شغالة، جرّب غيرها";};
+  im.src=URL.createObjectURL(f);
+};
+$("send").onclick=async()=>{
+  $("err").textContent="";$("okmsg").textContent="";
+  if(!SEL){$("err").textContent="اختار باقة الأول";return;}
+  const ph=$("ph").value.trim();
+  if(!ph){$("err").textContent="اكتب رقم الموبايل";return;}
+  if(!IMG){$("err").textContent="ارفع سكرين شوت التحويل";return;}
+  $("send").disabled=true;$("send").textContent="⏳ بيبعت...";
+  const {ok,d}=await api("submit",{pkg:SEL.id,phone:ph,img:IMG});
+  $("send").disabled=false;$("send").textContent="إرسال الطلب";
+  if(!ok){$("err").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
+  saveId(d.id);
+  $("okmsg").textContent="✅ وصلنا طلبك! التفعيل بيتم بعد مراجعة يدوية، تقدر تتابع الحالة تحت.";
+  $("shot").value="";$("prev").style.display="none";IMG="";
+  loadStatus();
+};
+async function loadStatus(){
+  const {ok,d}=await api("status",{ids:ids()});
+  if(!ok)return;
+  const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
+  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b> — '+r.price+' جنيه '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
+}
+$("tgo").onclick=async()=>{
+  $("terr").textContent="";$("tok").textContent="";
+  const ph=$("tph").value.trim();
+  if(!ph){$("terr").textContent="اكتب رقم الموبايل";return;}
+  $("tgo").disabled=true;
+  const {ok,d}=await api("trial",{phone:ph});
+  $("tgo").disabled=false;
+  if(!ok){$("terr").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
+  saveId(d.id);
+  $("tok").textContent="✅ وصلنا طلب التجربة! التفعيل بعد موافقة الإدارة، تابع الحالة تحت.";
+  loadStatus();
+};
+(async()=>{
+  load();loadStatus();setInterval(loadStatus,20000);
+  try{const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"action":"me"}'});const d=await r.json();if(d.phone){$("ph").value=d.phone;$("tph").value=d.phone;}}catch(e){}
+})();
+</script></body></html>
