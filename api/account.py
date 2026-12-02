@@ -338,6 +338,14 @@ def topup_wallet():
     return TOPUP_DEFAULT_WALLET
 
 
+def topup_msgs():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        return [str(m).strip()[:80] for m in (c.get("msgs") or []) if str(m).strip()][:12]
+    except Exception:
+        return []
+
+
 def topup_trial_on():
     try:
         c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
@@ -381,7 +389,8 @@ def topup_handle(act, body, ip, headers):
         pkgs = [{"id": p["id"], "name": p.get("name", ""), "price": p.get("price", 0),
                  "days": p.get("days", 0), "desc": p.get("desc", ""),
                  "limits": p.get("limits") or {}} for p in topup_pkgs()]
-        return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on()}
+        return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on(),
+                "msgs": topup_msgs()}
 
     if act == "status":
         ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
