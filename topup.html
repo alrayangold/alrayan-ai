@@ -166,6 +166,7 @@ function bigPanel(reqs){
   if(r&&r.status==="pending"){
     stopCycle();
     p.className="bigp";
+    $("bigt").style.opacity=1;
     $("bigt").textContent="طلبك تحت المراجعة ⏳";
     $("bigs").textContent="استنى شوية، الإدارة بتراجع "+(r.kind==="trial"?"طلب التجربة":"التحويل")+" وهيتفعل فور الموافقة.";
     $("ringin").innerHTML='<img src="/icon.png" alt="الريان">';
@@ -174,6 +175,7 @@ function bigPanel(reqs){
   }
   if(r&&dism!==r.id){
     stopCycle();
+    $("bigt").style.opacity=1;
     const acc=r.status==="accepted";
     p.className="bigp "+(acc?"done":"bad");
     $("bigt").textContent=acc?"تم تفعيل باقتك ✅":"طلبك اترفض ❌";
