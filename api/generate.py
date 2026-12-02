@@ -178,6 +178,12 @@ def gate(headers, svc):
         services = {**DEFAULT_CFG["services"], **(cfg.get("services") or {})}
         plan = "paid" if flags.get("plan") == "paid" and (not flags.get("until") or float(flags["until"]) > _t.time()) else "free"
         limit = int(({**DEFAULT_CFG["limits"][plan], **((cfg.get("limits") or {}).get(plan) or {})}).get(svc, 0))
+        try:
+            _ol = (flags.get("limits") or {}).get(svc)
+            if _ol is not None:
+                limit = max(-1, int(_ol))
+        except Exception:
+            pass
         back = lambda: pipe([["DECR", key], ["DECR", "usetot:%s:%s" % (sub, svc)]])
         if not exists:
             pipe([["DEL", key, "usetot:%s:%s" % (sub, svc)]])
