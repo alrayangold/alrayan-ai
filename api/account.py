@@ -1,4 +1,4 @@
-import json, os, re, hashlib, hmac, secrets, time, urllib.request, urllib.parse
+import json, os, re, hashlib, hmac, secrets, time, base64, binascii, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 MAX_USERS = 2000
@@ -180,7 +180,7 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             n = int(self.headers.get("Content-Length", 0))
-            body = json.loads(self.rfile.read(n)) if 0 < n < 5000 else {}
+            body = json.loads(self.rfile.read(n)) if 0 < n <= 700000 else {}
             act = body.get("action")
             ip = (self.headers.get("x-forwarded-for") or self.headers.get("x-real-ip") or "?").split(",")[0].strip()[:45]
             if act == "me":
@@ -240,6 +240,11 @@ class handler(BaseHTTPRequestHandler):
                 if tok:
                     kv(["DEL", "sess:" + tok])
                 return self._send({"ok": True}, cookie="sid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
+            if act in ("pkgs", "submit", "trial", "status"):
+                res = topup_handle(act, body, ip, self.headers)
+                if isinstance(res, tuple):
+                    return self._send(res[0], res[1])
+                return self._send(res)
             raw = str(body.get("username", body.get("phone", ""))).strip()
             pw = str(body.get("password", ""))
             phone = norm_phone(raw)
@@ -316,3 +321,141 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": "bad action"}, 400)
         except Exception:
             return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
+TOPUP_MAX_IMG_B64 = 500000
+TOPUP_MAX_PENDING_PER_PHONE = 3
+TOPUP_SVCS = ("chat", "image", "builder", "voice", "pedit", "vedit", "vision")
+TOPUP_DEFAULT_WALLET = "01092897494"
+
+
+def topup_wallet():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        w = str(c.get("wallet", "")).strip()
+        if re.fullmatch(r"01[0125]\d{8}", w):
+            return w
+    except Exception:
+        pass
+    return TOPUP_DEFAULT_WALLET
+
+
+def topup_pkgs(only_on=True):
+    try:
+        raw = kv(["HGETALL", "toppkg"])[0].get("result") or []
+    except Exception:
+        return []
+    out = []
+    for i in range(0, len(raw) - 1, 2):
+        try:
+            p = json.loads(raw[i + 1])
+            if p.get("id") and (p.get("on") or not only_on):
+                out.append(p)
+        except Exception:
+            pass
+    out.sort(key=lambda p: p.get("price", 0))
+    return out
+
+
+def topup_valid_img(img):
+    """Binary length if img is a valid small jpeg/png/webp data URL, else 0."""
+    m = re.match(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$", img)
+    if not m or len(m.group(2)) > TOPUP_MAX_IMG_B64:
+        return 0
+    try:
+        head = base64.b64decode(m.group(2)[:120])
+    except binascii.Error:
+        return 0
+    ok = head[:3] == b"\xff\xd8\xff" or head[:8] == b"\x89PNG\r\n\x1a\n" or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")
+    return int(len(m.group(2)) * 3 / 4) if ok else 0
+
+
+def topup_handle(act, body, ip, headers):
+    if act == "pkgs":
+        pkgs = [{"id": p["id"], "name": p.get("name", ""), "price": p.get("price", 0),
+                 "days": p.get("days", 0), "desc": p.get("desc", ""),
+                 "limits": p.get("limits") or {}} for p in topup_pkgs()]
+        return {"pkgs": pkgs, "wallet": topup_wallet()}
+
+    if act == "status":
+        ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
+        sphone = ""
+        tok = cookie_token(headers)
+        if tok:
+            try:
+                s = kv(["GET", "sess:" + tok])[0].get("result")
+                sphone = json.loads(s).get("u", "") if s else ""
+            except Exception:
+                sphone = ""
+        if sphone.startswith("+"):
+            ids += kv(["LRANGE", "top:ph:" + sphone, "0", "19"])[0].get("result") or []
+        ids = list(dict.fromkeys(ids))[:30]
+        out = []
+        if ids:
+            vals = kv(["MGET"] + ["top:" + i for i in ids])[0].get("result") or []
+            for i, v in zip(ids, vals):
+                if not v:
+                    continue
+                r = json.loads(v)
+                if r.get("phone") != sphone and i not in (body.get("ids") or []):
+                    continue
+                out.append({"id": i, "pname": r.get("pname", ""), "price": r.get("price", 0), "kind": r.get("kind", "topup"),
+                            "ts": r.get("ts", 0), "status": r.get("status", "pending"), "reason": r.get("reason", "")})
+        out.sort(key=lambda r: -r["ts"])
+        return {"reqs": out}
+
+    phone = norm_phone(body.get("phone", ""))
+    if not phone:
+        return {"error": "اكتب رقم موبايل مصري صحيح (مثال 01012345678)"}, 400
+    if rate("rl:top:ip:" + ip, 10, 3600) or rate("rl:top:ph:" + phone, 4, 3600):
+        return {"error": "محاولات كتير، جرّب بعد ساعة"}, 429
+
+    if act == "trial":
+        pend_key = "toppend:%s:trial" % phone
+        if kv(["SET", pend_key, "1", "NX", "EX", "604800"])[0].get("result") != "OK":
+            return {"error": "عندك طلب تجربة معلّق بالرقم ده، استنى المراجعة"}, 409
+        ids = kv(["LRANGE", "top:ph:" + phone, "0", "19"])[0].get("result") or []
+        if ids:
+            vals = kv(["MGET"] + ["top:" + i for i in ids])[0].get("result") or []
+            for v in vals:
+                if v:
+                    r = json.loads(v)
+                    if r.get("kind") == "trial" and r.get("status") == "accepted":
+                        kv(["DEL", pend_key])
+                        return {"error": "التجربة المجانية اتفعّلت قبل كده للرقم ده"}, 409
+        rid = secrets.token_hex(6)
+        rec = {"id": rid, "phone": phone, "pkg": "trial", "kind": "trial",
+               "pname": "تجربة مجانية يومين", "price": 0, "days": 2, "limits": {},
+               "img": "", "ts": int(time.time()), "status": "pending", "reason": ""}
+        kv(["SET", "top:" + rid, json.dumps(rec, ensure_ascii=False)],
+           ["LPUSH", "top:list", rid], ["LTRIM", "top:list", "0", "299"],
+           ["LPUSH", "top:ph:" + phone, rid], ["LTRIM", "top:ph:" + phone, "0", "19"])
+        return {"ok": True, "id": rid}
+
+    # act == "submit"
+    pid = str(body.get("pkg", ""))
+    if not re.fullmatch(r"[0-9a-f]{8}", pid):
+        return {"error": "اختار باقة صحيحة"}, 400
+    pkg = next((p for p in topup_pkgs() if p["id"] == pid), None)
+    if not pkg:
+        return {"error": "الباقة دي مش متاحة دلوقتي"}, 400
+    img = str(body.get("img", ""))
+    if not topup_valid_img(img):
+        return {"error": "ارفع سكرين شوت واضحة للتحويل (صورة JPG أو PNG أقل من 400KB تقريبًا)"}, 400
+    pend_key = "toppend:%s:%s" % (phone, pid)
+    if kv(["SET", pend_key, "1", "NX", "EX", "604800"])[0].get("result") != "OK":
+        return {"error": "عندك طلب معلّق لنفس الباقة بالرقم ده، استنى المراجعة"}, 409
+    ids = kv(["LRANGE", "top:ph:" + phone, "0", "19"])[0].get("result") or []
+    if ids:
+        vals = kv(["MGET"] + ["top:" + i for i in ids])[0].get("result") or []
+        npend = sum(1 for v in vals if v and json.loads(v).get("status") == "pending")
+        if npend >= TOPUP_MAX_PENDING_PER_PHONE:
+            kv(["DEL", pend_key])
+            return {"error": "عندك طلبات معلّقة كتير، استنى مراجعتها الأول"}, 429
+    rid = secrets.token_hex(6)
+    rec = {"id": rid, "phone": phone, "pkg": pid, "kind": "topup", "pname": str(pkg.get("name", ""))[:80],
+           "price": int(pkg.get("price", 0)), "days": int(pkg.get("days", 0)),
+           "limits": {k: int(v) for k, v in (pkg.get("limits") or {}).items() if k in TOPUP_SVCS},
+           "img": img, "ts": int(time.time()), "status": "pending", "reason": ""}
+    kv(["SET", "top:" + rid, json.dumps(rec, ensure_ascii=False)],
+       ["LPUSH", "top:list", rid], ["LTRIM", "top:list", "0", "299"],
+       ["LPUSH", "top:ph:" + phone, rid], ["LTRIM", "top:ph:" + phone, "0", "19"])
+    return {"ok": True, "id": rid}
