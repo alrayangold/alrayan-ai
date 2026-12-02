@@ -329,7 +329,7 @@ class handler(BaseHTTPRequestHandler):
                 if tok:
                     kv(["DEL", "sess:" + tok])
                 return self._send({"ok": True}, cookie="sid=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
-            if act in ("pkgs", "submit", "trial", "status"):
+            if act in ("pkgs", "submit", "trial", "status", "track"):
                 res = topup_handle(act, body, ip, self.headers)
                 if isinstance(res, tuple):
                     return self._send(res[0], res[1])
