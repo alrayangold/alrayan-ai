@@ -323,7 +323,7 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "اكتب إيميل صحيح علشان يوصلك كود التحقق"}, 400)
                 if len(pw) < 8 or len(pw) > 200:
                     return self._send({"error": "كلمة السر لازم تكون 8 حروف على الأقل"}, 400)
-                if rate("rl:signup:" + ip, 5, 3600) or rate("rl:signup:em:" + email, 3, 3600):
+                if rate("rl:signup:" + ip, 20, 3600) or rate("rl:signup:em:" + email, 3, 3600):
                     return self._send({"error": "محاولات كتير، جرّب بعد ساعة"}, 429)
                 cnt = kv(["GET", "stat:users"])[0].get("result")
                 if int(cnt or 0) >= MAX_USERS:
