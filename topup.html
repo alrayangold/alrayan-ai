@@ -177,7 +177,7 @@ function cycleMsgs(){
   const msgs=[];
   PKGS.forEach(p=>msgs.push(p.name+" بـ "+p.price+" جنيه"));
   MSGS.forEach(m=>msgs.push(m));
-  BUYERS.forEach(b=>msgs.push("🎉 "+b.name+(b.pkg?" اشترى "+b.pkg:" اشترى باقة")));
+  BUYERS.forEach(b=>msgs.push("🎉 "+b.name+(b.pkg?" اشترى "+b.pkg:"")));
   msgs.push("تجربة مجانية يومين 🎁");
   msgs.push("حوّل بفودافون كاش أو أي محفظة 📲");
   msgs.push("تفعيل بعد مراجعة سريعة ⚡");
