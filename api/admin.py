@@ -496,7 +496,7 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     tpl = {}
                 uts = time.time() + 86400
-                rep = {"{NAME}": "محمد", "{PKG}": "نت 30 يوم", "{LEFT}": "بكرة",
+                rep = {"{NAME}": "محمد", "{المميز}": "محمد", "{الاسم}": "محمد", "{PKG}": "نت 30 يوم", "{LEFT}": "بكرة",
                        "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
                 subj = str(tpl.get("subject") or "").strip() or DEFAULT_REM_TPL["subject"]
                 txt = str(tpl.get("body") or "").strip() or DEFAULT_REM_TPL["body"]
