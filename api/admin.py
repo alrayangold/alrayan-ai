@@ -239,7 +239,9 @@ class handler(BaseHTTPRequestHandler):
                                    "wallet": str(c.get("wallet") or "01092897494"),
                                    "trial_on": bool(c.get("trial_on", True)),
                                    "trial_days": max(1, min(30, int(c.get("trial_days", 2) or 2))),
-                                   "msgs": [str(m)[:80] for m in (c.get("msgs") or [])][:12]})
+                                   "msgs": [str(m)[:80] for m in (c.get("msgs") or [])][:12],
+                                   "buyers": [{"name": str(b.get("name", ""))[:40], "pkg": str(b.get("pkg", ""))[:60]}
+                                              for b in (c.get("buyers") or []) if isinstance(b, dict) and str(b.get("name", "")).strip()][:20]})
             if act == "topwallet":
                 import re as _re
                 w = _re.sub(r"\D", "", str(body.get("wallet", "")).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
@@ -290,6 +292,25 @@ class handler(BaseHTTPRequestHandler):
                 c["msgs"] = clean
                 kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
                 return self._send({"ok": True, "msgs": clean})
+            if act == "topbuyers":
+                bs = body.get("buyers") or []
+                if not isinstance(bs, list):
+                    return self._send({"error": "صيغة غلط"}, 400)
+                clean = []
+                for b in bs[:20]:
+                    if not isinstance(b, dict):
+                        continue
+                    nm = str(b.get("name", "")).strip()[:40]
+                    pk = str(b.get("pkg", "")).strip()[:60]
+                    if nm:
+                        clean.append({"name": nm, "pkg": pk})
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                c["buyers"] = clean
+                kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
+                return self._send({"ok": True, "buyers": clean})
             if act == "pkgsave":
                 import secrets as _s, re as _re
                 p = body.get("pkg") or {}
