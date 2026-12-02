@@ -62,6 +62,12 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def do_GET(self):
+        now = int(time.time())
+        out = [{"title": a.get("title", ""), "text": a.get("text", ""), "img": a.get("img", ""),
+                "video": a.get("video", ""), "link": a.get("link", ""), "phone": a.get("phone", "")} for a in active_ads(now)]
+        self._send({"ads": out})
+
     def do_POST(self):
         s = session(self.headers)
         if not s:
