@@ -142,6 +142,22 @@ class handler(BaseHTTPRequestHandler):
         try:
             if act == "users":
                 return self._send(self.users())
+            if act == "clearrl":
+                deleted = 0
+                cursor = "0"
+                for _ in range(20):
+                    r = kv(["SCAN", cursor, "MATCH", "rl:signup:*", "COUNT", "200"])
+                    if not r:
+                        break
+                    res = r[0].get("result") or ["0", []]
+                    cursor = str(res[0])
+                    keys = [k for k in (res[1] or []) if isinstance(k, str)]
+                    if keys:
+                        kv(["DEL"] + keys)
+                        deleted += len(keys)
+                    if cursor == "0":
+                        break
+                return self._send({"ok": True, "deleted": deleted})
             if act == "adslist":
                 raw = (kv(["HGETALL", "ads"]) or [{}])[0].get("result") or []
                 ads = []
