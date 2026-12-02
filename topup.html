@@ -219,7 +219,7 @@ $("tgo").onclick=async()=>{
   load();loadStatus();setInterval(loadStatus,20000);
   try{const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"action":"me"}'});const d=await r.json();if(d.phone){$("ph").value=d.phone;$("tph").value=d.phone;}
   if(d.plan==="paid"&&d.until){const left=d.until-Date.now()/1000;
-    if(left>0&&left<172800){const dd=Math.floor(left/86400);
+    if(left>0&&left<172800){const dd=Math.ceil(left/86400);
       $("expw").style.display="block";
       $("expw").innerHTML="⏰ <b>باقتك "+(d.pkg?"("+d.pkg+") ":"")+"بتخلص "+(dd===0?"النهارده":dd===1?"بكرة":"بعد يومين")+" ("+new Date(d.until*1000).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})+")!</b> جدّد من هنا والمدة الجديدة هتتضاف على الباقي.";}}}catch(e){}
 })();
