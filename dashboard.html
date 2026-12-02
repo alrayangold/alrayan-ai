@@ -48,6 +48,7 @@ async function go(){
     if(me.until){
       const now=Date.now()/1000,left=Math.max(0,me.until-now);
       const dleft=Math.floor(left/86400),hleft=Math.floor(left%86400/3600);
+      const dw=Math.ceil(left/86400);
       const soon=dleft<=2;
       h+='<div class="hero"><div class="ic">'+(soon?"⏰":"✅")+'</div><h2>اشتراكك فعّال</h2><div class="pk">'+esc(me.pkg||"باقة مدفوعة")+'</div><small>مبروك يا '+esc(me.name||"")+' 🎉</small></div>';
       h+='<div class="card">'
@@ -60,7 +61,7 @@ async function go(){
         h+='<div class="bar"><i class="'+(soon?"low":"")+'" style="width:'+pct+'%"></i></div><small style="color:#7d90b3">'+pct+'% من مدة اشتراكك فاضلة</small>';
       }
       h+='</div>';
-      h+=soon?'<div class="warn">⚠️ اشتراكك بيخلص '+(dleft===0?"النهارده":"بعد "+dname(dleft))+'! جدّد دلوقتي عشان الخدمة متقفلش.</div>':'<div class="good">📅 موعد تجديدك: قبل يوم '+dstr(me.until)+'. جدّد في أي وقت من نت كونكت والمدة الجديدة بتتضاف على الباقي.</div>';
+      h+=soon?'<div class="warn">⚠️ اشتراكك بيخلص '+(dw===1?"بكرة":dw===2?"بعد يومين":"النهارده")+'! جدّد دلوقتي عشان الخدمة متقفلش.</div>':'<div class="good">📅 موعد تجديدك: قبل يوم '+dstr(me.until)+'. جدّد في أي وقت من نت كونكت والمدة الجديدة بتتضاف على الباقي.</div>';
       h+='<p style="text-align:center"><a class="btn" href="/topup">💳 جدّد اشتراكك من نت كونكت</a></p>';
     }else{
       h+='<div class="hero"><div class="ic">♾️</div><h2>اشتراكك فعّال</h2><div class="pk">'+esc(me.pkg||"باقة مدفوعة")+'</div><small>اشتراك مفتوح، من غير تاريخ انتهاء</small></div>';
