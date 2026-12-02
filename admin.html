@@ -181,7 +181,7 @@ async function loadMail(){
    +'<input id="mt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
    +'<textarea id="mt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(d.tpl.body)+'</textarea>'
    +'<div class="row"><button id="mt_go">💾 حفظ الرسالة</button><button class="s" id="mt_def">↩️ رجوع للأساسية</button></div><small id="mt_m"></small></div>';
-  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي بنفس الرسالة المحفوظة. الإيميل التجريبي بيوصل مكتوب عليه «🧪 تجربة» وواضح إن الكود مش حقيقي ومش بيفعّل حساب. بيوصل خلال دقيقة تقريبًا، وبص في Spam لو مالقيتهوش.</small>'
+  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي بنفس الرسالة المحفوظة بالظبط، كأنه كود حقيقي. بيوصل خلال دقيقة تقريبًا، وبص في Spam لو مالقيتهوش.</small>'
    +'<div class="row"><input id="mt_e" type="email" placeholder="name@example.com" dir="ltr"><button class="g" id="mt_t">إرسال كود تجريبي</button></div><small id="mt_tm"></small></div>';
   $("mail").innerHTML=h;
   const r2=await api("remtplget");
@@ -191,7 +191,7 @@ async function loadMail(){
      +'<textarea id="rt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(r2.d.tpl.body)+'</textarea>'
      +'<div class="row"><button id="rt_go">💾 حفظ رسالة التذكير</button><button class="s" id="rt_def">↩️ رجوع للأساسية</button></div><small id="rt_m"></small>'
      +'<div class="note" style="margin-top:10px"><b>معاينة ببيانات تجريبية:</b><br><span id="rt_pv" style="white-space:pre-wrap"></span></div>'
-     +'<div class="row" style="margin-top:8px"><button class="g" id="rt_t">🧪 إرسال تذكير تجريبي</button></div><small id="rt_tm">بيبعت الرسالة دي ببيانات وهمية (محمد / نت 30 يوم / بكرة) على نفس الإيميل اللي فوق، مكتوب عليها «🧪 تجربة».</small></div>');
+     +'<div class="row" style="margin-top:8px"><button class="g" id="rt_t">🧪 إرسال تذكير تجريبي</button></div><small id="rt_tm">بيبعت الرسالة دي على نفس الإيميل اللي فوق كأنها حقيقية، ببيانات عميل افتراضي (محمد / نت 30 يوم / بكرة).</small></div>');
     const pv=()=>{let t=$("rt_b").value;const R={"{NAME}":"محمد","{PKG}":"نت 30 يوم","{LEFT}":"بكرة","{DATE}":"03/12/2026","{TIME}":"14:30"};for(const k in R)t=t.split(k).join(R[k]);let sj=$("rt_s").value;for(const k in R)sj=sj.split(k).join(R[k]);$("rt_pv").textContent="📧 "+sj+"\n\n"+t;};
     $("rt_b").oninput=pv;$("rt_s").oninput=pv;pv();
     $("rt_go").onclick=async()=>{$("rt_go").disabled=true;const r=await api("remtplset",{tpl:{subject:$("rt_s").value,body:$("rt_b").value}});$("rt_m").textContent=r.ok?"✅ اتحفظت — أي تذكير جديد هيتبعت بالرسالة دي":"❌ "+(r.d.error||"خطأ");$("rt_go").disabled=false;};
