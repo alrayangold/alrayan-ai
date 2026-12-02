@@ -447,6 +447,15 @@ def topup_buyers():
         return []
 
 
+def topup_ann():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        a = c.get("ann") or {}
+        return {"text": str(a.get("text", "")).strip()[:120], "on": bool(a.get("on"))}
+    except Exception:
+        return {"text": "", "on": False}
+
+
 def topup_trial_days():
     try:
         c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
@@ -499,7 +508,24 @@ def topup_handle(act, body, ip, headers):
                  "days": p.get("days", 0), "desc": p.get("desc", ""),
                  "limits": p.get("limits") or {}} for p in topup_pkgs()]
         return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on(),
-                "msgs": topup_msgs(), "trial_days": topup_trial_days(), "buyers": topup_buyers()}
+                "msgs": topup_msgs(), "trial_days": topup_trial_days(), "buyers": topup_buyers(), "ann": topup_ann()}
+
+    if act == "track":
+        phone = norm_phone(body.get("phone", ""))
+        if not phone:
+            return {"error": "اكتب رقم موبايل مصري صحيح"}
+        ids = kv(["LRANGE", "top:ph:" + phone, "0", "4"])[0].get("result") or []
+        out = []
+        if ids:
+            vals = kv(["MGET"] + ["top:" + i for i in ids])[0].get("result") or []
+            for i, v in zip(ids, vals):
+                if not v:
+                    continue
+                r = json.loads(v)
+                out.append({"pname": r.get("pname", ""), "price": r.get("price", 0), "kind": r.get("kind", "topup"),
+                            "ts": r.get("ts", 0), "status": r.get("status", "pending"), "reason": r.get("reason", "")})
+        out.sort(key=lambda r: -r["ts"])
+        return {"reqs": out}
 
     if act == "status":
         ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
