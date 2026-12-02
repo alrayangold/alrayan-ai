@@ -338,6 +338,14 @@ def topup_wallet():
     return TOPUP_DEFAULT_WALLET
 
 
+def topup_trial_on():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        return bool(c.get("trial_on", True))
+    except Exception:
+        return True
+
+
 def topup_pkgs(only_on=True):
     try:
         raw = kv(["HGETALL", "toppkg"])[0].get("result") or []
@@ -373,7 +381,7 @@ def topup_handle(act, body, ip, headers):
         pkgs = [{"id": p["id"], "name": p.get("name", ""), "price": p.get("price", 0),
                  "days": p.get("days", 0), "desc": p.get("desc", ""),
                  "limits": p.get("limits") or {}} for p in topup_pkgs()]
-        return {"pkgs": pkgs, "wallet": topup_wallet()}
+        return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on()}
 
     if act == "status":
         ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
@@ -409,6 +417,8 @@ def topup_handle(act, body, ip, headers):
         return {"error": "محاولات كتير، جرّب بعد ساعة"}, 429
 
     if act == "trial":
+        if not topup_trial_on():
+            return {"error": "التجربة المجانية متوقفة دلوقتي"}, 403
         pend_key = "toppend:%s:trial" % phone
         if kv(["SET", pend_key, "1", "NX", "EX", "604800"])[0].get("result") != "OK":
             return {"error": "عندك طلب تجربة معلّق بالرقم ده، استنى المراجعة"}, 409
