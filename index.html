@@ -766,6 +766,39 @@ document.getElementById("vid").onclick = () => {
   document.addEventListener("click",(e)=>{if(!e.target.closest("#more,#tools"))  {more.classList.remove("open");tools.classList.remove("open");}});
   $("start").onclick=()=>{$("land").style.display="none";};
 })();
+// ===== إعلانات الوكالة: تظهر تلقائيًا أول ما تفتح الموقع (مرة واحدة في الجلسة) =====
+(async()=>{
+  try{
+    if(sessionStorage.getItem("adSplash"))return;
+    const r=await fetch("/ads");const d=await r.json();
+    if(!d.ads||!d.ads.length)return;
+    sessionStorage.setItem("adSplash","1");
+    const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const a=d.ads[Math.floor(Math.random()*d.ads.length)];
+    let media="";
+    if(a.video){
+      const yt=(String(a.video).match(/(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{6,})/)||[])[1];
+      if(yt)media='<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden"><iframe src="https://www.youtube.com/embed/'+yt+'?autoplay=1&rel=0" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay;encrypted-media;fullscreen" allowfullscreen></iframe></div>';
+      else media='<video src="'+esc(a.video)+'" controls autoplay muted playsinline style="width:100%;border-radius:12px"></video>';
+    }else if(a.img){media='<img src="'+esc(a.img)+'" style="max-width:100%;border-radius:12px">';}
+    let btns='<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">';
+    if(a.link)btns+='<a href="'+esc(a.link)+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#f5c518,#d4a017);color:#000;padding:10px 20px;border-radius:10px;font-weight:bold;text-decoration:none">زورنا 🔗</a>';
+    if(a.phone)btns+='<a href="tel:'+String(a.phone).replace(/[^0-9+]/g,"")+'" style="background:#22c55e;color:#000;padding:10px 20px;border-radius:10px;font-weight:bold;text-decoration:none">اتصل بينا 📞</a>';
+    btns+='</div>';
+    const ov=document.createElement("div");
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:100;padding:14px";
+    ov.innerHTML='<div style="background:#1b1f2a;border:1px solid rgba(245,197,24,.35);border-radius:16px;max-width:440px;width:100%;padding:18px 14px;text-align:center;position:relative;max-height:90vh;overflow:auto">'
+      +'<button id="spX" aria-label="قفل" style="position:absolute;top:6px;left:10px;background:none;border:0;color:#aaa;font-size:24px;cursor:pointer;line-height:1">✕</button>'
+      +'<div style="font-size:12px;color:#c9a227;margin-bottom:6px;letter-spacing:2px">— إعلان —</div>'
+      +(a.title?'<div style="font-size:22px;font-weight:bold;color:#f5c518;margin-bottom:10px">'+esc(a.title)+'</div>':'')
+      +media
+      +(a.text?'<div style="margin-top:10px;color:#eee;line-height:1.9;white-space:pre-wrap">'+esc(a.text)+'</div>':'')
+      +btns+'</div>';
+    document.body.appendChild(ov);
+    ov.querySelector("#spX").onclick=()=>ov.remove();
+    ov.addEventListener("click",e=>{if(e.target===ov)ov.remove();});
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
