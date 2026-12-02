@@ -24,6 +24,18 @@ label{display:block;font-size:14px;color:#9db3d4;margin:10px 0 5px}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(207,227,255,.35);border-top-color:#cfe3ff;border-radius:50%;animation:rot .8s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
 #prev{max-width:100%;max-height:220px;border-radius:12px;margin-top:8px;display:none}
+.bigp{display:none;text-align:center;padding:26px 16px;margin:14px 0;background:radial-gradient(ellipse at 50% 0%,#12294d 0,#0b1a30 70%);border:1px solid #24466e;border-radius:20px;box-shadow:0 8px 30px rgba(3,10,25,.5)}
+.ringwrap{position:relative;width:120px;height:120px;margin:6px auto 14px}
+.bigring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#2563eb,#60a5fa,#22d3ee,#2563eb);animation:rot 1.1s linear infinite;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}
+.ringin{position:absolute;inset:9px;border-radius:50%;background:#0b1a30;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 18px rgba(37,99,235,.35)}
+.ringin img{width:64px;height:64px;border-radius:18px}
+.bigp h3{margin:4px 0 2px;font-size:20px;color:#fff}
+.bigp p{color:#a8c3ec;font-size:14px;margin:2px 0}
+.bigp .brand{color:#7ab3ff;font-weight:bold;font-size:14px;letter-spacing:.5px;margin-top:10px}
+.bigp.done .bigring{animation:none;background:#1f9d55}
+.bigp.bad .bigring{animation:none;background:#e5484d}
+.bigp .resicon{position:absolute;inset:9px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:#0b1a30}
+.bigp .dismiss{margin-top:12px;background:#16283f;color:#dbe7fb;border:0;border-radius:10px;padding:8px 18px;font-size:14px;cursor:pointer}
 footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;border-top:1px solid #14263f}footer a{margin:0 8px;text-decoration:none;color:#7ab3ff}
 </style></head><body>
 <header><img src="/icon.png" alt=""><b>الريان AI</b><a class="back" href="/">الرئيسية</a></header><main>
@@ -31,6 +43,13 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <p>اختار الباقة اللي تناسبك، حوّل قيمتها بالمحفظة، وارفع سكرين شوت للتحويل.</p>
 <div class="warn">⚠️ <b>ملحوظة مهمة:</b> لو الاشتراك ماتدفعش، هيتم تطبيق غرامة تصل لـ 50 جنيه زائد جميع الاشتراكات السابقة اللي ماتدفعتش، وهيتم قفل الحساب. لو حابب تلغي اشتراكك كلم الرقم ده: <a href="tel:01017864852" dir="ltr">01017864852</a></div>
 <div class="note">ملحوظة: التفعيل مش تلقائي، بيتم بعد مراجعة يدوية من الإدارة للتحويل، وممكن ياخد شوية وقت.</div>
+<div class="bigp" id="bigp">
+<div class="ringwrap"><div class="bigring" id="bigring"></div><div class="ringin" id="ringin"><img src="/icon.png" alt="الريان"></div></div>
+<h3 id="bigt">طلبك تحت المراجعة ⏳</h3>
+<p id="bigs">استنى شوية، الإدارة بتراجع التحويل وهيتفعل فور الموافقة.</p>
+<div class="brand">الريان AI • نت كونكت</div>
+<button class="dismiss" id="bigx" style="display:none">حسنًا</button>
+</div>
 <div class="card" id="tcard" style="border-color:#2b4f7e"><b style="color:#9ec5ff;font-size:17px">🎁 تجربة مجانية يومين</b>
 <p style="margin:4px 0">جرّب الباقة المدفوعة يومين ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.</p>
 <div class="err" id="terr"></div>
@@ -62,6 +81,7 @@ let PKGS=[],WALLET="",SEL=null,IMG="";
 const SV={chat:"شات",image:"صور",builder:"مواقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو",vision:"تحليل صور"};
 const ids=()=>{try{return JSON.parse(localStorage.getItem("topids")||"[]")}catch(e){return[]}};
 const saveId=i=>{const a=ids();a.unshift(i);localStorage.setItem("topids",JSON.stringify(a.slice(0,20)))};
+const clearDism=()=>{try{localStorage.removeItem("topdismiss")}catch(e){}};
 async function api(action,extra){
   const r=await fetch("/topup-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...(extra||{})})});
   const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
@@ -114,14 +134,37 @@ $("send").onclick=async()=>{
   const {ok,d}=await api("submit",{pkg:SEL.id,phone:ph,img:IMG});
   $("send").disabled=false;$("send").textContent="إرسال الطلب";
   if(!ok){$("err").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
-  saveId(d.id);
+  saveId(d.id);clearDism();
   $("okmsg").textContent="✅ وصلنا طلبك! التفعيل بيتم بعد مراجعة يدوية، تقدر تتابع الحالة تحت.";
   $("shot").value="";$("prev").style.display="none";IMG="";
   loadStatus();
 };
+function bigPanel(reqs){
+  const p=$("bigp");
+  if(!reqs.length){p.style.display="none";return;}
+  const r=reqs[0];
+  const dism=(()=>{try{return localStorage.getItem("topdismiss")||""}catch(e){return""}})();
+  if(r.status==="pending"){
+    p.className="bigp";p.style.display="block";
+    $("bigt").textContent="طلبك تحت المراجعة ⏳";
+    $("bigs").textContent="استنى شوية، الإدارة بتراجع "+(r.kind==="trial"?"طلب التجربة":"التحويل")+" وهيتفعل فور الموافقة.";
+    $("ringin").innerHTML='<img src="/icon.png" alt="الريان">';
+    $("bigx").style.display="none";
+    return;
+  }
+  if(dism===r.id){p.style.display="none";return;}
+  const acc=r.status==="accepted";
+  p.className="bigp "+(acc?"done":"bad");p.style.display="block";
+  $("bigt").textContent=acc?"تم تفعيل باقتك ✅":"طلبك اترفض ❌";
+  $("bigs").textContent=acc?"مبروك! "+r.pname+" شغالة دلوقتي على رقمك.":("السبب: "+(r.reason||"راجع الإدارة"))+" — تقدر تقدم طلب جديد في أي وقت.";
+  $("ringin").innerHTML='<div class="resicon">'+(acc?"🎉":"😞")+"</div>";
+  $("bigx").style.display="inline-block";
+  $("bigx").onclick=()=>{try{localStorage.setItem("topdismiss",r.id)}catch(e){}p.style.display="none";};
+}
 async function loadStatus(){
   const {ok,d}=await api("status",{ids:ids()});
   if(!ok)return;
+  bigPanel(d.reqs);
   const st={pending:'<span class="st p"><span class="spin"></span>قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
   $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
 }
@@ -133,7 +176,7 @@ $("tgo").onclick=async()=>{
   const {ok,d}=await api("trial",{phone:ph});
   $("tgo").disabled=false;
   if(!ok){$("terr").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
-  saveId(d.id);
+  saveId(d.id);clearDism();
   $("tok").textContent="✅ وصلنا طلب التجربة! التفعيل بعد موافقة الإدارة، تابع الحالة تحت.";
   loadStatus();
 };
