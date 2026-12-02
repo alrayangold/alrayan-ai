@@ -435,6 +435,18 @@ def topup_msgs():
         return []
 
 
+def topup_buyers():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        out = []
+        for b in (c.get("buyers") or [])[:20]:
+            if isinstance(b, dict) and str(b.get("name", "")).strip():
+                out.append({"name": str(b.get("name", "")).strip()[:40], "pkg": str(b.get("pkg", "")).strip()[:60]})
+        return out
+    except Exception:
+        return []
+
+
 def topup_trial_days():
     try:
         c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
@@ -487,7 +499,7 @@ def topup_handle(act, body, ip, headers):
                  "days": p.get("days", 0), "desc": p.get("desc", ""),
                  "limits": p.get("limits") or {}} for p in topup_pkgs()]
         return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on(),
-                "msgs": topup_msgs(), "trial_days": topup_trial_days()}
+                "msgs": topup_msgs(), "trial_days": topup_trial_days(), "buyers": topup_buyers()}
 
     if act == "status":
         ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
