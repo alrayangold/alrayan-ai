@@ -83,7 +83,7 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <script>
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let PKGS=[],WALLET="",SEL=null,IMG="";
+let PKGS=[],WALLET="",SEL=null,IMG="",MSGS=[];
 const SV={chat:"شات",image:"صور",builder:"مواقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو",vision:"تحليل صور"};
 const ids=()=>{try{return JSON.parse(localStorage.getItem("topids")||"[]")}catch(e){return[]}};
 const saveId=i=>{const a=ids();a.unshift(i);localStorage.setItem("topids",JSON.stringify(a.slice(0,20)))};
@@ -102,7 +102,7 @@ function limText(p){
 async function load(){
   const {ok,d}=await api("pkgs");
   if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
-  PKGS=d.pkgs;WALLET=d.wallet;$("wallet").textContent=WALLET;
+  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];$("wallet").textContent=WALLET;
   $("tcard").style.display=d.trial_on===false?"none":"block";
   if(CYCLE){stopCycle();cycleMsgs();}
   $("pkgs").innerHTML=PKGS.length?PKGS.map(p=>'<div class="card pkg" data-id="'+p.id+'"><b>'+esc(p.name)+'</b> <span class="pr">'+p.price+' جنيه</span>'+(p.desc?'<br><small>'+esc(p.desc)+'</small>':'')+(limText(p)?'<br><small style="color:#7ab3ff">'+esc(limText(p))+'</small>':'')+'</div>').join(""):'<div class="card">مفيش باقات متاحة دلوقتي، جرّب بعدين</div>';
@@ -151,6 +151,7 @@ function stopCycle(){CYC_G++;if(CYCLE){clearInterval(CYCLE);CYCLE=null;}}
 function cycleMsgs(){
   const msgs=[];
   PKGS.forEach(p=>msgs.push(p.name+" بـ "+p.price+" جنيه"));
+  MSGS.forEach(m=>msgs.push(m));
   msgs.push("تجربة مجانية يومين 🎁");
   msgs.push("حوّل بفودافون كاش أو أي محفظة 📲");
   msgs.push("تفعيل بعد مراجعة سريعة ⚡");
