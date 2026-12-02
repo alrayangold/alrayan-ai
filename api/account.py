@@ -20,6 +20,9 @@ def chash(code, salt_hex):
 DEFAULT_TPL = {"subject": "كود التحقق من " + BRAND,
              "body": "أهلاً بيك،\nده كود التحقق من " + BRAND + ":\n\n{CODE}\n\nالكود صالح 30 دقيقة.\nالكود ده سري، متديهوش لأي حد.\nلو إنت مسجلتش في " + BRAND + "، تجاهل الرسالة.\n\n" + BRAND}
 
+DEFAULT_REM_TPL = {"subject": "⏰ باقتك في نت كونكت بتخلص {LEFT}",
+                   "body": "أهلاً بيك {NAME}،\n\nباقتك ({PKG}) في نت كونكت هتخلص {LEFT} — يوم {DATE} الساعة {TIME} بتوقيت مصر.\n\nجدّد دلوقتي عشان خدمتك متقفلش، والمدة الجديدة بتتضاف على الباقي من باقتك:\nhttps://alrayan-ai.vercel.app/topup\n\nتابع اشتراكك من لوحتك:\nhttps://alrayan-ai.vercel.app/dashboard\n\n" + BRAND}
+
 
 def get_tpl():
     try:
@@ -124,6 +127,76 @@ def rate(key, limit, window):
     return int(r[0].get("result") or 0) > limit
 
 
+
+def run_reminders(now):
+    """Expiry reminders: 48h before (flag rem:) and 6h before (flag rem6:). Returns a summary dict."""
+    cursor, users = "0", []
+    for _ in range(8):
+        r = kv(["SCAN", cursor, "MATCH", "user:*", "COUNT", "500"])[0].get("result")
+        if not r:
+            break
+        cursor, keys = str(r[0]), (r[1] or [])
+        if keys:
+            for v in (kv(["MGET"] + keys)[0].get("result") or []):
+                if v:
+                    try:
+                        users.append(json.loads(v))
+                    except Exception:
+                        pass
+        if cursor == "0":
+            break
+    subs = [u["sub"] for u in users if u.get("sub") and u.get("email")]
+    fls = {}
+    for i in range(0, len(subs), 200):
+        batch = subs[i:i + 200]
+        for k, v in zip(batch, (kv(["MGET"] + ["uflag:" + x for x in batch])[0].get("result") or [])):
+            if v:
+                try:
+                    fls[k] = json.loads(v)
+                except Exception:
+                    pass
+    try:
+        tpl = json.loads(kv(["GET", "remtpl"])[0].get("result") or "{}")
+    except Exception:
+        tpl = {}
+    tsbj = str(tpl.get("subject") or DEFAULT_REM_TPL["subject"])
+    tbdy = str(tpl.get("body") or DEFAULT_REM_TPL["body"])
+    sent = failed = skipped = in_window = 0
+    for u in users:
+        fl = fls.get(u.get("sub"))
+        if not fl or fl.get("plan") != "paid" or not fl.get("until"):
+            continue
+        uts = float(fl["until"])
+        left_s = uts - now
+        if left_s <= 0:
+            continue
+        if left_s <= 21600:
+            flag, left, ttl = "rem6:" + str(u["sub"]) + ":" + str(int(uts)), "بعد 6 ساعات", "172800"
+        elif left_s <= 172800:
+            dl = max(1, int((left_s + 86399) // 86400))
+            flag, left, ttl = "rem:" + str(u["sub"]) + ":" + str(int(uts)), ("بكرة" if dl == 1 else "بعد يومين"), "691200"
+        else:
+            continue
+        in_window += 1
+        if kv(["SET", flag, "1", "NX", "EX", ttl])[0].get("result") != "OK":
+            skipped += 1
+            continue
+        pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
+        rep = {"{NAME}": str(u.get("name") or ""), "{PKG}": pkg, "{LEFT}": left,
+               "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
+        subj, body_ = tsbj, tbdy
+        for k_, v_ in rep.items():
+            subj = subj.replace(k_, v_)
+            body_ = body_.replace(k_, v_)
+        try:
+            gmail_send(u["email"], subj, body_)
+            sent += 1
+        except Exception:
+            failed += 1
+            kv(["DEL", flag])
+    return {"ok": True, "checked": len(users), "in_window": in_window, "sent": sent, "failed": failed, "already_sent": skipped}
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200, cookie=None):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -151,63 +224,7 @@ class handler(BaseHTTPRequestHandler):
             if (q.get("remind") or [""])[0] == "1":
                 if rate("rl:remind", 6, 3600):
                     return self._send({"error": "rate"}, 429)
-                now = time.time()
-                lo, hi = now, now + 172800
-                cursor, users = "0", []
-                for _ in range(8):
-                    r = kv(["SCAN", cursor, "MATCH", "user:*", "COUNT", "500"])[0].get("result")
-                    if not r:
-                        break
-                    cursor, keys = str(r[0]), (r[1] or [])
-                    if keys:
-                        for v in (kv(["MGET"] + keys)[0].get("result") or []):
-                            if v:
-                                try:
-                                    users.append(json.loads(v))
-                                except Exception:
-                                    pass
-                    if cursor == "0":
-                        break
-                subs = [u["sub"] for u in users if u.get("sub") and u.get("email")]
-                fls = {}
-                for i in range(0, len(subs), 200):
-                    batch = subs[i:i + 200]
-                    for k, v in zip(batch, (kv(["MGET"] + ["uflag:" + x for x in batch])[0].get("result") or [])):
-                        if v:
-                            try:
-                                fls[k] = json.loads(v)
-                            except Exception:
-                                pass
-                sent = failed = skipped = 0
-                for u in users:
-                    fl = fls.get(u.get("sub"))
-                    if not fl or fl.get("plan") != "paid" or not fl.get("until"):
-                        continue
-                    uts = float(fl["until"])
-                    if not (lo < uts <= hi):
-                        continue
-                    flag = "rem:" + str(u["sub"]) + ":" + str(int(uts))
-                    if kv(["SET", flag, "1", "NX", "EX", "691200"])[0].get("result") != "OK":
-                        skipped += 1
-                        continue
-                    pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
-                    dstr = time.strftime("%d/%m/%Y", time.gmtime(uts + 7200))
-                    tstr = time.strftime("%H:%M", time.gmtime(uts + 7200))
-                    days_left = max(1, int((uts - now + 86399) // 86400))
-                    subj = "⏰ باقتك في نت كونكت بتخلص " + ("بكرة" if days_left == 1 else ("بعد يومين" if days_left == 2 else "قريب"))
-                    body = ("أهلاً بيك " + str(u.get("name") or "") + ",\n\n"
-                            "باقتك (" + pkg + ") في نت كونكت هتخلص يوم " + dstr + " الساعة " + tstr + " بتوقيت مصر.\n\n"
-                            "جدّد دلوقتي عشان خدمتك متقفلش، والمدة الجديدة بتتضاف على الباقي من باقتك:\n"
-                            "https://alrayan-ai.vercel.app/topup\n\n"
-                            "تابع اشتراكك من لوحتك:\n"
-                            "https://alrayan-ai.vercel.app/dashboard\n\n" + BRAND)
-                    try:
-                        gmail_send(u["email"], subj, body)
-                        sent += 1
-                    except Exception:
-                        failed += 1
-                        kv(["DEL", flag])
-                return self._send({"ok": True, "checked": len(users), "in_window": sum(1 for u in users if fls.get(u.get("sub"), {}).get("plan") == "paid" and fls.get(u.get("sub"), {}).get("until") and lo < float(fls[u["sub"]]["until"]) <= hi), "sent": sent, "failed": failed, "already_sent": skipped})
+                return self._send(run_reminders(time.time()))
             sec = os.environ.get("MAILQ_SECRET") or ""
             if m not in ("pull", "ack") or len(sec) < 16 or not hmac.compare_digest((q.get("k") or [""])[0], sec):
                 return self._send({"error": "no"}, 403)
@@ -242,6 +259,11 @@ class handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(n)) if 0 < n <= 700000 else {}
             act = body.get("action")
+            try:
+                if kv(["SET", "rem:last", "1", "NX", "EX", "1800"])[0].get("result") == "OK":
+                    run_reminders(time.time())
+            except Exception:
+                pass
             ip = (self.headers.get("x-forwarded-for") or self.headers.get("x-real-ip") or "?").split(",")[0].strip()[:45]
             if act == "me":
                 tok = cookie_token(self.headers)
@@ -323,7 +345,7 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "اكتب إيميل صحيح علشان يوصلك كود التحقق"}, 400)
                 if len(pw) < 8 or len(pw) > 200:
                     return self._send({"error": "كلمة السر لازم تكون 8 حروف على الأقل"}, 400)
-                if rate("rl:signup:" + ip, 20, 3600) or rate("rl:signup:em:" + email, 3, 3600):
+                if rate("rl:signup:" + ip, 20, 3600) or rate("rl:signup:em:" + email, 10, 3600):
                     return self._send({"error": "محاولات كتير، جرّب بعد ساعة"}, 429)
                 cnt = kv(["GET", "stat:users"])[0].get("result")
                 if int(cnt or 0) >= MAX_USERS:
