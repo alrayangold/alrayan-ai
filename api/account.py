@@ -197,7 +197,8 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 paid = fl.get("plan") == "paid" and (not fl.get("until") or float(fl["until"]) > time.time())
-                return self._send({"name": sj["name"], "plan": "paid" if paid else "free", "until": fl.get("until") if paid else None, "phone": sj["u"] if str(sj.get("u", "")).startswith("+") else None})
+                return self._send({"name": sj["name"], "plan": "paid" if paid else "free", "until": fl.get("until") if paid else None, "phone": sj["u"] if str(sj.get("u", "")).startswith("+") else None,
+                           "pkg": fl.get("pkg_name") if paid else None, "since": fl.get("pkg_since") if paid else None})
             if act == "redeem":
                 tok = cookie_token(self.headers)
                 s = kv(["GET", "sess:" + tok])[0].get("result") if tok else None
@@ -231,6 +232,9 @@ class handler(BaseHTTPRequestHandler):
                 fl["plan"] = "paid"
                 if until:
                     fl["until"] = until
+                d_ = int(info.get("days", 30))
+                fl["pkg_name"] = "كود تفعيل (" + ("يوم واحد" if d_ == 1 else ("يومين" if d_ == 2 else ("%d أيام" % d_ if d_ <= 10 else "%d يوم" % d_))) + ")"
+                fl["pkg_since"] = int(now)
                 kv(["SET", "uflag:" + sub, json.dumps(fl)])
                 info.update({"used_by": mask(sj["u"]), "used_at": int(now)})
                 kv(["SET", "code:" + code, json.dumps(info), "KEEPTTL"])
