@@ -197,7 +197,7 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 paid = fl.get("plan") == "paid" and (not fl.get("until") or float(fl["until"]) > time.time())
-                return self._send({"name": sj["name"], "plan": "paid" if paid else "free", "until": fl.get("until") if paid else None})
+                return self._send({"name": sj["name"], "plan": "paid" if paid else "free", "until": fl.get("until") if paid else None, "phone": sj["u"] if str(sj.get("u", "")).startswith("+") else None})
             if act == "redeem":
                 tok = cookie_token(self.headers)
                 s = kv(["GET", "sess:" + tok])[0].get("result") if tok else None
