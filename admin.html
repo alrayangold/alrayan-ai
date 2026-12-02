@@ -31,8 +31,8 @@ small{color:#999}
 <input id="pw" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password" style="width:100%;margin-bottom:8px">
 <button id="go">دخول</button><p id="err" style="color:#f88"></p></div>
 <div id="app" style="display:none">
-  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="mail">✉️ رسالة الكود</button></div>
-  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="mail" style="display:none"></div>
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 شحن</button><button class="s" data-t="mail">✉️ رسالة الكود</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div>
 </div>
 <script>
 const $=i=>document.getElementById(i);
@@ -154,11 +154,51 @@ async function loadMail(){
     $("mt_tm").textContent=r.ok?(r.d.mode==="sent"?"✅ اتبعت فورًا، المفروض يوصل خلال دقيقة":"✅ اتبعت للطابور، هيوصل خلال حوالي 5 دقايق"):"❌ "+(r.d.error||"خطأ");
     $("mt_t").disabled=false;};
 }
+const SVK=Object.keys(SV);
+let TOPD=null;
+async function loadTop(){
+  $("top").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("toplist");
+  if(!ok){$("top").innerHTML='<div class="card">خطأ</div>';return;}
+  TOPD=d;
+  let h='<h2>💰 رقم المحفظة (فودافون كاش)</h2><div class="card"><div class="row"><input id="tw" dir="ltr" placeholder="01092897494" value="'+esc(d.wallet)+'"><button id="tw_go">💾 حفظ</button></div><small id="tw_m">الرقم ده بيظهر للعميل في صفحة الشحن.</small></div>';
+  h+='<h2>📦 الباقات</h2><div class="card"><b>➕ باقة جديدة / تعديل</b><div id="pkform"></div></div>';
+  h+='<div id="pklist">'+d.pkgs.map(p=>'<div class="card"><b>'+esc(p.name)+'</b> — '+p.price+' جنيه '+(p.on?'<span class="badge paid">ظاهرة</span>':'<span class="badge">مخفية</span>')+'<br><small>'+esc(p.desc||"")+'</small><br><small>'+(p.days?p.days+' يوم':'بدون مدة')+(p.limits&&Object.keys(p.limits).length?' | حدود خاصة: '+Object.keys(p.limits).map(k=>SV[k]+' '+(p.limits[k]<0?'∞':p.limits[k])).join('، '):'')+'</small><div class="row"><button data-pe="'+p.id+'">✏️ تعديل</button><button data-pd="'+p.id+'" class="r">🗑️ حذف</button></div></div>').join("")+'</div>';
+  h+='<h2>🧾 طلبات الشحن</h2><div id="rqlist">'+(d.reqs.length?d.reqs.map(r=>'<div class="card" data-rid="'+r.id+'"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?' <span class="badge paid">🎁 تجربة</span>':' — '+r.price+' جنيه')+' | <span dir="ltr">'+esc(r.phone)+'</span><br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small> '+(r.status==="pending"?'<span class="badge paid">⏳ معلّق</span>':r.status==="accepted"?'<span class="badge paid">✅ مقبول</span>':'<span class="badge ban">❌ مرفوض</span>')+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.img?'<br><img src="'+r.img+'" style="max-width:100%;max-height:140px;border-radius:8px;margin-top:6px;cursor:pointer" onclick="this.style.maxHeight=this.style.maxHeight===\'none\'?\'140px\':\'none\'">':'')+(r.status==="pending"?'<div class="row"><input placeholder="سبب الرفض (اختياري)" class="rsn"><button class="g" data-ra="1">✅ قبول وتفعيل</button><button class="r" data-rr="1">❌ رفض</button></div>':'')+'</div>').join(""):'<div class="card">مفيش طلبات</div>')+'</div>';
+  $("top").innerHTML=h;
+  $("tw_go").onclick=async()=>{const r=await api("topwallet",{wallet:$("tw").value});$("tw_m").textContent=r.ok?"✅ اتحفظ":"❌ "+(r.d.error||"خطأ");};
+  pkform();
+  $("pklist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.pd&&confirm("تحذف الباقة؟")){await api("pkgdel",{id:b.dataset.pd});loadTop();}
+    if(b.dataset.pe){pkform(d.pkgs.find(x=>x.id===b.dataset.pe));$("pkform").scrollIntoView();}};
+  $("rqlist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    const card=b.closest("[data-rid]"),rid=card.dataset.rid;
+    if(b.dataset.ra){if(!confirm("قبول الطلب وتفعيل الباقة على الرقم ده؟"))return;b.disabled=true;
+      const r=await api("topact",{id:rid,decision:"accept"});
+      if(!r.ok){alert(r.d.error||"خطأ");b.disabled=false;return;}loadTop();}
+    if(b.dataset.rr){b.disabled=true;
+      const r=await api("topact",{id:rid,decision:"reject",reason:card.querySelector(".rsn").value});
+      if(!r.ok){alert(r.d.error||"خطأ");b.disabled=false;return;}loadTop();}};
+}
+function pkform(p){
+  p=p||{on:true,days:30,limits:{}};
+  $("pkform").innerHTML='<input id="pk_n" placeholder="اسم الباقة (مثال: الباقة الذهبية)" maxlength="80" value="'+esc(p.name||"")+'" style="width:100%;margin:4px 0">'
+   +'<div class="row"><label>السعر (جنيه)<input type="number" id="pk_p" min="0" value="'+(p.price||0)+'" style="width:100px"></label><label>المدة (يوم، 0 = بدون)<input type="number" id="pk_d" min="0" max="3650" value="'+(p.days||0)+'" style="width:100px"></label><label><input type="checkbox" id="pk_on" '+(p.on?"checked":"")+' style="width:20px;height:20px"> ظاهرة</label></div>'
+   +'<textarea id="pk_x" placeholder="وصف الباقة (بتديه إيه)" maxlength="300" style="width:100%;margin:4px 0">'+esc(p.desc||"")+'</textarea>'
+   +'<small>حدود يومية خاصة (اختياري): سيبها فاضية يبقى شغال بحدود الباقة المدفوعة العادية، واكتب -1 يعني بلا حد.</small>'
+   +'<div class="lim">'+SVK.map(k=>'<div><small>'+SV[k]+'</small><input type="number" min="-1" id="pkl_'+k+'" value="'+(p.limits&&p.limits[k]!==undefined?p.limits[k]:"")+'" placeholder="عادي"></div>').join("")+'</div>'
+   +'<div class="row"><button id="pk_go">💾 حفظ الباقة</button>'+(p.id?'<button class="s" id="pk_cancel">إلغاء التعديل</button>':'')+'</div><small id="pk_m"></small>';
+  $("pk_go").onclick=async()=>{
+    const limits={};SVK.forEach(k=>{const v=$("pkl_"+k).value.trim();if(v!=="")limits[k]=parseInt(v,10);});
+    const r=await api("pkgsave",{pkg:{id:p.id||"",name:$("pk_n").value,price:+$("pk_p").value||0,days:+$("pk_d").value||0,desc:$("pk_x").value,on:$("pk_on").checked,limits}});
+    if(r.ok)loadTop();else $("pk_m").textContent="❌ "+(r.d.error||"خطأ");};
+  if(p.id)$("pk_cancel").onclick=()=>pkform();
+}
 document.querySelector(".tabs").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
-  ["stats","users","codes","ads","cfg","mail"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
-  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();
+  ["stats","users","codes","ads","cfg","mail","top"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();
   if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
 };
 $("go").onclick=login;
