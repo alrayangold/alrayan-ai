@@ -452,8 +452,8 @@ class handler(BaseHTTPRequestHandler):
                     tpl = json.loads(r[0].get("result") or "{}")
                 except Exception:
                     tpl = {}
-                tsubj = "🧪 تجربة: " + (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"])
-                ttxt = "⚠️ دي رسالة تجريبية من لوحة الإدارة للمعاينة بس — الكود اللي تحت ده مش حقيقي ومش هيفعّل أي حساب.\n\n" + (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"])
+                tsubj = str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]
+                ttxt = str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]
                 try:
                     gmail_send(email, tsubj.replace("{CODE}", code), ttxt.replace("{CODE}", code))
                     return self._send({"ok": True, "mode": "sent"})
@@ -466,8 +466,8 @@ class handler(BaseHTTPRequestHandler):
                         tpl = json.loads(r[0].get("result") or "{}")
                     except Exception:
                         tpl = {}
-                    subject = "🧪 تجربة: " + (str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"])
-                    txt = "⚠️ دي رسالة تجريبية من لوحة الإدارة للمعاينة بس — الكود اللي تحت ده مش حقيقي ومش هيفعّل أي حساب.\n\n" + (str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"])
+                    subject = str(tpl.get("subject") or "").strip() or DEFAULT_TPL["subject"]
+                    txt = str(tpl.get("body") or "").strip() or DEFAULT_TPL["body"]
                     try:
                         payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"}, "to": [{"email": email}],
                                    "replyTo": {"email": frm, "name": "وكالة الريان جولد بلس"},
@@ -492,15 +492,14 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     tpl = {}
                 uts = time.time() + 86400
-                rep = {"{NAME}": "محمد (تجربة)", "{PKG}": "نت 30 يوم", "{LEFT}": "بكرة",
+                rep = {"{NAME}": "محمد", "{PKG}": "نت 30 يوم", "{LEFT}": "بكرة",
                        "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
                 subj = str(tpl.get("subject") or "").strip() or DEFAULT_REM_TPL["subject"]
                 txt = str(tpl.get("body") or "").strip() or DEFAULT_REM_TPL["body"]
                 for k_, v_ in rep.items():
                     subj = subj.replace(k_, v_)
                     txt = txt.replace(k_, v_)
-                subj = "🧪 تجربة: " + subj
-                txt = "⚠️ دي رسالة تجريبية من لوحة الإدارة ببيانات وهمية للمعاينة بس، مش لعميل حقيقي.\n\n" + txt
+
                 try:
                     gmail_send(email, subj, txt)
                     return self._send({"ok": True, "mode": "sent"})
