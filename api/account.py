@@ -137,10 +137,12 @@ def run_reminders(now):
             break
         cursor, keys = str(r[0]), (r[1] or [])
         if keys:
-            for v in (kv(["MGET"] + keys)[0].get("result") or []):
+            for k, v in zip(keys, (kv(["MGET"] + keys)[0].get("result") or [])):
                 if v:
                     try:
-                        users.append(json.loads(v))
+                        u = json.loads(v)
+                        u["_uname"] = str(k)[5:]
+                        users.append(u)
                     except Exception:
                         pass
         if cursor == "0":
@@ -182,7 +184,7 @@ def run_reminders(now):
             skipped += 1
             continue
         pkg = str(fl.get("pkg_name") or "باقتك المدفوعة")
-        rep = {"{NAME}": str(u.get("name") or ""), "{PKG}": pkg, "{LEFT}": left,
+        rep = {"{NAME}": str(u.get("name_raw") or u.get("_uname") or u.get("name") or ""), "{PKG}": pkg, "{LEFT}": left,
                "{DATE}": time.strftime("%d/%m/%Y", time.gmtime(uts + 7200)), "{TIME}": time.strftime("%H:%M", time.gmtime(uts + 7200))}
         subj, body_ = tsbj, tbdy
         for k_, v_ in rep.items():
@@ -386,7 +388,7 @@ class handler(BaseHTTPRequestHandler):
                     pend["tries"] = pend.get("tries", 0) + 1
                     kv(["SET", "pend:" + username, json.dumps(pend), "KEEPTTL"])
                     return self._send({"error": "الكود غلط، راجعه وحاول تاني"}, 400)
-                user = {"sub": secrets.token_hex(8), "name": mask(username), "salt": pend["salt"], "hash": pend["hash"],
+                user = {"sub": secrets.token_hex(8), "name": mask(username), "name_raw": username, "salt": pend["salt"], "hash": pend["hash"],
                         "email": pend["email"], "created": int(time.time())}
                 ok = kv(["SET", "user:" + username, json.dumps(user), "NX"])[0].get("result")
                 if ok != "OK":
