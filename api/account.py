@@ -527,10 +527,10 @@ def topup_handle(act, body, ip, headers):
         oid = str(body.get("id", "")).strip().lower()
         if sphone != phone:
             if not re.fullmatch(r"[0-9a-f]{12}", oid):
-                return {"error": "عشان حماية بياناتك: سجّل دخول بنفس الرقم، أو اكتب رقم الطلب (12 حرف/رقم) اللي ظهرلك مع الطلب."}
+                return {"error": "عشان حماية بياناتك: سجّل دخول بنفس الرقم، أو اكتب رقم الطلب (12 حرف/رقم) اللي ظهرلك مع الطلب."}, 403
             v = kv(["GET", "top:" + oid])[0].get("result")
             if not v or json.loads(v).get("phone") != phone:
-                return {"error": "رقم الطلب مش صحيح للرقم ده. تأكد منه أو سجّل دخول بنفس الرقم."}
+                return {"error": "رقم الطلب مش صحيح للرقم ده. تأكد منه أو سجّل دخول بنفس الرقم."}, 403
             ids = [oid]
         else:
             ids = kv(["LRANGE", "top:ph:" + phone, "0", "4"])[0].get("result") or []
