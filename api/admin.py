@@ -333,6 +333,8 @@ class handler(BaseHTTPRequestHandler):
                         fl["limits"] = {k: int(v) for k, v in lims.items() if k in SVCS}
                     else:
                         fl.pop("limits", None)
+                    fl["pkg_name"] = str(rec.get("pname", ""))[:80]
+                    fl["pkg_since"] = int(now)
                     kv(["SET", "uflag:" + sub, json.dumps(fl, ensure_ascii=False)])
                     rec["status"] = "accepted"
                     code = str(body.get("code", "")).strip()[:60]
