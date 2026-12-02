@@ -346,6 +346,14 @@ def topup_msgs():
         return []
 
 
+def topup_trial_days():
+    try:
+        c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
+        return max(1, min(30, int(c.get("trial_days", 2))))
+    except Exception:
+        return 2
+
+
 def topup_trial_on():
     try:
         c = json.loads(kv(["GET", "topcfg"])[0].get("result") or "{}")
@@ -390,7 +398,7 @@ def topup_handle(act, body, ip, headers):
                  "days": p.get("days", 0), "desc": p.get("desc", ""),
                  "limits": p.get("limits") or {}} for p in topup_pkgs()]
         return {"pkgs": pkgs, "wallet": topup_wallet(), "trial_on": topup_trial_on(),
-                "msgs": topup_msgs()}
+                "msgs": topup_msgs(), "trial_days": topup_trial_days()}
 
     if act == "status":
         ids = [str(i) for i in (body.get("ids") or []) if re.fullmatch(r"[0-9a-f]{12}", str(i))][:20]
@@ -440,9 +448,11 @@ def topup_handle(act, body, ip, headers):
                     if r.get("kind") == "trial" and r.get("status") == "accepted":
                         kv(["DEL", pend_key])
                         return {"error": "التجربة المجانية اتفعّلت قبل كده للرقم ده"}, 409
+        td = topup_trial_days()
+        dname = "يوم واحد" if td == 1 else ("يومين" if td == 2 else ("%d أيام" % td if td <= 10 else "%d يوم" % td))
         rid = secrets.token_hex(6)
         rec = {"id": rid, "phone": phone, "pkg": "trial", "kind": "trial",
-               "pname": "تجربة مجانية يومين", "price": 0, "days": 2, "limits": {},
+               "pname": "تجربة مجانية " + dname, "price": 0, "days": td, "limits": {},
                "img": "", "ts": int(time.time()), "status": "pending", "reason": ""}
         kv(["SET", "top:" + rid, json.dumps(rec, ensure_ascii=False)],
            ["LPUSH", "top:list", rid], ["LTRIM", "top:list", "0", "299"],
