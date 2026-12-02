@@ -233,7 +233,7 @@ $("trgo").onclick=async()=>{
   $("trgo").disabled=true;
   const {ok,d}=await api("track",{phone:ph,id:oid});
   $("trgo").disabled=false;
-  if(!ok){$("trerr").textContent=(d&&d.error)||"حصل خطأ، جرّب تاني";return;}
+  if(!ok||(d&&d.error)){$("trerr").textContent=(d&&d.error)||"حصل خطأ، جرّب تاني";return;}
   const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
   $("trres").innerHTML=d.reqs&&d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname||(r.kind==="trial"?"التجربة المجانية":"باقة"))+'</b> '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات على الرقم ده</div>';
 };
