@@ -215,6 +215,7 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"reqs": sorted(reqs, key=lambda r: -r.get("ts", 0)), "pkgs": pkgs,
                                    "wallet": str(c.get("wallet") or "01092897494"),
                                    "trial_on": bool(c.get("trial_on", True)),
+                                   "trial_days": max(1, min(30, int(c.get("trial_days", 2) or 2))),
                                    "msgs": [str(m)[:80] for m in (c.get("msgs") or [])][:12]})
             if act == "topwallet":
                 import re as _re
@@ -236,6 +237,20 @@ class handler(BaseHTTPRequestHandler):
                 c["trial_on"] = bool(body.get("on"))
                 kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
                 return self._send({"ok": True, "trial_on": c["trial_on"]})
+            if act == "topdays":
+                try:
+                    td = int(body.get("days"))
+                except Exception:
+                    return self._send({"error": "اكتب عدد أيام صحيح"}, 400)
+                if td < 1 or td > 30:
+                    return self._send({"error": "عدد الأيام من 1 لـ 30"}, 400)
+                try:
+                    c = json.loads((kv(["GET", "topcfg"]) or [{}])[0].get("result") or "{}")
+                except Exception:
+                    c = {}
+                c["trial_days"] = td
+                kv(["SET", "topcfg", json.dumps(c, ensure_ascii=False)])
+                return self._send({"ok": True, "trial_days": td})
             if act == "topmsgs":
                 ms = body.get("msgs") or []
                 if not isinstance(ms, list):
