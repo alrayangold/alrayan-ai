@@ -56,8 +56,8 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <div class="brand">الريان AI • نت كونكت</div>
 <button class="dismiss" id="bigx" style="display:none">حسنًا</button>
 </div>
-<div class="card" id="tcard" style="border-color:#2b4f7e"><b style="color:#9ec5ff;font-size:17px">🎁 تجربة مجانية يومين</b>
-<p style="margin:4px 0">جرّب الباقة المدفوعة يومين ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.</p>
+<div class="card" id="tcard" style="border-color:#2b4f7e"><b style="color:#9ec5ff;font-size:17px" id="ttitle">🎁 تجربة مجانية يومين</b>
+<p style="margin:4px 0" id="tdesc">جرّب الباقة المدفوعة يومين ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.</p>
 <div class="err" id="terr"></div>
 <div class="ok" id="tok"></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="tph" placeholder="01012345678" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><button class="btn" id="tgo">اطلب التجربة</button></div></div>
@@ -103,6 +103,9 @@ async function load(){
   const {ok,d}=await api("pkgs");
   if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
   PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];$("wallet").textContent=WALLET;
+  const td=d.trial_days||2,dn=td===1?"يوم واحد":td===2?"يومين":td<=10?td+" أيام":td+" يوم";
+  $("ttitle").textContent="🎁 تجربة مجانية "+dn;
+  $("tdesc").textContent="جرّب الباقة المدفوعة "+dn+" ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.";
   $("tcard").style.display=d.trial_on===false?"none":"block";
   if(CYCLE){stopCycle();cycleMsgs();}
   $("pkgs").innerHTML=PKGS.length?PKGS.map(p=>'<div class="card pkg" data-id="'+p.id+'"><b>'+esc(p.name)+'</b> <span class="pr">'+p.price+' جنيه</span>'+(p.desc?'<br><small>'+esc(p.desc)+'</small>':'')+(limText(p)?'<br><small style="color:#7ab3ff">'+esc(limText(p))+'</small>':'')+'</div>').join(""):'<div class="card">مفيش باقات متاحة دلوقتي، جرّب بعدين</div>';
