@@ -100,7 +100,7 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <div class="ok" id="okmsg"></div>
 </div></div>
 <div id="mine"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">طلباتك</h2><div id="reqs"><div class="card">مفيش طلبات لسه</div></div></div>
-<div id="trackbox"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">📍 تتبع طلبك</h2><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="trph" placeholder="رقم الموبايل اللي قدّمت بيه" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><button class="btn" id="trgo">تتبع</button></div><div class="err" id="trerr"></div><div id="trres" style="margin-top:8px"></div><small style="color:#9db3d4">🔑 الكود السري بيظهر من نفس الجهاز اللي اتقدّم منه الطلب بس، عشان حمايتك.</small></div></div>
+<div id="trackbox"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">📍 تتبع طلبك</h2><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="trph" placeholder="رقم الموبايل اللي قدّمت بيه" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><input type="text" id="trid" placeholder="رقم الطلب (لو على جهاز تاني)" dir="ltr" style="text-align:right;flex:1;min-width:150px"><button class="btn" id="trgo">تتبع</button></div><div class="err" id="trerr"></div><div id="trres" style="margin-top:8px"></div><small style="color:#9db3d4">🔒 حماية لبياناتك: لو مسجل دخول بنفس الرقم هتظهرلك طلباتك على طول. لو على جهاز تاني، اكتب رقم الموبايل + رقم الطلب (بيظهر تحت كل طلب عندك).</small></div></div>
 </main><footer><a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a><a href="/status">📡 حالة الشبكة</a><div style="margin-top:8px">وكالة الريان جولد بلس © 2026</div></footer>
 <script>
 const $=i=>document.getElementById(i);
@@ -223,14 +223,15 @@ async function loadStatus(){
   if(!ok)return;
   bigPanel(d.reqs);
   const st={pending:'<span class="st p"><span class="spin"></span>قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
-  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.status==="accepted"&&r.code?'<br><small>🔑 الكود السري: <b>'+esc(r.code)+'</b></small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
+  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.status==="accepted"&&r.code?'<br><small>🔑 الكود السري: <b>'+esc(r.code)+'</b></small>':'')+'<br><small>رقم الطلب: <b dir="ltr">'+esc(r.id)+'</b> — '+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
 }
 $("trgo").onclick=async()=>{
   $("trerr").textContent="";$("trres").innerHTML="";
   const ph=$("trph").value.trim();
+  const oid=$("trid").value.trim();
   if(!ph){$("trerr").textContent="اكتب رقم الموبايل";return;}
   $("trgo").disabled=true;
-  const {ok,d}=await api("track",{phone:ph});
+  const {ok,d}=await api("track",{phone:ph,id:oid});
   $("trgo").disabled=false;
   if(!ok){$("trerr").textContent=(d&&d.error)||"حصل خطأ، جرّب تاني";return;}
   const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
