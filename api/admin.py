@@ -192,11 +192,15 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "الصورة لازم رابط https أو صورة مرفوعة صغيرة"}, 400)
                 if len(img) > 500 and not img.startswith("data:"):
                     return self._send({"error": "رابط الصورة طويل"}, 400)
+                video = str(ad.get("video", "")).strip()[:500]
+                if video and not video.startswith("https://"):
+                    return self._send({"error": "رابط الفيديو لازم يبدأ بـ https://"}, 400)
+                phone = _re.sub(r"[^0-9+]", "", str(ad.get("phone", "")))[:20]
                 rec = {"id": aid, "title": str(ad.get("title", "")).strip()[:80], "text": str(ad.get("text", "")).strip()[:300],
-                       "img": img, "link": link, "on": bool(ad.get("on")), "order": max(0, min(999, int(ad.get("order", 0)))),
+                       "img": img, "link": link, "video": video, "phone": phone, "on": bool(ad.get("on")), "order": max(0, min(999, int(ad.get("order", 0)))),
                        "start": int(ad["start"]) if ad.get("start") else None, "end": int(ad["end"]) if ad.get("end") else None}
-                if not rec["title"] and not rec["text"] and not rec["img"]:
-                    return self._send({"error": "اكتب عنوان أو نص أو صورة"}, 400)
+                if not rec["title"] and not rec["text"] and not rec["img"] and not rec["video"]:
+                    return self._send({"error": "اكتب عنوان أو نص أو صورة أو فيديو"}, 400)
                 kv(["HSET", "ads", aid, json.dumps(rec, ensure_ascii=False)])
                 return self._send({"ok": True, "id": aid})
             if act == "addel":
