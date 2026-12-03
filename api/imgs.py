@@ -125,6 +125,17 @@ class handler(BaseHTTPRequestHandler):
                     blob_delete([m["url"] for _, m in old])
                     kv(["HDEL", "imgs:" + sub] + [k for k, _ in old], ["DECRBY", "stat:imgbytes", str(sum(m.get("n", 0) for _, m in old))])
                 return self._send({"id": iid})
+            if act == "list":
+                allm = kv(["HGETALL", "imgs:" + sub])[0].get("result") or []
+                items = []
+                for i in range(0, len(allm) - 1, 2):
+                    try:
+                        mj = json.loads(allm[i + 1])
+                        items.append({"id": allm[i], "url": mj.get("url", ""), "t": mj.get("t", 0), "q": mj.get("q", "")})
+                    except Exception:
+                        pass
+                items.sort(key=lambda x: x["t"], reverse=True)
+                return self._send({"items": items})
             if act == "delete":
                 iid = str(body.get("id", ""))
                 if not re.fullmatch(r"[0-9a-f]{16}", iid):
