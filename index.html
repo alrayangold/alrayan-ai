@@ -824,14 +824,16 @@ async function makeVideo(topic) {
         if (missing1.length) { await sleep(30000); for (const i of missing1) { await speakOne(items[i], 3); await sleep(3000); } }
       } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); }
     })();
+    say("🎨 بجهز صور المشاهد (" + scenes.length + ")... ثواني");
+    const imgJobs = await Promise.all(scenes.map(s => postJSON("/image", { prompt: s.image }).catch(() => ({ d: {} }))));
     for (let i = 0; i < scenes.length; i++) {
-      const s = scenes[i];
       let bmp = null;
-      say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة...");
+      say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بحمّل الصورة...");
       try {
-        const im = await postJSON("/image", { prompt: s.image });
-        if (im.d.url) {
-          const bl = await fetchImgBlob(im.d.url + "&model=turbo", 105000, (n) => say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"));
+        const u0 = imgJobs[i] && imgJobs[i].d && imgJobs[i].d.url;
+        if (u0) {
+          const u = u0.includes("pollinations.ai") ? u0 + "&model=turbo" : u0;
+          const bl = await fetchImgBlob(u, 105000, (n) => say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"));
           if (bl) { try { bmp = await createImageBitmap(bl); } catch (e) {} }
         }
       } catch (e) {}
