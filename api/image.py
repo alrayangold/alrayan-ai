@@ -209,21 +209,22 @@ class handler(BaseHTTPRequestHandler):
                 sub = (sess or {}).get("sub") or "anon"
                 sub = _re.sub(r"[^0-9a-f]", "", str(sub))[:16] or "anon"
                 imgs = []
+                errs = []
                 from concurrent.futures import ThreadPoolExecutor
                 with ThreadPoolExecutor(max_workers=n) as ex:
                     futs = [ex.submit(gen_and_host, en, sub) for _ in range(n)]
                     for f in futs:
                         try:
                             imgs.append(f.result(timeout=55))
-                        except Exception:
-                            pass
+                        except Exception as ex2:
+                            errs.append(repr(ex2)[:160])
                 if imgs:
                     log_event("image", prompt + " x%d" % len(imgs))
                     return self._send({"images": imgs, "prompt": en})
                 urls = ["https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&model=turbo&seed=%d" % (
                     urllib.parse.quote(en), int.from_bytes(os.urandom(3), "big")) for _ in range(n)]
                 log_event("image", prompt + " pollinations x%d" % n)
-                return self._send({"urls": urls, "prompt": en})
+                return self._send({"urls": urls, "prompt": en, "errs": errs[:2]})
             seed = int.from_bytes(os.urandom(3), "big")
             url = "https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&seed=%d" % (
                 urllib.parse.quote(en), seed)
