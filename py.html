@@ -41,7 +41,7 @@ async function ensurePy(){
     py=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
     py.setStdout({batched:s=>tprint(s+"\n")});
     py.setStderr({batched:s=>tprint(s+"\n","err")});
-    py.setStdin({batched:()=>{let v;if(ansQ.length){v=ansQ.shift();tprint("⌨️ "+v+"\n","sys");}else{v=window.prompt("⌨️ الأداة بتسألك — اكتب ردك:");}return (v==null?"":String(v))+"\n";}});
+    py.setStdin({stdin:()=>{let v;if(ansQ.length){v=ansQ.shift();tprint("⌨️ "+v+"\n","sys");}else{v=window.prompt("⌨️ الأداة بتسألك — اكتب ردك:");}return v==null?null:String(v);}});
     tprint("✅ محرك بايثون جاهز!\n","sys");
     return py;
   })();}
