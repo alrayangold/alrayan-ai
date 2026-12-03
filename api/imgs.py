@@ -33,10 +33,14 @@ def session(headers):
 
 
 def blob_put(path, data):
-    req = urllib.request.Request(API + "?pathname=" + quote(path), data, {
-        "Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"], "x-api-version": "12",
-        "x-vercel-blob-access": "private", "x-add-random-suffix": "1", "x-content-type": "image/jpeg",
-        "Content-Type": "image/jpeg"}, method="PUT")
+    tok = os.environ["BLOB_READ_WRITE_TOKEN"]
+    store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+    path = path.rsplit("/", 1)[0] + "/" + secrets.token_hex(8) + ".jpg"
+    req = urllib.request.Request(API + "?pathname=" + quote(path, safe=""), data, {
+        "authorization": "Bearer " + tok, "x-api-version": "13",
+        "x-vercel-blob-store-id": store, "x-api-blob-request-id": store + ":imgs",
+        "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public",
+        "x-content-type": "image/jpeg", "x-content-length": str(len(data))}, method="PUT")
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
 
