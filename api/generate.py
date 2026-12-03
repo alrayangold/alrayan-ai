@@ -751,14 +751,13 @@ class handler(BaseHTTPRequestHandler):
                 pcode = gengame(gdesc, str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
                 try:
                     compile(pcode, "<tool>", "exec")
-                except SyntaxError as se:
-                    if "EOF" in str(se) or "EOL" in str(se) or "never closed" in str(se):
-                        pcode2 = gengame(gdesc + "\n(IMPORTANT: your previous answer was cut off mid-code. Return the COMPLETE script, shorter and simpler.)", str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
-                        try:
-                            compile(pcode2, "<tool>", "exec")
-                            pcode = pcode2
-                        except SyntaxError:
-                            return self._send({"error": "الكود طلع ناقص، جرّب وصف أبسط أو أقصر"}, 502)
+                except SyntaxError:
+                    pcode2 = gengame(gdesc + "\n(IMPORTANT: your previous answer had a Python syntax error or was cut off mid-code. Return the COMPLETE, valid, shorter script.)", str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
+                    try:
+                        compile(pcode2, "<tool>", "exec")
+                        pcode = pcode2
+                    except SyntaxError:
+                        return self._send({"error": "الكود طلع ناقص أو فيه خطأ، جرّب وصف أبسط أو أقصر"}, 502)
                 log_event("pytool", gdesc)
                 self._send({"code": pcode})
             except urllib.error.HTTPError as e:
