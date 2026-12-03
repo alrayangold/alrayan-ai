@@ -76,13 +76,13 @@ async function load() {
     const g = document.getElementById('vids');
     vids.forEach(it => {
       const c = document.createElement('div'); c.className = 'card';
-      const vd = document.createElement('video'); vd.src = it.url; vd.controls = true; vd.playsInline = true; vd.preload = 'metadata';
+      const vd = document.createElement('video'); vd.src = it.src || it.url; vd.controls = true; vd.playsInline = true; vd.preload = 'metadata';
       c.appendChild(vd);
       const m = document.createElement('div'); m.className = 'meta';
       m.innerHTML = '<div class="q">' + (it.title || 'فيديو') + '</div><div>' + fmtD(it.ts) + (it.size ? ' · ' + fmtS(it.size) : '') + '</div>';
       c.appendChild(m);
       const ac = document.createElement('div'); ac.className = 'acts';
-      const a = document.createElement('a'); a.href = it.downloadUrl || it.url; a.download = (it.title || 'video') + '.' + (it.ext || 'mp4'); a.textContent = '⬇️ تنزيل'; a.target = '_blank';
+      const a = document.createElement('a'); a.href = it.dl || it.downloadUrl || it.url; a.download = (it.title || 'video') + '.' + (it.ext || 'mp4'); a.textContent = '⬇️ تنزيل'; a.target = '_blank';
       ac.appendChild(a);
       c.appendChild(ac);
       g.appendChild(c);
