@@ -27,10 +27,11 @@ def log_event(kind, text=""):
     kv(*cmds)
 
 
-def tts(text, voice):
+def tts(text, voice, rounds=2):
     key = os.environ.get("GEMINI_API_KEY", "")
     last = None
-    for model in MODELS:
+    for _ in range(rounds):
+      for model in MODELS:
         url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, key)
         payload = {
             "contents": [{"parts": [{"text": "Say this in a warm male Egyptian Arabic voice (Cairo accent), naturally: " + text}]}],
@@ -39,7 +40,7 @@ def tts(text, voice):
         }
         req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=25) as r:
                 data = json.load(r)
             pcm = base64.b64decode(data["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
             if len(pcm) < 2000:
@@ -48,6 +49,12 @@ def tts(text, voice):
             return base64.b64encode(hdr + pcm).decode()
         except Exception as e:
             last = e
+            try:
+                log_event("voice_fail", type(e).__name__ + ": " + str(e)[:100])
+            except Exception:
+                pass
+            import time as _t2
+            _t2.sleep(1.5)
     raise last
 
 
