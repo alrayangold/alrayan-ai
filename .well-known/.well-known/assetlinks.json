@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.alrayan_ai.twa",
+        "sha256_cert_fingerprints": ["C5:63:6B:83:28:8C:00:89:54:92:87:00:96:BC:72:08:BB:52:FA:78:13:F0:00:52:1D:E7:4A:B9:B1:2C:E1:2C"]
+      }
+    }]
