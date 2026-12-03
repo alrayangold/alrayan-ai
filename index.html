@@ -691,7 +691,7 @@ async function makeVideo(topic) {
   const st = add("🎬 بكتب السيناريو...", "b");
   const say = (s) => { st.textContent = s; log.scrollTop = log.scrollHeight; };
   try {
-    const p = await postJSON("/vplan", { topic, scenes: 4 });
+    const p = await postJSON("/vplan", { topic, scenes: 5 });
     if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
     const scenes = p.d.scenes;
     const items = [];
@@ -712,7 +712,7 @@ async function makeVideo(topic) {
         if (items.length) bmp = items[items.length - 1].bmp;
         else { say("الصورة الأولى ماطلعتش (خدمة الصور المجانية مشغولة). جرّب تاني بعد دقيقة."); return; }
       }
-      items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
+      items.push({ text: s.narration, dur: Math.min(24, 6 + s.narration.length / 16), bmp });
     }
     say("🎙️ بسجّل التعليق الصوتي...");
     let AC = null, vdest = null, withAudio = 0, voiceErr = "";
@@ -730,7 +730,7 @@ async function makeVideo(topic) {
             else voiceErr = String(d.error || ("HTTP " + r.status)).slice(0, 80);
           } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); await sleep(1500); }
         }
-        if (it.abuf) it.dur = Math.min(14, Math.max(it.dur, it.abuf.duration + 0.4));
+        if (it.abuf) it.dur = Math.min(30, Math.max(it.dur, it.abuf.duration + 0.4));
       }));
       withAudio = items.filter(x => x.abuf).length;
       if (withAudio && AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
