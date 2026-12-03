@@ -1,4 +1,4 @@
-import json, os, base64, struct, urllib.request
+import json, os, re, base64, struct, urllib.request
 from http.server import BaseHTTPRequestHandler
 
 MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview"]
@@ -27,23 +27,35 @@ def log_event(kind, text=""):
     kv(*cmds)
 
 
-def tts_edge(text):
-    """Free Microsoft Edge neural TTS fallback (ar-EG male voice). Returns base64 mp3."""
-    import asyncio, io, edge_tts
-    async def _run():
-        buf = io.BytesIO()
-        c = edge_tts.Communicate(text, "ar-EG-ShakirNeural")
-        async for chunk in c.stream():
-            if chunk.get("type") == "audio":
-                buf.write(chunk["data"])
-        return buf.getvalue()
-    mp3 = asyncio.run(_run())
-    if len(mp3) < 2000:
-        raise ValueError("edge empty")
-    return base64.b64encode(mp3).decode()
+def tts_edge(text, voice="ar-EG-ShakirNeural", tries=2):
+    """Free Microsoft Edge neural TTS (primary: no quota, multi-voice). Returns base64 mp3."""
+    import asyncio, io, time as _te, edge_tts
+    last = None
+    for att in range(tries):
+        if att:
+            _te.sleep(1.2)
+        try:
+            async def _run():
+                buf = io.BytesIO()
+                c = edge_tts.Communicate(text, voice)
+                async for chunk in c.stream():
+                    if chunk.get("type") == "audio":
+                        buf.write(chunk["data"])
+                return buf.getvalue()
+            mp3 = asyncio.run(asyncio.wait_for(_run(), timeout=20))
+            if len(mp3) < 2000:
+                raise ValueError("edge empty")
+            return base64.b64encode(mp3).decode()
+        except Exception as e:
+            last = e
+            try:
+                log_event("voice_fail", "edge:" + type(e).__name__ + " " + str(e)[:90])
+            except Exception:
+                pass
+    raise last or Exception("edge")
 
 
-def tts(text, voice, rounds=2):
+def tts(text, voice, rounds=1):
     key = os.environ.get("GEMINI_API_KEY", "")
     last = None
     for _ in range(rounds):
@@ -56,7 +68,7 @@ def tts(text, voice, rounds=2):
         }
         req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=25) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 data = json.load(r)
             pcm = base64.b64decode(data["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
             if len(pcm) < 2000:
@@ -72,6 +84,20 @@ def tts(text, voice, rounds=2):
             import time as _t2
             _t2.sleep(1.5)
     raise last
+
+
+def tts_pollinations(text):
+    """Last-resort free TTS via pollinations openai-audio. Returns base64 mp3."""
+    import urllib.parse
+    url = "https://text.pollinations.ai/" + urllib.parse.quote("Say in Arabic, naturally: " + text[:280]) + "?model=openai-audio&voice=nova"
+    key = os.environ.get("POLLINATIONS_KEY", "")
+    hdr = {"Authorization": "Bearer " + key} if key else {}
+    req = urllib.request.Request(url, headers=hdr)
+    with urllib.request.urlopen(req, timeout=18) as r:
+        mp3 = r.read()
+    if len(mp3) < 2000:
+        raise ValueError("polli empty")
+    return base64.b64encode(mp3).decode()
 
 
 def session_user(headers):
@@ -163,15 +189,40 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": _m, "login": _c == 401}, _c)
         try:
             n = int(self.headers.get("Content-Length", 0))
-            text = str(json.loads(self.rfile.read(n))["text"]).strip()[:900]
+            body = json.loads(self.rfile.read(n))
+            text = str(body.get("text", "")).strip()[:900]
+            voice = str(body.get("voice", "") or "")[:40]
+            if not re.match(r"^[a-zA-Z0-9-]{5,40}$", voice or "x"):
+                voice = ""
             if not text:
                 return self._send({"error": "no text"}, 400)
+            w, mime, eng = None, "audio/mpeg", ""
             try:
-                w = tts(text, "Charon")
+                w = tts_edge(text, voice or "ar-EG-ShakirNeural")
+                eng = "edge"
             except Exception:
-                w = tts_edge(text)
+                try:
+                    if voice and voice != "ar-EG-ShakirNeural":
+                        w = tts_edge(text, "ar-EG-ShakirNeural", tries=1)
+                        eng = "edge2"
+                except Exception:
+                    pass
+            if not w:
+                try:
+                    w = tts(text, "Charon")
+                    mime, eng = "audio/wav", "gemini"
+                except Exception:
+                    pass
+            if not w:
+                try:
+                    w = tts_pollinations(text)
+                    eng = "pollinations"
+                except Exception:
+                    pass
+            if not w:
+                raise ValueError("all tts engines failed")
             log_event("voice")
-            self._send({"wav": w})
+            self._send({"wav": w, "mime": mime, "engine": eng})
         except Exception as _e:
             _w = (type(_e).__name__ + " " + str(_e))[:140].replace("\n", " ")
             self._send({"error": "voice unavailable", "why": _w}, 502)
