@@ -171,7 +171,7 @@ def edit_image(image, instruction):
         {"inline_data": {"mime_type": image[0], "data": image[1]}}]}],
         "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}}
     last = None
-    for m in ("gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
+    for m in ("gemini-3.1-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
         url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
         try:
             req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
