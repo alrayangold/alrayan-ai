@@ -113,6 +113,61 @@ def gate(headers, svc):
         return 503, "الخدمة مش متاحة دلوقتي، جرّب تاني"
 
 
+def gen_gemini_image(prompt_en):
+    """Generate one image via Gemini flash-image; returns (raw_bytes, mime). Raises on failure."""
+    import base64
+    key = os.environ.get("GEMINI_API_KEY", "")
+    payload = {"contents": [{"role": "user", "parts": [{"text": "Generate an image: " + prompt_en}]}],
+               "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}}
+    last = None
+    for m in ("gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
+        try:
+            req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=45) as r:
+                d = json.load(r)
+            for p in d["candidates"][0]["content"]["parts"]:
+                pd = p.get("inlineData") or p.get("inline_data")
+                if pd and pd.get("data"):
+                    return base64.b64decode(pd["data"]), (pd.get("mimeType") or pd.get("mime_type") or "image/png")
+            last = Exception("noimage")
+        except Exception as e:
+            last = e
+    raise last or Exception("gen")
+
+
+def blob_put(pathname, raw, ctype):
+    """Server-side Vercel Blob upload (public store). Returns public URL or None."""
+    tok = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
+    if not tok:
+        return None
+    store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+    try:
+        req = urllib.request.Request(
+            "https://vercel.com/api/blob/?pathname=" + urllib.parse.quote(pathname, safe=""),
+            data=raw, method="PUT",
+            headers={"authorization": "Bearer " + tok, "x-api-version": "13",
+                     "x-vercel-blob-store-id": store, "x-api-blob-request-id": store + ":img",
+                     "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public",
+                     "x-content-type": ctype, "x-content-length": str(len(raw))})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            d = json.load(r)
+        return d.get("url")
+    except Exception:
+        return None
+
+
+def gen_and_host(prompt_en, sub):
+    """Generate one image and host it on Blob. Returns URL or raises."""
+    raw, mime = gen_gemini_image(prompt_en)
+    ext = "png" if "png" in mime else ("webp" if "webp" in mime else "jpg")
+    url = blob_put("img/%s/%s.%s" % (sub, os.urandom(6).hex(), ext), raw, mime)
+    if not url:
+        import base64
+        url = "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode())
+    return url
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -146,6 +201,29 @@ class handler(BaseHTTPRequestHandler):
                 en = to_english(prompt)
             except Exception:
                 en = prompt
+            n = int(body.get("n") or 1)
+            if n > 1:
+                n = min(n, 4)
+                import re as _re
+                sess = session_user(self.headers)
+                sub = (sess or {}).get("sub") or "anon"
+                sub = _re.sub(r"[^0-9a-f]", "", str(sub))[:16] or "anon"
+                imgs = []
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(max_workers=n) as ex:
+                    futs = [ex.submit(gen_and_host, en, sub) for _ in range(n)]
+                    for f in futs:
+                        try:
+                            imgs.append(f.result(timeout=55))
+                        except Exception:
+                            pass
+                if imgs:
+                    log_event("image", prompt + " x%d" % len(imgs))
+                    return self._send({"images": imgs, "prompt": en})
+                urls = ["https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&model=turbo&seed=%d" % (
+                    urllib.parse.quote(en), int.from_bytes(os.urandom(3), "big")) for _ in range(n)]
+                log_event("image", prompt + " pollinations x%d" % n)
+                return self._send({"urls": urls, "prompt": en})
             seed = int.from_bytes(os.urandom(3), "big")
             url = "https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&seed=%d" % (
                 urllib.parse.quote(en), seed)
