@@ -2,8 +2,13 @@ import json, os, re, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 SYSTEM = ("You write narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
-          '{"title":"short title","scenes":[{"narration":"2-4 sentences in Egyptian Arabic, around 320 characters, max 340 characters, plain text, no emojis",'
-          '"image":"vivid English image prompt for this scene, no text in the image"}]}. '
+          '{"title":"short title","tone":"one of: calm, excited, funny, dramatic",'
+          '"scenes":[{"narration":"2-4 sentences in Egyptian Arabic, around 320 characters, max 340 characters, plain text, no emojis",'
+          '"image":"vivid English image prompt for this scene, no text in the image",'
+          '"lines":[{"who":"narrator or short character name","g":"m or f","say":"this speaker exact words in Egyptian Arabic, 1-2 sentences, plain text"}]}]}. '
+          "Pick the tone that fits the topic. Include \"lines\" ONLY when the scene is a dialogue between two or more characters: "
+          "split the narration into spoken lines in order (a line's words must be part of the narration), give each character a consistent name across scenes, "
+          "and set g from the character (female for أم, ست, بنت, female names; male otherwise). Omit \"lines\" for plain narration scenes. "
           "Use exactly the requested number of scenes, a clear story from hook to ending, and keep the facts honest and simple.")
 
 
@@ -141,11 +146,27 @@ class handler(BaseHTTPRequestHandler):
             txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             txt = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", txt)
             plan = json.loads(txt)
-            out = [{"narration": str(s.get("narration", ""))[:340], "image": str(s.get("image", ""))[:400]}
-                   for s in plan.get("scenes", [])[:scenes] if s.get("narration") and s.get("image")]
+            out = []
+            for s in plan.get("scenes", [])[:scenes]:
+                if not (s.get("narration") and s.get("image")):
+                    continue
+                sc = {"narration": str(s.get("narration", ""))[:340], "image": str(s.get("image", ""))[:400]}
+                lines2 = []
+                for ln in (s.get("lines") or [])[:8]:
+                    say_ = str(ln.get("say", "")).strip()[:220]
+                    if say_:
+                        lines2.append({"who": (str(ln.get("who", "narrator"))[:24] or "narrator"),
+                                       "g": "f" if str(ln.get("g", "")).lower().startswith("f") else "m",
+                                       "say": say_})
+                if len(lines2) > 1:
+                    sc["lines"] = lines2
+                out.append(sc)
             if len(out) < 2:
                 return self._send({"error": "معرفتش أجهز السيناريو، جرّب موضوع تاني"}, 502)
-            self._send({"title": str(plan.get("title", ""))[:80], "scenes": out})
+            tone = str(plan.get("tone", "calm"))[:12]
+            if tone not in ("calm", "excited", "funny", "dramatic"):
+                tone = "calm"
+            self._send({"title": str(plan.get("title", ""))[:80], "tone": tone, "scenes": out})
         except urllib.error.HTTPError as e:
             msg = str(e.reason)[:120] if e.code == 404 else str(e.code)
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % msg}, 502)
