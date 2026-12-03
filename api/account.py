@@ -897,13 +897,18 @@ def _gemini_text(sys_prompt, user_text, max_tokens=8000, total=50):
 
 
 def _blob_put_img(sub, data):
-    tok = os.environ["BLOB_READ_WRITE_TOKEN"]
-    store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+    tok = os.environ.get("MEDIA_READ_WRITE_TOKEN", "")
+    store = os.environ.get("MEDIA_STORE_ID", "")
+    access = "private"
+    if not tok:
+        tok = os.environ["BLOB_READ_WRITE_TOKEN"]
+        store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+        access = "public"
     path = "u/%s/%s.jpg" % (sub, secrets.token_hex(8))
     req = urllib.request.Request("https://vercel.com/api/blob/?pathname=" + urllib.parse.quote(path, safe=""), data, {
         "authorization": "Bearer " + tok, "x-api-version": "13",
         "x-vercel-blob-store-id": store, "x-api-blob-request-id": store + ":imgs",
-        "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public",
+        "x-api-blob-request-attempt": "0", "x-vercel-blob-access": access,
         "x-content-type": "image/jpeg", "x-content-length": str(len(data))}, method="PUT")
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
@@ -946,7 +951,7 @@ def exec_task(sub, tid, task, now):
             if old:
                 kv(["HDEL", "imgs:" + sub] + [k for k, _ in old])
             log_event("image", "مهمه: " + text[:250])
-            return True, {"type": "image", "id": iid, "url": res["url"]}
+            return True, {"type": "image", "id": iid, "url": "/api/imgs?id=" + iid}
         if kind == "site":
             sid = str(task.get("sid") or "")
             code_old = ""
