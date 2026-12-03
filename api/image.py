@@ -120,7 +120,7 @@ def gen_gemini_image(prompt_en):
     payload = {"contents": [{"role": "user", "parts": [{"text": "Generate an image: " + prompt_en}]}],
                "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}}
     last = None
-    for m in ("gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
+    for m in ("gemini-3.1-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
         url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
         try:
             req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
