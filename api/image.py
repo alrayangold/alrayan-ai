@@ -162,9 +162,32 @@ def blob_put(pathname, raw, ctype):
         return None
 
 
+def gen_pollinations(prompt_en, sub):
+    """Generate via Pollinations gen API (account key) and host on Blob. Returns URL or raises."""
+    key = os.environ.get("POLLINATIONS_KEY", "")
+    if not key:
+        raise Exception("no pollinations key")
+    seed = int.from_bytes(os.urandom(3), "big")
+    u = "https://gen.pollinations.ai/image/%s?model=black-forest-labs/flux.1-schnell&width=768&height=768&seed=%d" % (
+        urllib.parse.quote(prompt_en), seed)
+    req = urllib.request.Request(u, headers={"Authorization": "Bearer " + key})
+    with urllib.request.urlopen(req, timeout=45) as r:
+        raw = r.read()
+    if len(raw) < 5000:
+        raise Exception("pollinations bad response")
+    url = blob_put("img/%s/%s.jpg" % (sub, os.urandom(6).hex()), raw, "image/jpeg")
+    if not url:
+        import base64
+        url = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+    return url
+
+
 def gen_and_host(prompt_en, sub):
     """Generate one image and host it on Blob. Returns URL or raises."""
-    raw, mime = gen_gemini_image(prompt_en)
+    try:
+        raw, mime = gen_gemini_image(prompt_en)
+    except Exception:
+        return gen_pollinations(prompt_en, sub)
     ext = "png" if "png" in mime else ("webp" if "webp" in mime else "jpg")
     url = blob_put("img/%s/%s.%s" % (sub, os.urandom(6).hex(), ext), raw, mime)
     if not url:
