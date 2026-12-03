@@ -145,6 +145,7 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
     <button type="button" id="edt" onclick="location.href='/editor'">✂️ تعديل</button>
     <button type="button" id="pic">📷 تحليل صورة</button>
     <button type="button" id="spk">🔊 نطق</button>
+    <button type="button" id="installBtn" style="display:none">📲 ثبّت التطبيق</button>
   </div>
   <div id="row">
     <button type="button" id="plus" aria-label="أدوات">＋</button>
@@ -719,7 +720,7 @@ async function makeVideo(topic) {
     try {
       initVAC(); AC = VAC;
       if (!AC) throw new Error("no audio context");
-      if (AC.state === "suspended") { try { await AC.resume(); } catch (e) {} }
+      if (AC.state === "suspended") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
       const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
       const speakOne = async (it, tries) => {
         for (let att = 0; att < tries && !it.abuf; att++) {
@@ -736,7 +737,7 @@ async function makeVideo(topic) {
       const missing = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
       if (missing.length) { say("🎙️ بحاول تاني للمشاهد اللي ماطلعش صوتها..."); await sleep(15000); for (const i of missing) { await speakOne(items[i], 3); await sleep(2500); } }
       withAudio = items.filter(x => x.abuf).length;
-      if (withAudio && AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
+      if (withAudio && AC.state !== "running") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
       if (withAudio && AC.state === "running") vdest = AC.createMediaStreamDestination();
       else if (withAudio) { voiceErr = "audio context " + AC.state; withAudio = 0; }
     } catch (e) { AC = null; voiceErr = String(e && e.message || e).slice(0, 80); }
@@ -815,6 +816,19 @@ async function makeVideo(topic) {
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
 }
+let deferredInstall = null;
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); deferredInstall = e;
+  const b = document.getElementById("installBtn"); if (b && !matchMedia("(display-mode: standalone)").matches) b.style.display = "";
+});
+window.addEventListener("appinstalled", () => { deferredInstall = null; const b = document.getElementById("installBtn"); if (b) b.style.display = "none"; });
+document.getElementById("installBtn").onclick = async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  try { await deferredInstall.userChoice; } catch (e) {}
+  deferredInstall = null; document.getElementById("installBtn").style.display = "none";
+};
 document.getElementById("vid").onclick = () => {
   const t = document.getElementById("t"), text = t.value.trim();
   if (!text) { add("اكتب موضوع الفيديو الأول (مثال: فيديو عن الأهرامات) وبعدين اضغط 🎬 فيديو.", "b"); return; }
