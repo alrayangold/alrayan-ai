@@ -153,6 +153,7 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
     <button type="button" id="plus" aria-label="أدوات">＋</button>
     <input id="t" placeholder="اكتب رسالتك..." autocomplete="off" enterkeyhint="send">
     <button type="button" id="mic" aria-label="تسجيل صوت">🎤</button>
+    <button type="button" id="vmode" aria-label="محادثة صوتية" title="محادثة صوتية متواصلة">🎙️</button>
     <button id="send" aria-label="إرسال">➤</button>
   </div>
   <input type="file" id="picf" accept="image/jpeg,image/png,image/webp" style="display:none">
@@ -271,6 +272,55 @@ document.getElementById("mic").onclick = () => {
   };
   rec.onerror = () => add("ماسمعتش كويس، جرّب تاني.", "b");
   rec.start();
+};
+let vMode = false, vRec = null, vPause = false, vTimer = null;
+function vMicUI() {
+  const b = document.getElementById("vmode");
+  b.style.background = vMode ? "#f5c542" : "";
+  b.style.borderRadius = "12px";
+}
+function vListen() {
+  if (!vMode || vPause) return;
+  try { if (vRec) vRec.abort(); } catch (e) {}
+  vRec = new SR();
+  vRec.lang = "ar-EG"; vRec.interimResults = false; vRec.maxAlternatives = 1;
+  vRec.onresult = (ev) => {
+    const txt = (ev.results[ev.results.length - 1][0].transcript || "").trim();
+    if (!txt) return;
+    vPause = true;
+    try { if (audioEl) audioEl.pause(); } catch (e) {}
+    try { speechSynthesis.cancel(); } catch (e) {}
+    document.getElementById("t").value = txt;
+    document.getElementById("f").requestSubmit();
+    vWaitReply();
+  };
+  vRec.onerror = () => { if (vMode && !vPause) setTimeout(vListen, 1200); };
+  vRec.onend = () => { if (vMode && !vPause) setTimeout(vListen, 300); };
+  try { vRec.start(); } catch (e) { setTimeout(vListen, 1200); }
+}
+function vWaitReply() {
+  if (vTimer) clearInterval(vTimer);
+  vTimer = setInterval(() => {
+    const typing = !!document.querySelector(".typing");
+    const playing = (audioEl && !audioEl.paused && !audioEl.ended);
+    if (!vMode) { clearInterval(vTimer); return; }
+    if (!typing && !playing) { clearInterval(vTimer); vPause = false; vListen(); }
+  }, 800);
+}
+document.getElementById("vmode").onclick = () => {
+  unlock();
+  if (vMode) {
+    vMode = false; vPause = false;
+    try { if (vRec) vRec.abort(); } catch (e) {}
+    if (vTimer) clearInterval(vTimer);
+    vMicUI();
+    add("🎙️ الوضع الصوتي اتقفل.", "b");
+    return;
+  }
+  if (!SR) { add("المحادثة الصوتية بتحتاج Chrome أو متصفح حديث على أندرويد.", "b"); return; }
+  vMode = true; vMicUI();
+  add("🎙️ الوضع الصوتي شغال: اتكلم وأنا هرد عليك بصوتي. اضغط 🎙️ تاني للإيقاف.", "b");
+  vListen();
 };
 function showHero() {
   log.innerHTML = '<div id="hero"><img src="/icon.png" alt="" width="76" height="76"><h1>أهلاً بيك في الريان AI</h1><p>اسألني في أي حاجة، أو اضغط ＋ علشان تعمل صورة أو فيديو أو موقع.</p><button type="button" id="hbtn">ابدأ محادثة</button></div>';
