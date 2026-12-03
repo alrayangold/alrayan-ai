@@ -143,6 +143,10 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
     <button type="button" id="img">🎨 صورة من وصف</button>
     <button type="button" id="bld">🛠️ موقع</button>
     <button type="button" id="vid">🎬 فيديو</button>
+    <select id="styleSel" title="ستايل الفيديو" style="background:#15161c;color:#f5c542;border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:6px 4px;font-size:13px">
+      <option value="cartoon">🎞️ كرتوني</option>
+      <option value="realistic">🎞️ واقعي</option>
+    </select>
     <select id="voiceSel" title="صوت التعليق" style="background:#15161c;color:#f5c542;border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:6px 4px;font-size:13px">
       <option value="auto">🎙️ صوت تلقائي</option>
       <option value="ar-EG-ShakirNeural">🎙️ رجل (شاكر)</option>
@@ -803,7 +807,8 @@ async function makeVideo(topic) {
   const st = add("🎬 بكتب السيناريو...", "b");
   const say = (s) => { st.textContent = s; log.scrollTop = log.scrollHeight; };
   try {
-    const p = await postJSON("/vplan", { topic, scenes: 5 });
+    const vstyle = (document.getElementById("styleSel") || {}).value || "cartoon";
+    const p = await postJSON("/vplan", { topic, scenes: 5, style: vstyle });
     if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
     const scenes = p.d.scenes;
     const tone = p.d.tone || "calm";
@@ -943,11 +948,14 @@ async function makeVideo(topic) {
           ctx.globalAlpha = Math.min(1, t / 0.4);
           ctx.drawImage(it.bmp, (W - w) / 2 + (k - 0.5) * 20, (H - h) / 2, w, h);
           ctx.globalAlpha = 1;
-          const g = ctx.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.8)");
-          ctx.fillStyle = g; ctx.fillRect(0, H * 0.62, W, H * 0.38);
-          ctx.fillStyle = "#fff"; ctx.font = "bold 30px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
-          const lines = wrapLines(ctx, it.text, W - 70), y0 = H - 70 - (lines.length - 1) * 42;
-          lines.forEach((ln, i) => { ctx.shadowColor = "#000"; ctx.shadowBlur = 6; ctx.fillText(ln, W / 2, y0 + i * 42); ctx.shadowBlur = 0; });
+          ctx.font = "bold 26px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+          const lines = wrapLines(ctx, it.text, W - 110);
+          const lh = 40, padY = 16, boxH = lines.length * lh + padY * 2, boxX = 26, boxW = W - 52, boxY = H - boxH - 40;
+          ctx.fillStyle = "rgba(9,15,45,0.85)";
+          ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 20); ctx.fill();
+          ctx.strokeStyle = "rgba(245,197,66,0.35)"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#f5c542";
+          lines.forEach((ln, i) => { ctx.fillText(ln, W / 2, boxY + padY + 27 + i * lh); });
           ctx.font = "bold 20px system-ui, sans-serif"; ctx.fillStyle = "#f5c542"; ctx.fillText("الريان AI", W / 2, 40);
           if (analyser) { try { analyser.getByteTimeDomainData(adata); for (let q = 0; q < adata.length; q += 2) { const dv = Math.abs(adata[q] - 128); if (dv > maxDev) maxDev = dv; } } catch (e) {} }
           if (t < dur) requestAnimationFrame(frame); else res();
@@ -1014,6 +1022,8 @@ document.getElementById("installBtn").onclick = async () => {
 };
 const vsEl = document.getElementById("voiceSel");
 if (vsEl) { vsEl.value = localStorage.getItem("vvoice") || "auto"; vsEl.onchange = () => localStorage.setItem("vvoice", vsEl.value); }
+const stEl = document.getElementById("styleSel");
+if (stEl) { stEl.value = localStorage.getItem("vstyle") || "cartoon"; stEl.onchange = () => localStorage.setItem("vstyle", stEl.value); }
 document.getElementById("vid").onclick = () => {
   const t = document.getElementById("t"), text = t.value.trim();
   if (!text) { add("اكتب موضوع الفيديو الأول (مثال: فيديو عن الأهرامات) وبعدين اضغط 🎬 فيديو.", "b"); return; }
