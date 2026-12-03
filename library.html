@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مكتبتي — الريان AI</title>
+<link rel="icon" href="/icon.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0b0b0d; color: #eee; min-height: 100vh; }
+header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(245,197,66,.2); position: sticky; top: 0; background: #0b0b0d; z-index: 5; }
+header img { width: 38px; height: 38px; border-radius: 10px; }
+header h1 { font-size: 19px; color: #f5c542; flex: 1; }
+header a.back { color: #8ab4f8; text-decoration: none; font-size: 15px; padding: 6px 12px; border: 1px solid rgba(138,180,248,.35); border-radius: 10px; }
+main { max-width: 1000px; margin: 0 auto; padding: 18px 14px 60px; }
+h2 { color: #f5c542; font-size: 17px; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
+h2 .cnt { color: #888; font-size: 13px; font-weight: normal; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.card { background: #15161c; border: 1px solid rgba(245,197,66,.15); border-radius: 14px; overflow: hidden; }
+.card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #000; cursor: pointer; }
+.card video { width: 100%; aspect-ratio: 9/16; max-height: 420px; object-fit: contain; display: block; background: #000; }
+.card .meta { padding: 8px 10px; font-size: 12px; color: #999; }
+.card .meta .q { color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.card .acts { display: flex; gap: 6px; padding: 0 10px 10px; }
+.card .acts a, .card .acts button { flex: 1; text-align: center; font-size: 12.5px; padding: 6px 4px; border-radius: 8px; border: 0; background: rgba(245,197,66,.15); color: #f5c542; text-decoration: none; cursor: pointer; }
+.card .acts button.del { background: rgba(255,80,80,.12); color: #ff9a9a; }
+.empty { text-align: center; color: #777; padding: 50px 20px; font-size: 15px; line-height: 2; }
+.empty a { color: #f5c542; }
+#msg { text-align: center; color: #888; padding: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/icon.png" alt="">
+  <h1>📚 مكتبتي</h1>
+  <a class="back" href="/">← الشات</a>
+</header>
+<main>
+  <div id="msg">بحمّل مكتبتك...</div>
+  <h2 id="vidsH" style="display:none">🎬 الفيديوهات <span class="cnt" id="vidsC"></span></h2>
+  <div class="grid" id="vids"></div>
+  <h2 id="imgsH" style="display:none">🎨 الصور <span class="cnt" id="imgsC"></span></h2>
+  <div class="grid" id="imgs"></div>
+</main>
+<script>
+const msg = document.getElementById('msg');
+const fmtD = (t) => new Date(t * 1000).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) + ' — ' + new Date(t * 1000).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+const fmtS = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : Math.round(n / 1024) + ' كيلو';
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+  if (r.status === 401) return { auth: false };
+  try { return await r.json(); } catch (e) { return {}; }
+}
+async function delImage(id, card) {
+  const r = await post('/imgs', { action: 'delete', id });
+  if (r.ok) { card.remove(); }
+}
+async function load() {
+  const [v, im] = await Promise.all([
+    post('/history', { action: 'vlist' }),
+    post('/imgs', { action: 'list' })
+  ]);
+  if (v.auth === false || im.auth === false) {
+    msg.innerHTML = 'سجّل دخولك الأول من <a href="/" style="color:#f5c542">الصفحة الرئيسية</a> وبعدين ارجع هنا.';
+    return;
+  }
+  const vids = (v.items || []), imgs = (im.items || []);
+  if (!vids.length && !imgs.length) {
+    msg.innerHTML = 'مكتبتك فاضية لسه ✨<br>اعمل صورة أو فيديو من <a href="/">الشات</a> وهتلاقيها هنا محفوظة على حسابك.';
+    return;
+  }
+  msg.style.display = 'none';
+  if (vids.length) {
+    document.getElementById('vidsH').style.display = '';
+    document.getElementById('vidsC').textContent = '(' + vids.length + ' من ' + (v.cap || 5) + ')';
+    const g = document.getElementById('vids');
+    vids.forEach(it => {
+      const c = document.createElement('div'); c.className = 'card';
+      const vd = document.createElement('video'); vd.src = it.url; vd.controls = true; vd.playsInline = true; vd.preload = 'metadata';
+      c.appendChild(vd);
+      const m = document.createElement('div'); m.className = 'meta';
+      m.innerHTML = '<div class="q">' + (it.title || 'فيديو') + '</div><div>' + fmtD(it.ts) + (it.size ? ' · ' + fmtS(it.size) : '') + '</div>';
+      c.appendChild(m);
+      const ac = document.createElement('div'); ac.className = 'acts';
+      const a = document.createElement('a'); a.href = it.downloadUrl || it.url; a.download = (it.title || 'video') + '.' + (it.ext || 'mp4'); a.textContent = '⬇️ تنزيل'; a.target = '_blank';
+      ac.appendChild(a);
+      c.appendChild(ac);
+      g.appendChild(c);
+    });
+  }
+  if (imgs.length) {
+    document.getElementById('imgsH').style.display = '';
+    document.getElementById('imgsC').textContent = '(' + imgs.length + ')';
+    const g = document.getElementById('imgs');
+    imgs.forEach(it => {
+      const c = document.createElement('div'); c.className = 'card';
+      const img = document.createElement('img'); img.src = it.url; img.loading = 'lazy'; img.alt = it.q || 'صورة';
+      img.onclick = () => window.open(it.url, '_blank');
+      c.appendChild(img);
+      const m = document.createElement('div'); m.className = 'meta';
+      m.innerHTML = '<div class="q">' + (it.q || 'صورة') + '</div><div>' + fmtD(it.t) + '</div>';
+      c.appendChild(m);
+      const ac = document.createElement('div'); ac.className = 'acts';
+      const a = document.createElement('a'); a.href = it.url; a.download = 'alrayan-image.jpg'; a.textContent = '⬇️ تنزيل'; a.target = '_blank';
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '🗑️ امسح';
+      d.onclick = () => { d.disabled = true; delImage(it.id, c); };
+      ac.appendChild(a); ac.appendChild(d);
+      c.appendChild(ac);
+      g.appendChild(c);
+    });
+  }
+}
+load();
+</script>
+</body>
+</html>
