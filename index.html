@@ -337,6 +337,7 @@ async function genImage(text) {
     urls.forEach((u) => {
       const cell = document.createElement("div");
       const im = new Image();
+      im.crossOrigin = "anonymous";
       im.style.cssText = "width:100%;border-radius:10px;display:block";
       im.onload = () => { const dl = addImgDownload(cell, u); dl.style.fontSize = "12px"; dl.style.padding = "5px 8px"; saveImage(im, text, cell, dl); };
       im.src = u;
