@@ -90,14 +90,25 @@ def check_image(img):
 SEARCH_RE = re.compile(r"(ابحث|دوّر|دور عن|تقرير|مصادر|بحث عن|بحث|search|sources|report)", re.I)
 
 
+Q_CLEAN = re.compile(r"^\s*(?:من فضلك|لو سمحت|ممكن|يا ريان)?\s*(?:ابحث(?:\s+لي)?\s+عن|ابحث|دوّر(?:\s+لي)?\s+(?:عن|على)|دور(?:\s+لي)?\s+(?:عن|على)|(?:اعمل|اعمللي|اكتب|اكتبلي|هات|عايز|عاوز)\s+(?:لي\s+|لى\s+)?تقرير(?:\s+بمصادر)?\s+عن|تقرير(?:\s+بمصادر)?\s+عن|تقرير|بحث\s+عن|بحث|search(?:\s+for)?|report(?:\s+about)?)\s*[:\-—]?\s*", re.I)
+
+
 def web_search(query):
     """Free web search: Bing RSS, topped up with Wikipedia. Returns list of {t, u, s}. Never raises."""
     import urllib.parse as _up, html as _h
-    q = _up.quote(str(query)[:300])
+    q0 = str(query)[:300]
+    for _ in range(3):
+        q2 = Q_CLEAN.sub("", q0).strip(" ؟?!.")
+        if q2 == q0 or not q2:
+            break
+        q0 = q2
+    if not q0:
+        q0 = str(query)[:300]
+    q = _up.quote(q0)
     out = []
     try:
         req = urllib.request.Request("https://www.bing.com/search?q=%s&format=rss&count=8" % q, None,
-                                     {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+                                     {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept-Language": "ar,eg;q=0.9,en;q=0.5"})
         with urllib.request.urlopen(req, timeout=5) as r:
             xml = r.read().decode("utf-8", "replace")
         for it in re.findall(r"<item>(.*?)</item>", xml, re.S)[:6]:
