@@ -27,6 +27,22 @@ def log_event(kind, text=""):
     kv(*cmds)
 
 
+def tts_edge(text):
+    """Free Microsoft Edge neural TTS fallback (ar-EG male voice). Returns base64 mp3."""
+    import asyncio, io, edge_tts
+    async def _run():
+        buf = io.BytesIO()
+        c = edge_tts.Communicate(text, "ar-EG-ShakirNeural")
+        async for chunk in c.stream():
+            if chunk.get("type") == "audio":
+                buf.write(chunk["data"])
+        return buf.getvalue()
+    mp3 = asyncio.run(_run())
+    if len(mp3) < 2000:
+        raise ValueError("edge empty")
+    return base64.b64encode(mp3).decode()
+
+
 def tts(text, voice, rounds=2):
     key = os.environ.get("GEMINI_API_KEY", "")
     last = None
@@ -150,7 +166,10 @@ class handler(BaseHTTPRequestHandler):
             text = str(json.loads(self.rfile.read(n))["text"]).strip()[:900]
             if not text:
                 return self._send({"error": "no text"}, 400)
-            w = tts(text, "Charon")
+            try:
+                w = tts(text, "Charon")
+            except Exception:
+                w = tts_edge(text)
             log_event("voice")
             self._send({"wav": w})
         except Exception as _e:
