@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/py",
+      "destination": "/py.html"
+    },
+    {
       "source": "/library",
       "destination": "/library.html"
     },
