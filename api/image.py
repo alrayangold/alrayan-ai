@@ -162,12 +162,13 @@ def blob_put(pathname, raw, ctype):
         return None
 
 
-def gen_pollinations(prompt_en, sub):
+def gen_pollinations(prompt_en, sub, seed=None):
     """Generate via Pollinations gen API (account key, env POLLINATIONS_KEY) and host on Blob. Returns URL or raises."""
     key = os.environ.get("POLLINATIONS_KEY", "")
     if not key:
         raise Exception("no pollinations key")
-    seed = int.from_bytes(os.urandom(3), "big")
+    if seed is None:
+        seed = int.from_bytes(os.urandom(3), "big")
     u = "https://gen.pollinations.ai/image/%s?model=black-forest-labs/flux.1-schnell&width=768&height=768&seed=%d" % (
         urllib.parse.quote(prompt_en), seed)
     req = urllib.request.Request(u, headers={"Authorization": "Bearer " + key})
@@ -182,12 +183,12 @@ def gen_pollinations(prompt_en, sub):
     return url
 
 
-def gen_and_host(prompt_en, sub):
+def gen_and_host(prompt_en, sub, seed=None):
     """Generate one image and host it on Blob. Returns URL or raises."""
     try:
         raw, mime = gen_gemini_image(prompt_en)
     except Exception:
-        return gen_pollinations(prompt_en, sub)
+        return gen_pollinations(prompt_en, sub, seed)
     ext = "png" if "png" in mime else ("webp" if "webp" in mime else "jpg")
     url = blob_put("img/%s/%s.%s" % (sub, os.urandom(6).hex(), ext), raw, mime)
     if not url:
@@ -223,6 +224,10 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": _m, "login": _c == 401}, _c)
         try:
             prompt = str(body["prompt"])[:1000].strip()
+            try:
+                seed = int(body.get("seed")) % 1000000
+            except Exception:
+                seed = None
             if not prompt:
                 return self._send({"error": "اكتب وصف الصورة"}, 400)
             try:
@@ -258,7 +263,7 @@ class handler(BaseHTTPRequestHandler):
             _sub = (_sess or {}).get("sub") or "anon"
             _sub = _re.sub(r"[^0-9a-f]", "", str(_sub))[:16] or "anon"
             try:
-                url = gen_and_host(en, _sub)
+                url = gen_and_host(en, _sub, seed)
                 log_event("image", prompt + " hosted")
                 return self._send({"url": url, "prompt": en, "hosted": True})
             except Exception:
