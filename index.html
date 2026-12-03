@@ -743,12 +743,13 @@ async function makeVideo(topic) {
     const vtracks = cv.captureStream(30).getVideoTracks();
     const atracks = vdest ? vdest.stream.getAudioTracks() : [];
     const stream = new MediaStream(vtracks.concat(atracks));
-    let analyser = null, adata = null, maxDev = 0;
+    let analyser = null, adata = null, maxDev = 0, meterGain = null, tapGain = null, meterOk = false;
     if (vdest) {
       try {
-        const gtap = AC.createGain(); gtap.gain.value = 0.00001; vdest.connect(gtap); gtap.connect(AC.destination);
-        analyser = AC.createAnalyser(); analyser.fftSize = 1024; vdest.connect(analyser); adata = new Uint8Array(analyser.fftSize);
-      } catch (e) {}
+        analyser = AC.createAnalyser(); analyser.fftSize = 1024; adata = new Uint8Array(analyser.fftSize);
+        meterGain = AC.createGain(); meterGain.connect(analyser);
+        tapGain = AC.createGain(); tapGain.gain.value = 0.00001; tapGain.connect(AC.destination);
+      } catch (e) { analyser = null; meterGain = null; }
     }
     const types = vdest ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
@@ -756,10 +757,20 @@ async function makeVideo(topic) {
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const done = new Promise(res => rec.onstop = res);
+    if (analyser && meterGain) {
+      try {
+        const to = AC.createOscillator(), tg = AC.createGain(); tg.gain.value = 0.4;
+        to.connect(tg); tg.connect(meterGain); to.start();
+        await sleep(200);
+        analyser.getByteTimeDomainData(adata);
+        for (let q = 0; q < adata.length; q++) { const dv = Math.abs(adata[q] - 128); if (dv > maxDev) maxDev = dv; }
+        to.stop(); meterOk = maxDev > 10; maxDev = 0;
+      } catch (e) { meterOk = false; maxDev = 0; }
+    }
     rec.start(500);
     for (const it of items) {
       const dur = it.dur, t0 = performance.now();
-      if (it.abuf && vdest) { try { const s2 = AC.createBufferSource(); s2.buffer = it.abuf; s2.connect(vdest); s2.start(); } catch (e) {} }
+      if (it.abuf && vdest) { try { const s2 = AC.createBufferSource(); s2.buffer = it.abuf; s2.connect(vdest); if (meterGain) s2.connect(meterGain); if (tapGain) s2.connect(tapGain); s2.start(); } catch (e) {} }
       const sc = Math.max(W / it.bmp.width, H / it.bmp.height);
       await new Promise(res => {
         const frame = () => {
@@ -782,7 +793,7 @@ async function makeVideo(topic) {
       });
     }
     await sleep(300); rec.stop(); await done;
-    if (vdest && withAudio && maxDev < 3) { withAudio = 0; voiceErr = "device recorded silence, level " + maxDev; }
+    if (vdest && withAudio && meterOk && maxDev < 3) { withAudio = 0; voiceErr = "device recorded silence, level " + maxDev; }
     const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
     let voiceNote = "";
     if (!withAudio && voiceErr.indexOf("device recorded") === 0) voiceNote = " ⚠️ (المتصفح ده سجّل الفيديو من غير صوت — جرّب تفتح الموقع من متصفح Chrome مباشرة مش من جوه تطبيق)";
@@ -795,7 +806,7 @@ async function makeVideo(topic) {
     a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; st.appendChild(a);
     const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
     st.appendChild(note); log.scrollTop = log.scrollHeight;
-    window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, audio: withAudio, ac: (VAC ? VAC.state : "none"), level: maxDev, voiceErr: voiceErr, ua: navigator.userAgent.slice(0, 160) };
+    window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, audio: withAudio, ac: (VAC ? VAC.state : "none"), meter: meterOk, level: maxDev, voiceErr: voiceErr, ua: navigator.userAgent.slice(0, 160) };
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
 }
