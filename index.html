@@ -1095,7 +1095,8 @@ async function makeVideo(topic) {
     const scenes = p.d.scenes;
     const tone = p.d.tone || "calm";
     const SHK = "ar-EG-ShakirNeural", SLM = "ar-EG-SalmaNeural";
-    const VM = [{ v: SHK, pitch: "+0Hz", rate: "-10%" }, { v: SHK, pitch: "+0Hz", rate: "-4%" }], VF = [{ v: SLM, pitch: "+0Hz", rate: "-10%" }, { v: SLM, pitch: "+0Hz", rate: "-4%" }];
+    const VM = [{ v: SHK, pitch: "+6Hz", rate: "-8%" }, { v: SHK, pitch: "+12Hz", rate: "-4%" }, { v: SHK, pitch: "-8Hz", rate: "-12%" }, { v: SHK, pitch: "+2Hz", rate: "-2%" }];
+    const VF = [{ v: SLM, pitch: "+6Hz", rate: "-8%" }, { v: SLM, pitch: "+12Hz", rate: "-4%" }, { v: SLM, pitch: "-8Hz", rate: "-12%" }, { v: SLM, pitch: "+2Hz", rate: "-2%" }];
     const uvSel = document.getElementById("voiceSel");
     const uv = uvSel ? uvSel.value : "auto";
     const narratorVoice = (uv && uv !== "auto") ? uv : SHK;
