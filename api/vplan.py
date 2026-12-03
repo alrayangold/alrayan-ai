@@ -1,15 +1,26 @@
 import json, os, re, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
-SYSTEM = ("You write narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
+SYSTEM_BASE = ("You write narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
           '{"title":"short title","tone":"one of: calm, excited, funny, dramatic",'
+          '"characters":[{"name":"short recurring character name","g":"m or f","look":"complete English visual description: age, skin, hair, face, outfit and its colors"}],'
           '"scenes":[{"narration":"2-4 sentences in Egyptian Arabic, around 320 characters, max 340 characters, plain text, no emojis",'
           '"image":"vivid English image prompt for this scene, no text in the image",'
           '"lines":[{"who":"narrator or short character name","g":"m or f","say":"this speaker exact words in Egyptian Arabic, 1-2 sentences, plain text"}]}]}. '
-          "Pick the tone that fits the topic. Include \"lines\" ONLY when the scene is a dialogue between two or more characters: "
+          "Pick the tone that fits the topic. Define 1 to 3 recurring characters that fit the story (skip characters entirely for abstract topics with no people). "
+          "In EVERY scene image prompt where a character appears, repeat that character's full look text word-for-word so the character looks identical in every scene. "
+          "Include \"lines\" ONLY when the scene is a dialogue between two or more characters: "
           "split the narration into spoken lines in order (a line's words must be part of the narration), give each character a consistent name across scenes, "
           "and set g from the character (female for أم, ست, بنت, female names; male otherwise). Omit \"lines\" for plain narration scenes. "
           "Use exactly the requested number of scenes, a clear story from hook to ending, and keep the facts honest and simple.")
+STYLE_SYS = {
+    "cartoon": " Art direction for every image prompt: vibrant flat vector cartoon illustration, bold clean outlines, rich saturated colors with deep blue and gold accents, Egyptian atmosphere (streets, markets, pyramids, Nile) when it fits the topic, soft cel shading, no text or words in the image.",
+    "realistic": " Art direction for every image prompt: cinematic realistic photograph, rich natural detail, warm cinematic lighting, shallow depth of field, no text or words in the image.",
+}
+STYLE_IMG = {
+    "cartoon": ", vibrant flat vector cartoon illustration, bold clean outlines, rich saturated colors, deep blue and gold palette, Egyptian vibe, soft cel shading, no text, vertical 9:16",
+    "realistic": ", cinematic realistic photo, warm cinematic light, rich detail, no text, vertical 9:16",
+}
 
 
 def gpost(payload, tmax=20, total=55):
@@ -139,7 +150,8 @@ class handler(BaseHTTPRequestHandler):
             scenes = max(2, min(5, int(body.get("scenes", 4))))
             if not topic:
                 return self._send({"error": "اكتب موضوع الفيديو"}, 400)
-            payload = {"system_instruction": {"parts": [{"text": SYSTEM}]},
+            style = "cartoon" if str(body.get("style", "cartoon")).lower().startswith("cart") else "realistic"
+            payload = {"system_instruction": {"parts": [{"text": SYSTEM_BASE + STYLE_SYS[style]}]},
                        "contents": [{"role": "user", "parts": [{"text": "Topic: %s\nNumber of scenes: %d" % (topic, scenes)}]}],
                        "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 4000}}
             data = gpost(payload, 25, 55)
@@ -150,7 +162,8 @@ class handler(BaseHTTPRequestHandler):
             for s in plan.get("scenes", [])[:scenes]:
                 if not (s.get("narration") and s.get("image")):
                     continue
-                sc = {"narration": str(s.get("narration", ""))[:340], "image": str(s.get("image", ""))[:400]}
+                sfx = STYLE_IMG[style]
+                sc = {"narration": str(s.get("narration", ""))[:340], "image": (str(s.get("image", ""))[:400 - len(sfx)] + sfx)}
                 lines2 = []
                 for ln in (s.get("lines") or [])[:8]:
                     say_ = str(ln.get("say", "")).strip()[:220]
@@ -166,7 +179,13 @@ class handler(BaseHTTPRequestHandler):
             tone = str(plan.get("tone", "calm"))[:12]
             if tone not in ("calm", "excited", "funny", "dramatic"):
                 tone = "calm"
-            self._send({"title": str(plan.get("title", ""))[:80], "tone": tone, "scenes": out})
+            chars = []
+            for c in (plan.get("characters") or [])[:4]:
+                nm = str(c.get("name", "")).strip()[:24]
+                if nm:
+                    chars.append({"name": nm, "g": "f" if str(c.get("g", "")).lower().startswith("f") else "m",
+                                  "look": str(c.get("look", ""))[:220]})
+            self._send({"title": str(plan.get("title", ""))[:80], "tone": tone, "characters": chars, "scenes": out})
         except urllib.error.HTTPError as e:
             msg = str(e.reason)[:120] if e.code == 404 else str(e.code)
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % msg}, 502)
