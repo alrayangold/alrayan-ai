@@ -664,6 +664,16 @@ const VMAKE_RE = /(اعمل|اعملي|اعمللي|عايز|عاوز|ابغى|�
 function isVideoRequest(t) { return VIDEO_RE.test(t) && VMAKE_RE.test(t) && t.length < 500; }
 let videoBusy = false;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let VAC = null;
+function initVAC() {
+  try {
+    if (!VAC) VAC = new (window.AudioContext || window.webkitAudioContext)();
+    if (VAC.state === "suspended") VAC.resume();
+  } catch (e) {}
+}
+document.addEventListener("pointerdown", initVAC);
+document.addEventListener("touchend", initVAC);
+document.addEventListener("click", initVAC);
 async function postJSON(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   let d = {}; try { d = await r.json(); } catch (e) {}
@@ -705,9 +715,10 @@ async function makeVideo(topic) {
       items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
     }
     say("🎙️ بسجّل التعليق الصوتي...");
-    let AC = null, vdest = null, withAudio = 0;
+    let AC = null, vdest = null, withAudio = 0, voiceErr = "";
     try {
-      AC = new (window.AudioContext || window.webkitAudioContext)();
+      initVAC(); AC = VAC;
+      if (!AC) throw new Error("no audio context");
       if (AC.state === "suspended") { try { await AC.resume(); } catch (e) {} }
       const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
       await Promise.all(items.map(async (it) => {
@@ -716,19 +727,22 @@ async function makeVideo(topic) {
             const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text.slice(0, 350) }) });
             const d = await r.json();
             if (d.wav) it.abuf = await AC.decodeAudioData(b64toAB(d.wav));
-          } catch (e) { await sleep(1500); }
+            else voiceErr = String(d.error || ("HTTP " + r.status)).slice(0, 80);
+          } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); await sleep(1500); }
         }
         if (it.abuf) it.dur = Math.min(14, Math.max(it.dur, it.abuf.duration + 0.4));
       }));
       withAudio = items.filter(x => x.abuf).length;
-      if (withAudio) vdest = AC.createMediaStreamDestination();
-    } catch (e) { AC = null; }
+      if (withAudio && AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
+      if (withAudio && AC.state === "running") vdest = AC.createMediaStreamDestination();
+      else if (withAudio) { voiceErr = "audio context " + AC.state; withAudio = 0; }
+    } catch (e) { AC = null; voiceErr = String(e && e.message || e).slice(0, 80); }
     say("🎞️ بجمّع الفيديو" + (withAudio ? " بالصوت" : "") + "... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
     const W = 540, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     const stream = cv.captureStream(30);
     if (vdest) { const at = vdest.stream.getAudioTracks()[0]; if (at) stream.addTrack(at); }
-    const types = vdest ? ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"] : ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const types = vdest ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
     if (!mime) { say("المتصفح ده مبيدعمش تسجيل الفيديو. جرّب Chrome."); return; }
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
@@ -760,14 +774,17 @@ async function makeVideo(topic) {
     }
     await sleep(300); rec.stop(); await done;
     const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
-    st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic) + (withAudio ? "" : " (بدون صوت — خدمة الصوت مشغولة دلوقتي)");
-    const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
+    let voiceNote = "";
+    if (!withAudio) voiceNote = " ⚠️ (بدون صوت — خدمة الصوت مشغولة دلوقتي، جرّب تاني بعد شوية)";
+    else if (withAudio < items.length) voiceNote = " (الصوت اتسجل في " + withAudio + " من " + items.length + " مشاهد بس)";
+    st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic) + voiceNote;
+    const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.muted = false; vd.volume = 1; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
     st.appendChild(vd);
     const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ نزّل الفيديو (" + ext + ")";
     a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; st.appendChild(a);
     const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
     st.appendChild(note); log.scrollTop = log.scrollHeight;
-    window.__videoDone = { size: blob.size, type: blob.type, scenes: items.length, audio: withAudio };
+    window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, audio: withAudio, ac: (VAC ? VAC.state : "none"), voiceErr: voiceErr };
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
 }
