@@ -147,6 +147,7 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
     <button type="button" id="pic">📷 تحليل صورة</button>
     <button type="button" id="spk">🔊 نطق</button>
     <button type="button" id="installBtn" style="display:none">📲 ثبّت التطبيق</button>
+    <a id="libBtn" href="/library.html" style="margin-inline-start:8px">📚 مكتبتي</a>
     <a id="apkBtn" href="/app.apk" download="الريان-AI.apk">⬇️ حمّل التطبيق</a>
   </div>
   <div id="row">
@@ -913,7 +914,8 @@ async function makeVideo(topic) {
     else if (!withAudio) voiceNote = " ⚠️ (بدون صوت — خدمة الصوت مشغولة دلوقتي، جرّب تاني بعد شوية)";
     else if (withAudio < items.length) { const sn = items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0); const quota = items.some(x => !x.abuf && x.verr && x.verr.indexOf("الحد اليومي") >= 0); voiceNote = quota ? " ⚠️ (رصيد الصوت المجاني خلص النهاردة — بيتجدد بكرة، أو اسأل عن الترقية)" : " ⚠️ (الصوت ماطلعش في مشهد " + sn.join(" و") + " — خدمة الصوت مشغولة، جرّب تاني بعد شوية)"; }
     st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic) + voiceNote;
-    const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.muted = false; vd.volume = 1; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
+    st.style.width = "fit-content"; st.style.maxWidth = "100%"; st.style.marginInline = "auto";
+    const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.muted = false; vd.volume = 1; vd.style.cssText = "display:block;width:auto;max-width:min(420px,86vw);max-height:72vh;margin-top:8px;border-radius:10px;background:#000";
     st.appendChild(vd);
     window.__lastVideoBlob = blob;
     const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ تنزيل الفيديو كامل (" + ext + ")";
