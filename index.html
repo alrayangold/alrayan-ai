@@ -309,16 +309,19 @@ async function saveImage(im, prompt, box, dl) {
   } catch (e) { note.textContent = "⚠️ مقدرتش أحفظ الصورة (تقدر تنزّلها)"; }
 }
 let nextImgTry = 0;
-async function fetchImgBlob(url, budgetMs, onTick) {
+async function fetchImgBlob(url, budgetMs, onTick, parallel) {
   const t0 = Date.now();
   for (let att = 0; ; att++) {
-    const hold = nextImgTry - Date.now();
-    if (hold > 0) await sleep(Math.min(hold, 45000));
+    if (!parallel) {
+      const hold = nextImgTry - Date.now();
+      if (hold > 0) await sleep(Math.min(hold, 45000));
+    }
     let status = 0, blob = null;
     try { const r = await fetch(url); status = r.status; if (r.ok) blob = await r.blob(); } catch (e) {}
-    if (blob && blob.size > 1000) { nextImgTry = Date.now() + 2500; return blob; }
+    if (blob && blob.size > 1000) { if (!parallel) nextImgTry = Date.now() + 2500; return blob; }
     if (Date.now() - t0 > budgetMs) return null;
-    if (status === 402 || status === 429) nextImgTry = Math.max(nextImgTry, Date.now() + Math.min(40000, 5000 * (att + 1)));
+    if (parallel) await sleep(Math.min(25000, 3500 * (att + 1)));
+    else if (status === 402 || status === 429) nextImgTry = Math.max(nextImgTry, Date.now() + Math.min(40000, 5000 * (att + 1)));
     else await sleep(3000);
     if (onTick) onTick(att + 1);
   }
@@ -349,11 +352,9 @@ async function genImage(text) {
     if (d.images && d.images.length) { renderImgs(d.images); return; }
     if (d.urls && d.urls.length) {
       wait.textContent = "🎨 الخدمة السريعة مزدحمة، بجرب الطريقة التانية...";
-      const urls = [];
-      for (const u of d.urls) {
-        const bl = await fetchImgBlob(u, 90000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ") — " + urls.length + "/4"; });
-        if (bl) urls.push(URL.createObjectURL(bl));
-      }
+      let done = 0;
+      const results = await Promise.all(d.urls.map(u => fetchImgBlob(u, 90000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ") — جاهز " + done + "/4"; }, true)));
+      const urls = results.filter(Boolean).map(bl => URL.createObjectURL(bl));
       if (urls.length) { renderImgs(urls); return; }
       wait.textContent = "الصور ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; return;
     }
