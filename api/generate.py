@@ -54,6 +54,15 @@ GAME3D_SYSTEM = ("You are an expert 3D game developer. Given a description (usua
 
 GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
 
+PY_SYSTEM = ("You are an expert Python developer. Given a description (usually Arabic), produce ONE complete, "
+             "self-contained Python 3 script implementing a useful phone tool. STRICT RULES: standard library ONLY "
+             "(no pip installs, no external packages); no file, network, or OS access; the program must run "
+             "top-to-bottom in one go and exit; interact ONLY through input() and print(); write every prompt and "
+             "all output in colloquial Egyptian Arabic; keep it short (a few inputs), friendly and fun (emojis "
+             "welcome); end by calling the main function so the program actually runs; no markdown fences, no "
+             "explanations, raw Python code only. If the user gives existing code and an edit request, return the "
+             "full updated script with the requested change applied.")
+
 
 def gengame(desc, code, max_out=16000, system=None):
     text = desc[:2000]
@@ -725,6 +734,24 @@ class handler(BaseHTTPRequestHandler):
                 self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
             except Exception:
                 self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
+            return
+        if act == "pytool":
+            _c, _m = gate(self.headers, "builder")
+            if _c:
+                return self._send({"error": _m, "login": _c == 401}, _c)
+            if not os.environ.get("GEMINI_API_KEY"):
+                return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
+            try:
+                gdesc = str(body.get("description", "")).strip()
+                if not gdesc:
+                    return self._send({"error": "اكتب وصف الأداة الأول"}, 400)
+                pcode = gengame(gdesc, str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
+                log_event("pytool", gdesc)
+                self._send({"code": pcode})
+            except urllib.error.HTTPError as e:
+                return self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
+            except Exception:
+                return self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
             return
         _c, _m = gate(self.headers, "builder")
         if _c:
