@@ -812,6 +812,85 @@ function wrapLines(ctx, text, maxW) {
   for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
+// Patch Duration into a MediaRecorder-produced WebM (EBML) blob.
+async function fixWebmDuration(blob, durationMs) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  const readVint = (p, stripMarker) => {
+    const b = buf[p];
+    let len = 1, mask = 0x80;
+    while (len <= 8 && !(b & mask)) { mask >>= 1; len++; }
+    if (len > 8) return null;
+    let val = stripMarker ? (b & (mask - 1)) : b;
+    for (let i = 1; i < len; i++) val = val * 256 + buf[p + i];
+    return { len: len, val: val };
+  };
+  const readId = (p) => readVint(p, false);
+  const readSize = (p) => readVint(p, true);
+  // top level: expect EBML then Segment
+  let pos = 0;
+  const e0 = readId(pos); if (!e0 || e0.val !== 0x1A45DFA3) return blob;
+  const s0 = readSize(pos + e0.len); pos += e0.len + s0.len + s0.val;
+  const e1 = readId(pos); if (!e1 || e1.val !== 0x18538067) return blob;
+  const segSizePos = pos + e1.len;
+  const segSize = readSize(segSizePos);
+  let p = segSizePos + segSize.len;
+  const segEnd = segSize.val >= Math.pow(2, 7 * segSize.len) - 1 ? buf.length : p + segSize.val;
+  // scan segment children for Info
+  let infoSizePos = -1, infoSizeLen = 0, infoStart = -1, infoEnd = -1;
+  while (p + 4 < segEnd) {
+    const id = readId(p); if (!id) break;
+    const sz = readSize(p + id.len); if (!sz) break;
+    if (id.val === 0x1549A966) { infoSizePos = p + id.len; infoSizeLen = sz.len; infoStart = p + id.len + sz.len; infoEnd = infoStart + sz.val; break; }
+    const unknown = sz.val >= Math.pow(2, 7 * sz.len) - 1;
+    if (unknown) break;
+    p = p + id.len + sz.len + sz.val;
+  }
+  if (infoStart < 0) return blob;
+  // scan Info children for Duration (0x4489)
+  let q = infoStart, durPos = -1;
+  while (q + 3 < infoEnd) {
+    const id = readId(q); if (!id) break;
+    const sz = readSize(q + id.len); if (!sz) break;
+    if (id.val === 0x4489) { durPos = q; break; }
+    q = q + id.len + sz.len + sz.val;
+  }
+  const f64 = new Uint8Array(8);
+  new DataView(f64.buffer).setFloat64(0, durationMs, false);
+  if (durPos >= 0) {
+    const sz = readSize(durPos + 3);
+    if (sz && sz.val === 8) { buf.set(f64, durPos + 3 + sz.len); return new Blob([buf], { type: blob.type }); }
+    return blob;
+  }
+  // insert Duration element at end of Info, grow Info size by 11
+  const durEl = new Uint8Array(11);
+  durEl[0] = 0x44; durEl[1] = 0x89; durEl[2] = 0x88; durEl.set(f64, 3);
+  const oldSize = infoEnd - infoStart, newSize = oldSize + 11;
+  const maxVal = Math.pow(2, 7 * infoSizeLen) - 2; // reserve all-ones
+  let head, inserted;
+  if (newSize <= maxVal) {
+    head = buf.slice(0, infoSizePos);
+    const vb = new Uint8Array(infoSizeLen);
+    for (let i = infoSizeLen - 1, v = newSize; i >= 0; i--) { vb[i] = v & 0xFF; v >>= 8; }
+    vb[0] |= (1 << (8 - infoSizeLen));
+    inserted = vb;
+  } else {
+    // widen the size VINT by one byte
+    head = buf.slice(0, infoSizePos);
+    const nl = infoSizeLen + 1;
+    const vb = new Uint8Array(nl);
+    for (let i = nl - 1, v = newSize; i >= 0; i--) { vb[i] = v & 0xFF; v >>= 8; }
+    vb[0] |= (1 << (8 - nl));
+    inserted = vb;
+  }
+  const out = new Uint8Array(head.length + inserted.length + (infoEnd - infoStart) + durEl.length + (buf.length - infoEnd));
+  let o = 0;
+  out.set(head, o); o += head.length;
+  out.set(inserted, o); o += inserted.length;
+  out.set(buf.slice(infoStart, infoEnd), o); o += infoEnd - infoStart;
+  out.set(durEl, o); o += durEl.length;
+  out.set(buf.slice(infoEnd), o);
+  return new Blob([out], { type: blob.type });
+}
 async function makeVideo(topic) {
   if (videoBusy) { add("في فيديو بيتعمل دلوقتي، استنى لما يخلص.", "b"); return; }
   videoBusy = true;
@@ -932,7 +1011,10 @@ async function makeVideo(topic) {
         tapGain = AC.createGain(); tapGain.gain.value = 0.00001; tapGain.connect(AC.destination);
       } catch (e) { analyser = null; meterGain = null; }
     }
-    const types = vdest ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+    const mp4Types = vdest ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4"] : ["video/mp4;codecs=avc1", "video/mp4"];
+    const webmTypes = vdest ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm"] : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const types = isSafari ? mp4Types.concat(webmTypes) : webmTypes.concat(mp4Types);
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
     if (!mime) { say("المتصفح ده مبيدعمش تسجيل الفيديو. جرّب Chrome."); return; }
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
@@ -948,7 +1030,7 @@ async function makeVideo(topic) {
         to.stop(); meterOk = maxDev > 10; maxDev = 0;
       } catch (e) { meterOk = false; maxDev = 0; }
     }
-    rec.start(500);
+    const recT0 = performance.now(); rec.start(500);
     for (const it of items) {
       const dur = it.dur, t0 = performance.now();
       if (it.abuf && vdest) { try { const s2 = AC.createBufferSource(); s2.buffer = it.abuf; s2.connect(vdest); if (meterGain) s2.connect(meterGain); if (tapGain) s2.connect(tapGain); s2.start(); } catch (e) {} }
@@ -978,7 +1060,10 @@ async function makeVideo(topic) {
     }
     await sleep(300); rec.stop(); await done;
     if (vdest && withAudio && meterOk && maxDev < 3) { withAudio = 0; voiceErr = "device recorded silence, level " + maxDev; }
-    const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
+    const ext = mime.includes("mp4") ? "mp4" : "webm";
+    let blob = new Blob(chunks, { type: mime.split(";")[0] });
+    if (ext === "webm") { try { blob = await fixWebmDuration(blob, performance.now() - recT0); } catch (e) {} }
+    const url = URL.createObjectURL(blob);
     let voiceNote = "";
     if (!withAudio && voiceErr.indexOf("device recorded") === 0) voiceNote = " ⚠️ (المتصفح ده سجّل الفيديو من غير صوت — جرّب تفتح الموقع من متصفح Chrome مباشرة مش من جوه تطبيق)";
     else if (!withAudio) voiceNote = " ⚠️ (بدون صوت — خدمة الصوت مشغولة دلوقتي، جرّب تاني بعد شوية)";
