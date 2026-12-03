@@ -308,25 +308,36 @@ async function saveImage(im, prompt, box, dl) {
     history.push({ role: "user", text: "🎨 " + prompt }, { role: "model", text: "[[img:" + d.id + "]]" }); saveConv();
   } catch (e) { note.textContent = "⚠️ مقدرتش أحفظ الصورة (تقدر تنزّلها)"; }
 }
-let lastImgAt = 0;
+let nextImgTry = 0;
+async function fetchImgBlob(url, budgetMs, onTick) {
+  const t0 = Date.now();
+  for (let att = 0; ; att++) {
+    const hold = nextImgTry - Date.now();
+    if (hold > 0) await sleep(Math.min(hold, 45000));
+    let status = 0, blob = null;
+    try { const r = await fetch(url); status = r.status; if (r.ok) blob = await r.blob(); } catch (e) {}
+    if (blob && blob.size > 1000) { nextImgTry = Date.now() + 2500; return blob; }
+    if (Date.now() - t0 > budgetMs) return null;
+    if (status === 402 || status === 429) nextImgTry = Math.max(nextImgTry, Date.now() + Math.min(40000, 5000 * (att + 1)));
+    else await sleep(3000);
+    if (onTick) onTick(att + 1);
+  }
+}
 async function genImage(text) {
   add("🎨 " + text, "u");
   const wait = add("بجهز الصورة... ممكن تاخد لحد دقيقة", "b");
   try {
-    let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
-    while (left > 0) { wait.textContent = "⏳ خدمة الصور المجانية بتسمح بصورة كل 45 ثانية. هبدأ بعد " + left + " ثانية..."; await new Promise(r => setTimeout(r, 1000)); left--; }
-    lastImgAt = Date.now();
-    wait.textContent = "بجهز الصورة... ممكن تاخد لحد دقيقة";
     const r = await fetch("/image", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: text }) });
     const d = await r.json();
     if (!d.url) { wait.textContent = d.error || "حصل خطأ"; return; }
+    const bl = await fetchImgBlob(d.url, 105000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"; });
+    if (!bl) { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; return; }
     const im = new Image();
     im.style.maxWidth = "100%"; im.style.borderRadius = "10px";
-    im.crossOrigin = "anonymous";
     im.onload = () => { wait.textContent = ""; wait.appendChild(im); const dl = addImgDownload(wait, d.url); log.scrollTop = log.scrollHeight; saveImage(im, text, wait, dl); };
     im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
-    im.src = d.url;
+    im.src = URL.createObjectURL(bl);
   } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
 }
 document.getElementById("img").onclick = () => {
@@ -724,16 +735,14 @@ async function makeVideo(topic) {
     for (let i = 0; i < scenes.length; i++) {
       const s = scenes[i];
       let bmp = null;
-      for (let att = 0; att < 3 && !bmp; att++) {
-        let left = Math.ceil((46000 - (Date.now() - lastImgAt)) / 1000);
-        while (left > 0) { say("⏳ مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور المجانية بتسمح بصورة كل 45 ثانية، باقي " + left + " ثانية..."); await sleep(1000); left--; }
-        lastImgAt = Date.now();
-        say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة..." + (att ? " (محاولة " + (att + 1) + ")" : ""));
-        try {
-          const im = await postJSON("/image", { prompt: s.image });
-          if (im.d.url) { for (let k = 0; k < 2 && !bmp; k++) { try { const rr = await fetch(im.d.url); if (rr.ok) bmp = await createImageBitmap(await rr.blob()); } catch (e) { await sleep(3000); } } }
-        } catch (e) {}
-      }
+      say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بجهز الصورة...");
+      try {
+        const im = await postJSON("/image", { prompt: s.image });
+        if (im.d.url) {
+          const bl = await fetchImgBlob(im.d.url + "&model=turbo", 105000, (n) => say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"));
+          if (bl) { try { bmp = await createImageBitmap(bl); } catch (e) {} }
+        }
+      } catch (e) {}
       if (!bmp) {
         if (i > 0 && items[i - 1].bmp) bmp = items[i - 1].bmp;
         else { say("الصورة الأولى ماطلعتش (خدمة الصور المجانية مشغولة). جرّب تاني بعد دقيقة."); return; }
