@@ -1,5 +1,6 @@
 import json, os, re, time, urllib.request, hmac, hashlib, base64
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
 
 MAX_CONVS = 50
 MAX_MSGS = 60
@@ -18,18 +19,19 @@ def kv(*cmds):
 VID_CAP = 5
 
 
-def _blob_env():
+def _creds(url=""):
+    """Private MEDIA store for new uploads and private blob URLs;
+    old public store for legacy public blob URLs."""
+    mtok = os.environ.get("MEDIA_READ_WRITE_TOKEN", "")
+    if mtok and (".private.blob." in url or not url):
+        return mtok, os.environ.get("MEDIA_STORE_ID", ""), "private"
     tok = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
-    store = ""
-    if tok:
-        parts = tok.split("_")
-        if len(parts) > 3:
-            store = parts[3]
-    return tok, store or os.environ.get("BLOB_STORE_ID", "")
+    store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+    return tok, store, "public"
 
 
 def blob_client_token(pathname, max_bytes):
-    tok, store = _blob_env()
+    tok, store, _access = _creds()
     payload = base64.b64encode(json.dumps({
         "pathname": pathname,
         "validUntil": int(time.time() * 1000) + 3600000,
@@ -43,14 +45,25 @@ def blob_client_token(pathname, max_bytes):
 
 
 def blob_delete(urls):
-    tok, store = _blob_env()
-    req = urllib.request.Request("https://vercel.com/api/blob/delete",
-                                 json.dumps({"urls": urls}).encode(),
-                                 {"Authorization": "Bearer " + tok, "x-api-version": "13",
-                                  "x-vercel-blob-store-id": store, "Content-Type": "application/json"},
-                                 method="POST")
-    with urllib.request.urlopen(req, timeout=8) as r:
-        r.read()
+    for u in (urls or []):
+        req = urllib.request.Request("https://vercel.com/api/blob/delete",
+                                     json.dumps({"urls": [u]}).encode(),
+                                     {"Authorization": "Bearer " + _creds(u)[0], "x-api-version": "12",
+                                      "Content-Type": "application/json"},
+                                     method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=15).read()
+        except Exception:
+            pass
+
+
+def blob_get(url, rng=None):
+    h = {"Authorization": "Bearer " + _creds(url)[0]}
+    if rng:
+        h["Range"] = rng
+    req = urllib.request.Request(url, headers=h)
+    with urllib.request.urlopen(req, timeout=50) as r:
+        return r.status, r.headers, r.read()
 
 
 class handler(BaseHTTPRequestHandler):
@@ -62,6 +75,54 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)
+
+    def do_GET(self):
+        q = parse_qs(urlparse(self.path).query)
+        vid = (q.get("vid") or [""])[0]
+        dl = (q.get("dl") or [""])[0] == "1"
+        m = re.search(r"(?:^|;\s*)sid=([A-Za-z0-9_-]{20,64})", self.headers.get("Cookie", ""))
+        try:
+            s = kv(["GET", "sess:" + m.group(1)])[0].get("result") if m else None
+        except Exception:
+            s = None
+        if not s or not re.fullmatch(r"[0-9a-f]{12}", vid):
+            return self._send({"error": "not found"}, 404)
+        sub = json.loads(s)["sub"]
+        item = None
+        try:
+            lst = kv(["LRANGE", "vids:" + sub, "0", "-1"])[0].get("result") or []
+            for o in lst:
+                j = json.loads(o)
+                if j.get("pathname", "").rsplit("/", 1)[-1].split(".")[0] == vid:
+                    item = j
+                    break
+        except Exception:
+            pass
+        if not item:
+            return self._send({"error": "not found"}, 404)
+        if not item.get("priv"):
+            self.send_response(302)
+            self.send_header("Location", item.get("url", ""))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        try:
+            status, hdrs, data = blob_get(item.get("url", ""), self.headers.get("Range"))
+        except Exception:
+            return self._send({"error": "unavailable"}, 502)
+        self.send_response(status)
+        self.send_header("Content-Type", "video/" + (item.get("ext") or "mp4"))
+        cl = hdrs.get("Content-Length")
+        for h in ("Content-Range", "Accept-Ranges"):
+            v = hdrs.get(h)
+            if v:
+                self.send_header(h, v)
+        self.send_header("Content-Length", cl if cl else str(len(data)))
+        if dl:
+            self.send_header("Content-Disposition", 'attachment; filename="alrayan-video.%s"' % (item.get("ext") or "mp4"))
+        self.send_header("Cache-Control", "private, max-age=3600")
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         try:
@@ -85,22 +146,29 @@ class handler(BaseHTTPRequestHandler):
                     size = 0
                 if size <= 0 or size > 83886080:
                     return self._send({"error": "bad size"}, 400)
-                tokv, store = _blob_env()
+                tokv, store, access = _creds()
                 if not tokv:
                     return self._send({"error": "storage off"}, 503)
                 pathname = "vid/%s/%s.%s" % (sub, os.urandom(6).hex(), ext)
                 return self._send({"clientToken": blob_client_token(pathname, size + 4096),
-                                   "storeId": store, "pathname": pathname})
+                                   "storeId": store, "pathname": pathname, "access": access})
             if act0 == "vidreg":
                 pathname = str(body.get("pathname", ""))[:200]
                 if not pathname.startswith("vid/" + sub + "/"):
                     return self._send({"error": "forbidden"}, 403)
-                item = json.dumps({"pathname": pathname,
-                                   "url": str(body.get("url", ""))[:400],
-                                   "downloadUrl": str(body.get("downloadUrl", ""))[:400],
+                vid = pathname.rsplit("/", 1)[-1].split(".")[0]
+                _t, store, access = _creds()
+                priv = access == "private"
+                if priv:
+                    url = "https://%s.private.blob.vercel-storage.com/%s" % (store, pathname)
+                else:
+                    url = str(body.get("url", ""))[:400]
+                item = json.dumps({"id": vid, "pathname": pathname,
+                                   "url": url,
                                    "title": str(body.get("title", ""))[:120],
                                    "size": int(body.get("size", 0) or 0),
                                    "ext": str(body.get("ext", "mp4"))[:8],
+                                   "priv": priv,
                                    "ts": int(time.time())}, ensure_ascii=False)
                 kv(["LPUSH", "vids:" + sub, item])
                 lst = kv(["LRANGE", "vids:" + sub, "0", "-1"])[0].get("result") or []
@@ -119,15 +187,27 @@ class handler(BaseHTTPRequestHandler):
                         except Exception:
                             pass
                     kv(["LTRIM", "vids:" + sub, "0", str(VID_CAP - 1)])
-                return self._send({"ok": True, "cap": VID_CAP})
+                return self._send({"ok": True, "cap": VID_CAP, "id": vid, "priv": priv})
             if act0 == "vlist":
                 lst = kv(["LRANGE", "vids:" + sub, "0", "-1"])[0].get("result") or []
                 out = []
                 for o in lst:
                     try:
-                        out.append(json.loads(o))
+                        j = json.loads(o)
                     except Exception:
-                        pass
+                        continue
+                    if j.get("priv"):
+                        vid = j.get("id") or j.get("pathname", "").rsplit("/", 1)[-1].split(".")[0]
+                        out.append({"id": vid,
+                                    "src": "/api/history?vid=" + vid,
+                                    "dl": "/api/history?vid=" + vid + "&dl=1",
+                                    "title": j.get("title", ""), "size": j.get("size", 0),
+                                    "ext": j.get("ext", "mp4"), "ts": j.get("ts", 0), "priv": True})
+                    else:
+                        out.append({"url": j.get("url", ""),
+                                    "downloadUrl": j.get("downloadUrl") or j.get("url", ""),
+                                    "title": j.get("title", ""), "size": j.get("size", 0),
+                                    "ext": j.get("ext", "mp4"), "ts": j.get("ts", 0)})
                 return self._send({"items": out, "cap": VID_CAP})
             meta, data = "hmeta:" + sub, "hdata:" + sub
             act = body.get("action")
