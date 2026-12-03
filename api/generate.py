@@ -55,8 +55,9 @@ GAME3D_SYSTEM = ("You are an expert 3D game developer. Given a description (usua
 GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
 
 PY_SYSTEM = ("You are an expert Python developer. Given a description (usually Arabic), produce ONE complete, "
-             "self-contained Python 3 script implementing a useful phone tool. STRICT RULES: standard library ONLY "
-             "(no pip installs, no external packages); no file, network, or OS access; the program must run "
+             "self-contained Python 3 script implementing a useful phone tool. STRICT RULES: prefer the Python standard "
+             "library, but you MAY use popular libraries when they clearly help (numpy, pandas, matplotlib, Pillow, bs4): the "
+             "runner auto-installs missing imports, so never avoid an import for that reason; no file, network, or OS access; the program must run "
              "top-to-bottom in one go and exit; interact ONLY through input() and print(); write every prompt and "
              "all output in colloquial Egyptian Arabic; keep it short (a few inputs), friendly and fun (emojis "
              "welcome); end by calling the main function so the program actually runs; no markdown fences, no "
