@@ -325,19 +325,44 @@ async function fetchImgBlob(url, budgetMs, onTick) {
 }
 async function genImage(text) {
   add("🎨 " + text, "u");
-  const wait = add("بجهز الصورة... ممكن تاخد لحد دقيقة", "b");
+  const wait = add("بجهز ٤ صور... ثواني وتكون جاهزة ⚡", "b");
+  const renderImgs = (urls) => {
+    wait.textContent = "";
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px";
+    wait.appendChild(grid);
+    urls.forEach((u) => {
+      const cell = document.createElement("div");
+      const im = new Image();
+      im.style.cssText = "width:100%;border-radius:10px;display:block";
+      im.onload = () => { const dl = addImgDownload(cell, u); dl.style.fontSize = "12px"; dl.style.padding = "5px 8px"; saveImage(im, text, cell, dl); };
+      im.src = u;
+      cell.appendChild(im);
+      grid.appendChild(cell);
+    });
+    log.scrollTop = log.scrollHeight;
+  };
   try {
     const r = await fetch("/image", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: text }) });
+      body: JSON.stringify({ prompt: text, n: 4 }) });
     const d = await r.json();
-    if (!d.url) { wait.textContent = d.error || "حصل خطأ"; return; }
-    const bl = await fetchImgBlob(d.url, 105000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"; });
-    if (!bl) { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; return; }
-    const im = new Image();
-    im.style.maxWidth = "100%"; im.style.borderRadius = "10px";
-    im.onload = () => { wait.textContent = ""; wait.appendChild(im); const dl = addImgDownload(wait, d.url); log.scrollTop = log.scrollHeight; saveImage(im, text, wait, dl); };
-    im.onerror = () => { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; };
-    im.src = URL.createObjectURL(bl);
+    if (d.images && d.images.length) { renderImgs(d.images); return; }
+    if (d.urls && d.urls.length) {
+      wait.textContent = "🎨 الخدمة السريعة مزدحمة، بجرب الطريقة التانية...";
+      const urls = [];
+      for (const u of d.urls) {
+        const bl = await fetchImgBlob(u, 90000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ") — " + urls.length + "/4"; });
+        if (bl) urls.push(URL.createObjectURL(bl));
+      }
+      if (urls.length) { renderImgs(urls); return; }
+      wait.textContent = "الصور ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; return;
+    }
+    if (d.url) {
+      const bl = await fetchImgBlob(d.url, 105000, (n) => { wait.textContent = "🎨 خدمة الصور مزدحمة شوية، بحاول تاني... (" + n + ")"; });
+      if (!bl) { wait.textContent = "الصورة ماطلعتش، جرّب وصف تاني أو حاول بعد شوية."; return; }
+      renderImgs([URL.createObjectURL(bl)]); return;
+    }
+    wait.textContent = d.error || "حصل خطأ";
   } catch (err) { wait.textContent = "مفيش اتصال بالسيرفر"; }
 }
 document.getElementById("img").onclick = () => {
@@ -662,6 +687,19 @@ document.getElementById("f").onsubmit = async (e) => {
     const d = await r.json();
     const reply = d.reply || d.error || "حصل خطأ";
     await reveal(wait, reply);
+    if (d.sources && d.sources.length) {
+      const box = document.createElement("div");
+      box.style.cssText = "margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.35);font-size:13px";
+      box.textContent = "📚 المصادر:";
+      d.sources.forEach((s, i) => {
+        const a = document.createElement("a");
+        a.href = s.u; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "[" + (i + 1) + "] " + s.t;
+        a.style.cssText = "display:block;color:#f5c542;margin-top:4px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        box.appendChild(a);
+      });
+      wait.appendChild(box); log.scrollTop = log.scrollHeight;
+    }
     if (d.reply) { history.push({ role: "model", text: reply }); saveConv(); const pb = addPlay(wait, reply);
       if (BUILD_RE.test(text) && MAKE_RE.test(text)) { const sb = document.createElement("button"); sb.type = "button"; sb.textContent = "🛠️ اعمله دلوقتي بصانع المواقع";
         sb.style.cssText = "display:block;margin-top:8px;padding:8px 14px;border-radius:10px;border:0;background:#ce93d8;font-size:15px";
