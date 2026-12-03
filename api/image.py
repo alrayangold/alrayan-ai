@@ -1,4 +1,4 @@
-import json, os, urllib.request, urllib.parse
+import json, os, urllib.request, urllib.parse, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 def kv(*cmds):
@@ -120,7 +120,7 @@ def gen_gemini_image(prompt_en):
     payload = {"contents": [{"role": "user", "parts": [{"text": "Generate an image: " + prompt_en}]}],
                "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]}}
     last = None
-    for m in ("gemini-3.1-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"):
+    for m in ("gemini-3.1-flash-image", "gemini-3.1-flash-image-preview", "gemini-3-flash-image", "gemini-2.5-flash-image"):
         url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (m, key)
         try:
             req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
@@ -131,6 +131,11 @@ def gen_gemini_image(prompt_en):
                 if pd and pd.get("data"):
                     return base64.b64decode(pd["data"]), (pd.get("mimeType") or pd.get("mime_type") or "image/png")
             last = Exception("noimage")
+        except urllib.error.HTTPError as e:
+            try:
+                last = Exception("%s:%s:%s" % (m, e.code, e.read().decode()[:120]))
+            except Exception:
+                last = Exception("%s:%s" % (m, e.code))
         except Exception as e:
             last = e
     raise last or Exception("gen")
