@@ -87,6 +87,59 @@ def check_image(img):
     return (m.group(1), m.group(2)) if ok else None
 
 
+SEARCH_RE = re.compile(r"(ابحث|دوّر|دور عن|تقرير|مصادر|بحث عن|بحث|search|sources|report)", re.I)
+
+
+def web_search(query):
+    """Free web search: Bing RSS, topped up with Wikipedia. Returns list of {t, u, s}. Never raises."""
+    import urllib.parse as _up, html as _h
+    q = _up.quote(str(query)[:300])
+    out = []
+    try:
+        req = urllib.request.Request("https://www.bing.com/search?q=%s&format=rss&count=8" % q, None,
+                                     {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            xml = r.read().decode("utf-8", "replace")
+        for it in re.findall(r"<item>(.*?)</item>", xml, re.S)[:6]:
+            t = re.search(r"<title>(.*?)</title>", it, re.S)
+            u = re.search(r"<link>(.*?)</link>", it, re.S)
+            s = re.search(r"<description>(.*?)</description>", it, re.S)
+            if t and u:
+                out.append({"t": _h.unescape(t.group(1)).strip()[:120], "u": u.group(1).strip()[:300],
+                            "s": re.sub(r"<[^>]+>", "", _h.unescape(s.group(1) if s else "")).strip()[:240]})
+    except Exception:
+        pass
+    out = out[:4]
+    for lang in ("ar", "en") if len(out) < 3 else ("ar",):
+            try:
+                req = urllib.request.Request("https://%s.wikipedia.org/w/api.php?action=query&list=search&srsearch=%s&format=json&srlimit=4&srprop=snippet" % (lang, q), None,
+                                             {"User-Agent": "alrayan-ai/1.0"})
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    d = json.load(r)
+                for x in (d.get("query", {}).get("search") or []):
+                    out.append({"t": x.get("title", "")[:120],
+                                "u": "https://%s.wikipedia.org/wiki/%s" % (lang, _up.quote(x.get("title", "").replace(" ", "_"))),
+                                "s": re.sub(r"<[^>]+>", "", x.get("snippet", ""))[:240]})
+            except Exception:
+                pass
+            if len(out) >= 6:
+                break
+    return out[:6]
+
+
+def ask_search(history, results):
+    src = "\n".join("[%d] %s — %s\n%s" % (i + 1, r["t"], r["u"], r["s"]) for i, r in enumerate(results))
+    sysx = (SYSTEM +
+            " المستخدم طلب بحث ويب أو تقرير بمصادر. دي نتايج بحث حقيقية من الويب:\n" + src +
+            "\nجاوب باللهجة المصرية اعتمادًا على النتايج دي، وحط رقم المصدر بين قوسين مربعة زي [1] و[2] جنب كل معلومة منها. "
+            "لو الطلب تقرير: اعمل تقرير منظم بعناوين ونقاط واضحة. متخترعش مصادر غير اللي فوق، ولو النتايج مش كفاية قول ده بصراحة.")
+    contents = [{"role": "user" if m["role"] == "user" else "model",
+                 "parts": [{"text": str(m["text"])[:4000]}]} for m in history[-20:]]
+    payload = {"system_instruction": {"parts": [{"text": sysx}]}, "contents": contents}
+    data = gpost(payload, 20, 55)
+    return data["candidates"][0]["content"]["parts"][0]["text"]
+
+
 def ask(history, image=None):
     contents = [{"role": "user" if m["role"] == "user" else "model",
                  "parts": [{"text": str(m["text"])[:4000]}]} for m in history[-20:]]
@@ -289,6 +342,22 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"textedit": te, "reply": "تمام، كتبتلك «%s» على الصورة. لو عايز مكان أو لون أو حجم تاني قولي (مثلاً: خليه فوق، أو بالأبيض)." % te["new"]})
                 return self._send({"textedit": te, "reply": "لقيت النص «%s» وهغيّره لـ «%s». ده تعديل بسيط مجاني (بيغطي مكان النص القديم ويكتب الجديد)، فالخط ممكن يختلف شوية عن الأصلي." % (te["old"], te["new"])})
             pass
+        last_txt = str(history[-1]["text"]) if history else ""
+        if not image and SEARCH_RE.search(last_txt):
+            results = web_search(last_txt)
+            if results:
+                try:
+                    reply = ask_search(history, results)
+                    try:
+                        log_event("search", last_txt)
+                    except Exception:
+                        pass
+                    return self._send({"reply": reply, "sources": [{"t": r["t"], "u": r["u"]} for r in results]})
+                except urllib.error.HTTPError as e:
+                    msg = str(e.reason)[:120] if e.code == 404 else str(e.code)
+                    return self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % msg}, 502)
+                except Exception:
+                    pass
         try:
             reply = ask(history, image)
             try:
