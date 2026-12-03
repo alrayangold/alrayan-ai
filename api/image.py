@@ -163,7 +163,7 @@ def blob_put(pathname, raw, ctype):
 
 
 def gen_pollinations(prompt_en, sub):
-    """Generate via Pollinations gen API (account key) and host on Blob. Returns URL or raises."""
+    """Generate via Pollinations gen API (account key, env POLLINATIONS_KEY) and host on Blob. Returns URL or raises."""
     key = os.environ.get("POLLINATIONS_KEY", "")
     if not key:
         raise Exception("no pollinations key")
