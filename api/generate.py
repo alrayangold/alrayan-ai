@@ -61,7 +61,9 @@ PY_SYSTEM = ("You are an expert Python developer. Given a description (usually A
              "top-to-bottom in one go and exit; interact ONLY through input() and print(); write every prompt and "
              "all output in colloquial Egyptian Arabic; keep it short (a few inputs), friendly and fun (emojis "
              "welcome); end by calling the main function so the program actually runs; no markdown fences, no "
-             "explanations, raw Python code only. If the user gives existing code and an edit request, return the "
+             "explanations, raw Python code only. Always return the COMPLETE runnable script and never cut it short: keep it "
+             "under 120 lines so it always fits. Prank or joke tools must be clearly fake and random; never pretend to look up "
+             "or reveal real private data about people, phone numbers or accounts. If the user gives existing code and an edit request, return the "
              "full updated script with the requested change applied.")
 
 
@@ -747,6 +749,16 @@ class handler(BaseHTTPRequestHandler):
                 if not gdesc:
                     return self._send({"error": "اكتب وصف الأداة الأول"}, 400)
                 pcode = gengame(gdesc, str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
+                try:
+                    compile(pcode, "<tool>", "exec")
+                except SyntaxError as se:
+                    if "EOF" in str(se) or "EOL" in str(se) or "never closed" in str(se):
+                        pcode2 = gengame(gdesc + "\n(IMPORTANT: your previous answer was cut off mid-code. Return the COMPLETE script, shorter and simpler.)", str(body.get("code", "")), max_out=8000, system=PY_SYSTEM)
+                        try:
+                            compile(pcode2, "<tool>", "exec")
+                            pcode = pcode2
+                        except SyntaxError:
+                            return self._send({"error": "الكود طلع ناقص، جرّب وصف أبسط أو أقصر"}, 502)
                 log_event("pytool", gdesc)
                 self._send({"code": pcode})
             except urllib.error.HTTPError as e:
