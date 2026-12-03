@@ -67,8 +67,27 @@ async function runPy(){
   $("term").innerHTML="";tprint("▶️ شغّال...\n","sys");
   try{
     const p=await ensurePy();
-    try{await p.runPythonAsync(code);}
-    catch(e){tprint("\n⚠️ الأداة وقفت بخطأ:\n"+String(e&&e.message||e).split("\n").slice(-6).join("\n")+"\n","err");}
+    try{await p.loadPackagesFromImports(code,{messageCallback:()=>{},errorCallback:()=>{}});}catch(e){}
+    let ok=false,lastErr=null,libFail=false;
+    for(let att=0;att<3&&!ok;att++){
+      try{await p.runPythonAsync(code);ok=true;}
+      catch(e){
+        lastErr=e;
+        const m=/No module named ['"]([^'"]+)['"]/.exec(String(e&&e.message||e));
+        if(m&&att<2){
+          const mod=m[1].split(".")[0];
+          tprint("\n📦 بيثبّت مكتبة "+mod+"...\n","sys");
+          try{
+            await p.loadPackage("micropip");
+            await p.pyimport("micropip").install(mod);
+          }catch(e2){
+            tprint("\n⚠️ المكتبة «"+mod+"» مش بتشتغل جوه المتصفح. نزّل ملف .py وشغّله في تطبيق Pydroid 3 أو Termux وهيشتغل كامل بإذن الله.\n","err");
+            libFail=true;break;
+          }
+        }else break;
+      }
+    }
+    if(!ok&&!libFail&&lastErr){tprint("\n⚠️ الأداة وقفت بخطأ:\n"+String(lastErr&&lastErr.message||lastErr).split("\n").slice(-6).join("\n")+"\n","err");}
     tprint("\n⏹️ الأداة خلصت. اضغط شغّل تاني لو عايز تعيدها.\n","sys");
     $("st").textContent="الأداة خلصت ✅";
   }catch(e){tprint("\n⚠️ محرك بايثون محملش صح. جرّب تاني أو افتح من كروم.\n","err");$("st").textContent="مشكلة في تحميل المحرك";}
@@ -78,6 +97,7 @@ $("go").onclick=()=>gen(false);
 $("ed").onclick=()=>gen(true);
 $("rn").onclick=runPy;
 $("newb").onclick=()=>{code="";$("d").value="";$("code").textContent="";$("term").innerHTML='<span class="sys">🖥️ أداة جديدة. اوصف اللي عايزه واضغط «اعمل الأداة».</span>';$("st").textContent="";};
-$("dl").onclick=()=>{if(!code){$("st").textContent="مفيش أداة لسه";return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/x-python"}));a.download="tool.py";a.click();};
+const HDR='# -*- coding: utf-8 -*-\n# اتعملت بالريان AI — السطور دي بتثبّت المكتبات الناقصة لوحدها على Pydroid/Termux\nimport subprocess as _sp,sys as _sys,importlib as _il,re as _re\n_nm={"cv2":"opencv-python","PIL":"pillow","sklearn":"scikit-learn","yaml":"pyyaml","bs4":"beautifulsoup4"}\n_std=getattr(_sys,"stdlib_module_names",frozenset())\nfor _m in sorted(set(_re.findall(r"^\\s*(?:import|from)\\s+([A-Za-z_]\\w*)",open(__file__,encoding="utf-8").read(),_re.M))):\n    if _m in _std or _m.startswith("_"): continue\n    try: _il.import_module(_m)\n    except ImportError:\n        print("بيثبّت المكتبة:",_m)\n        try: _sp.check_call([_sys.executable,"-m","pip","install",_nm.get(_m,_m)])\n        except Exception as _e: print("مش قادر أثبّت",_m,"—",_e)\n\n';
+$("dl").onclick=()=>{if(!code){$("st").textContent="مفيش أداة لسه";return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([HDR+code],{type:"text/x-python"}));a.download="tool.py";a.click();};
 $("sh").onclick=()=>{$("code").style.display=$("code").style.display==="none"?"block":"none";};
 </script></body></html>
