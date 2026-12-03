@@ -309,6 +309,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
 <button type="button" id="mhmbar"><span class="ic">⏰</span><span class="tx"><b>مهمه</b><small>جدّول أي مهمة والريان ينفذها في موعدها لوحده</small></span><span class="chev">‹</span></button>
 <button type="button" id="srchbar"><span class="ic">🌐</span><span class="tx"><b>بحث ويب</b><small>اسأل الريان يدوّر على النت ويجاوبك بمصادر حديثة</small></span><span class="chev">‹</span></button>
 <button type="button" id="gamebar" onclick="location.href='/games'"><span class="ic">🎮</span><span class="tx"><b>العاب</b><small>اوصف اللعبة والريان يعملهالك والعبها فورًا</small></span><span class="chev">‹</span></button>
+<button type="button" id="pybar" onclick="location.href='/py'"><span class="ic">🐍</span><span class="tx"><b>أدوات بايثون</b><small>اوصف الأداة والريان يكتبهالك بايثون 3 وشغّلها فورًا</small></span><span class="chev">‹</span></button>
 <button type="button" id="ttbar"><span class="ic">🎬</span><span class="tx"><b>فيديو تيك توك</b><small>اكتب الفكرة والريان يعملك فيديو تيك توك عمودي بالصوت والحركة</small></span><span class="chev">‹</span></button>
 </div>
 <div id="mhmdue"><span style="font-size:20px">⏰</span><span class="tx"></span><button type="button">▶️ شغّل دلوقتي</button></div>
@@ -1095,8 +1096,7 @@ async function makeVideo(topic) {
     const scenes = p.d.scenes;
     const tone = p.d.tone || "calm";
     const SHK = "ar-EG-ShakirNeural", SLM = "ar-EG-SalmaNeural";
-    const VM = [{ v: SHK, pitch: "+6Hz", rate: "-8%" }, { v: SHK, pitch: "+12Hz", rate: "-4%" }, { v: SHK, pitch: "-8Hz", rate: "-12%" }, { v: SHK, pitch: "+2Hz", rate: "-2%" }];
-    const VF = [{ v: SLM, pitch: "+6Hz", rate: "-8%" }, { v: SLM, pitch: "+12Hz", rate: "-4%" }, { v: SLM, pitch: "-8Hz", rate: "-12%" }, { v: SLM, pitch: "+2Hz", rate: "-2%" }];
+    const VM = [{ v: SHK, pitch: "+0Hz", rate: "-10%" }, { v: SHK, pitch: "+0Hz", rate: "-4%" }], VF = [{ v: SLM, pitch: "+0Hz", rate: "-10%" }, { v: SLM, pitch: "+0Hz", rate: "-4%" }];
     const uvSel = document.getElementById("voiceSel");
     const uv = uvSel ? uvSel.value : "auto";
     const narratorVoice = (uv && uv !== "auto") ? uv : SHK;
@@ -1371,16 +1371,15 @@ async function makeVideo(topic) {
           if (!tk.ok || !tk.d.clientToken) throw new Error((tk.d && tk.d.error) || ("tok " + tk.status));
           const put = await fetch("https://vercel.com/api/blob/?pathname=" + encodeURIComponent(tk.d.pathname), {
             method: "PUT",
-            headers: { "authorization": "Bearer " + tk.d.clientToken, "x-api-version": "13", "x-vercel-blob-store-id": tk.d.storeId, "x-api-blob-request-id": tk.d.storeId + ":" + Date.now() + ":web", "x-api-blob-request-attempt": "0", "x-vercel-blob-access": (tk.d.access || "public"), "x-content-type": blob.type || ("video/" + ext), "x-content-length": String(blob.size) },
+            headers: { "authorization": "Bearer " + tk.d.clientToken, "x-api-version": "13", "x-vercel-blob-store-id": tk.d.storeId, "x-api-blob-request-id": tk.d.storeId + ":" + Date.now() + ":web", "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public", "x-content-type": blob.type || ("video/" + ext), "x-content-length": String(blob.size) },
             body: blob
           });
           if (!put.ok) throw new Error("put " + put.status);
           const pj = await put.json();
           const dl = pj.downloadUrl || pj.url;
           if (!dl) throw new Error("no url");
-          const rg = await postJSON("/history", { action: "vidreg", pathname: tk.d.pathname, url: pj.url || dl, downloadUrl: dl, title: (p.d.title || topic), size: blob.size, ext: ext });
-          a.href = (rg.ok && rg.d && rg.d.id) ? ("/api/history?vid=" + rg.d.id + "&dl=1") : dl;
-          a.removeAttribute("download");
+          a.href = dl; a.removeAttribute("download");
+          await postJSON("/history", { action: "vidreg", pathname: tk.d.pathname, url: pj.url || dl, downloadUrl: dl, title: (p.d.title || topic), size: blob.size, ext: ext });
           note.textContent = "☁️ محفوظ في مكتبتك على الموقع — نزّل من اللينك فوق في أي وقت، هينزل كامل.";
           if (window.__videoDone) window.__videoDone.uploaded = dl;
           window.__vidUploading = false;
