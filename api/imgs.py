@@ -32,35 +32,44 @@ def session(headers):
         return None
 
 
-def blob_put(path, data):
-    tok = os.environ["BLOB_READ_WRITE_TOKEN"]
+def _creds(url=""):
+    """Pick the Blob store credentials: private MEDIA store for new uploads and private
+    blob URLs, the old public store for legacy public blob URLs."""
+    mtok = os.environ.get("MEDIA_READ_WRITE_TOKEN", "")
+    if mtok and (".private.blob." in url or not url):
+        return mtok, os.environ.get("MEDIA_STORE_ID", ""), "private"
+    tok = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
     store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
+    return tok, store, "public"
+
+
+def blob_put(path, data):
+    tok, store, access = _creds()
     path = path.rsplit("/", 1)[0] + "/" + secrets.token_hex(8) + ".jpg"
     req = urllib.request.Request(API + "?pathname=" + quote(path, safe=""), data, {
         "authorization": "Bearer " + tok, "x-api-version": "13",
         "x-vercel-blob-store-id": store, "x-api-blob-request-id": store + ":imgs",
-        "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public",
+        "x-api-blob-request-attempt": "0", "x-vercel-blob-access": access,
         "x-content-type": "image/jpeg", "x-content-length": str(len(data))}, method="PUT")
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
 
 
 def blob_get(url):
-    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"]})
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + _creds(url)[0]})
     with urllib.request.urlopen(req, timeout=20) as r:
         return r.read()
 
 
 def blob_delete(urls):
-    if not urls:
-        return
-    req = urllib.request.Request(API + "delete", json.dumps({"urls": urls}).encode(), {
-        "Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"], "x-api-version": "12",
-        "Content-Type": "application/json"}, method="POST")
-    try:
-        urllib.request.urlopen(req, timeout=15).read()
-    except Exception:
-        pass
+    for u in (urls or []):
+        req = urllib.request.Request(API + "delete", json.dumps({"urls": [u]}).encode(), {
+            "Authorization": "Bearer " + _creds(u)[0], "x-api-version": "12",
+            "Content-Type": "application/json"}, method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=15).read()
+        except Exception:
+            pass
 
 
 class handler(BaseHTTPRequestHandler):
@@ -96,7 +105,7 @@ class handler(BaseHTTPRequestHandler):
         s = session(self.headers)
         if not s:
             return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
-        if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        if not (os.environ.get("MEDIA_READ_WRITE_TOKEN") or os.environ.get("BLOB_READ_WRITE_TOKEN")):
             return self._send({"error": "تخزين الصور مش متفعّل"}, 503)
         sub = s["sub"]
         try:
@@ -131,7 +140,7 @@ class handler(BaseHTTPRequestHandler):
                 for i in range(0, len(allm) - 1, 2):
                     try:
                         mj = json.loads(allm[i + 1])
-                        items.append({"id": allm[i], "url": mj.get("url", ""), "t": mj.get("t", 0), "q": mj.get("q", "")})
+                        items.append({"id": allm[i], "url": "/api/imgs?id=" + allm[i], "t": mj.get("t", 0), "q": mj.get("q", "")})
                     except Exception:
                         pass
                 items.sort(key=lambda x: x["t"], reverse=True)
