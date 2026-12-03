@@ -704,11 +704,31 @@ async function makeVideo(topic) {
       }
       items.push({ text: s.narration, dur: Math.min(9, 4 + s.narration.length / 22), bmp });
     }
-    say("🎞️ بجمّع الفيديو... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
+    say("🎙️ بسجّل التعليق الصوتي...");
+    let AC = null, vdest = null, withAudio = 0;
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") { try { await AC.resume(); } catch (e) {} }
+      const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+      await Promise.all(items.map(async (it) => {
+        for (let att = 0; att < 2 && !it.abuf; att++) {
+          try {
+            const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text.slice(0, 350) }) });
+            const d = await r.json();
+            if (d.wav) it.abuf = await AC.decodeAudioData(b64toAB(d.wav));
+          } catch (e) { await sleep(1500); }
+        }
+        if (it.abuf) it.dur = Math.min(14, Math.max(it.dur, it.abuf.duration + 0.4));
+      }));
+      withAudio = items.filter(x => x.abuf).length;
+      if (withAudio) vdest = AC.createMediaStreamDestination();
+    } catch (e) { AC = null; }
+    say("🎞️ بجمّع الفيديو" + (withAudio ? " بالصوت" : "") + "... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
     const W = 540, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
     const stream = cv.captureStream(30);
-    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    if (vdest) { const at = vdest.stream.getAudioTracks()[0]; if (at) stream.addTrack(at); }
+    const types = vdest ? ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"] : ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
     const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
     if (!mime) { say("المتصفح ده مبيدعمش تسجيل الفيديو. جرّب Chrome."); return; }
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }), chunks = [];
@@ -717,6 +737,7 @@ async function makeVideo(topic) {
     rec.start(500);
     for (const it of items) {
       const dur = it.dur, t0 = performance.now();
+      if (it.abuf && vdest) { try { const s2 = AC.createBufferSource(); s2.buffer = it.abuf; s2.connect(vdest); s2.start(); } catch (e) {} }
       const sc = Math.max(W / it.bmp.width, H / it.bmp.height);
       await new Promise(res => {
         const frame = () => {
@@ -739,14 +760,14 @@ async function makeVideo(topic) {
     }
     await sleep(300); rec.stop(); await done;
     const blob = new Blob(chunks, { type: mime.split(";")[0] }), url = URL.createObjectURL(blob), ext = mime.includes("mp4") ? "mp4" : "webm";
-    st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic);
+    st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic) + (withAudio ? "" : " (بدون صوت — خدمة الصوت مشغولة دلوقتي)");
     const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
     st.appendChild(vd);
     const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ نزّل الفيديو (" + ext + ")";
     a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; st.appendChild(a);
     const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
     st.appendChild(note); log.scrollTop = log.scrollHeight;
-    window.__videoDone = { size: blob.size, type: blob.type, scenes: items.length };
+    window.__videoDone = { size: blob.size, type: blob.type, scenes: items.length, audio: withAudio };
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
 }
