@@ -153,5 +153,6 @@ class handler(BaseHTTPRequestHandler):
             w = tts(text, "Charon")
             log_event("voice")
             self._send({"wav": w})
-        except Exception:
-            self._send({"error": "voice unavailable"}, 502)
+        except Exception as _e:
+            _w = (type(_e).__name__ + " " + str(_e))[:140].replace("\n", " ")
+            self._send({"error": "voice unavailable", "why": _w}, 502)
