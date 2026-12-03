@@ -829,6 +829,29 @@ async function makeVideo(topic) {
     if (navigator.canShare) { const sh = document.createElement("a"); sh.href = "#"; sh.textContent = "📤 شارك/احفظ الفيديو"; sh.style.cssText = "display:block;margin-top:6px;color:#8ab4f8"; sh.onclick = async (ev) => { ev.preventDefault(); try { const f = new File([blob], "alrayan-video." + ext, { type: blob.type }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); } catch (e) {} }; st.appendChild(sh); }
     const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
     st.appendChild(note); log.scrollTop = log.scrollHeight;
+    (async () => {
+      try {
+        note.textContent = "☁️ بترفع نسخة على حسابك عشان التنزيل ييجي كامل ومضمون...";
+        const tk = await postJSON("/history", { action: "vidtok", ext: ext, size: blob.size });
+        if (!tk.ok || !tk.d.clientToken) throw new Error((tk.d && tk.d.error) || ("tok " + tk.status));
+        const put = await fetch("https://vercel.com/api/blob/?pathname=" + encodeURIComponent(tk.d.pathname), {
+          method: "PUT",
+          headers: { "authorization": "Bearer " + tk.d.clientToken, "x-api-version": "13", "x-vercel-blob-store-id": tk.d.storeId, "x-api-blob-request-id": tk.d.storeId + ":" + Date.now() + ":web", "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public", "x-content-type": blob.type || ("video/" + ext), "x-content-length": String(blob.size) },
+          body: blob
+        });
+        if (!put.ok) throw new Error("put " + put.status);
+        const pj = await put.json();
+        const dl = pj.downloadUrl || pj.url;
+        if (!dl) throw new Error("no url");
+        a.href = dl; a.removeAttribute("download");
+        await postJSON("/history", { action: "vidreg", pathname: tk.d.pathname, url: pj.url || dl, downloadUrl: dl, title: (p.d.title || topic), size: blob.size, ext: ext });
+        note.textContent = "☁️ محفوظ في مكتبتك على الموقع — نزّل من اللينك فوق في أي وقت، هينزل كامل.";
+        if (window.__videoDone) window.__videoDone.uploaded = dl;
+      } catch (e) {
+        note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
+        if (window.__videoDone) window.__videoDone.uploadErr = String(e && e.message || e).slice(0, 120);
+      }
+    })();
     window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, audio: withAudio, silentScenes: items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0), sceneErrs: items.map(x => x.abuf ? null : (x.verr || null)), ac: (VAC ? VAC.state : "none"), meter: meterOk, level: maxDev, voiceErr: voiceErr, ua: navigator.userAgent.slice(0, 160) };
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
