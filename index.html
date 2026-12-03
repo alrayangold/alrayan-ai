@@ -143,6 +143,13 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
     <button type="button" id="img">🎨 صورة من وصف</button>
     <button type="button" id="bld">🛠️ موقع</button>
     <button type="button" id="vid">🎬 فيديو</button>
+    <select id="voiceSel" title="صوت التعليق" style="background:#15161c;color:#f5c542;border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:6px 4px;font-size:13px">
+      <option value="auto">🎙️ صوت تلقائي</option>
+      <option value="ar-EG-ShakirNeural">🎙️ رجل (شاكر)</option>
+      <option value="ar-EG-SalmaNeural">🎙️ ست (سلمى)</option>
+      <option value="ar-SA-HamedNeural">🎙️ رجل (حامد)</option>
+      <option value="ar-SA-ZariyahNeural">🎙️ ست (زارية)</option>
+    </select>
     <button type="button" id="edt" onclick="location.href='/editor'">✂️ تعديل</button>
     <button type="button" id="pic">📷 تحليل صورة</button>
     <button type="button" id="spk">🔊 نطق</button>
@@ -237,7 +244,7 @@ async function speak(text, btn, force) {
     if (!d.wav) throw new Error("no audio");
     if (!audioEl) audioEl = new Audio();
     audioEl.pause();
-    audioEl.src = "data:audio/wav;base64," + d.wav;
+    audioEl.src = "data:" + (d.mime || "audio/wav") + ";base64," + d.wav;
     audioEl.onended = () => { if (btn) btn.textContent = "▶ اسمع"; };
     await audioEl.play();
     if (btn) btn.textContent = "⏹";
@@ -799,18 +806,58 @@ async function makeVideo(topic) {
     const p = await postJSON("/vplan", { topic, scenes: 5 });
     if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
     const scenes = p.d.scenes;
-    const items = scenes.map(s => ({ text: s.narration, dur: Math.min(24, 6 + s.narration.length / 16), bmp: null, abuf: null }));
+    const tone = p.d.tone || "calm";
+    const VM = ["ar-EG-ShakirNeural", "ar-SA-HamedNeural"], VF = ["ar-EG-SalmaNeural", "ar-SA-ZariyahNeural"];
+    const TONE_V = { calm: VM[0], excited: VM[1], funny: VM[1], dramatic: VM[0] };
+    const uvSel = document.getElementById("voiceSel");
+    const uv = uvSel ? uvSel.value : "auto";
+    const narratorVoice = (uv && uv !== "auto") ? uv : (TONE_V[tone] || VM[0]);
+    let mi = VM.indexOf(narratorVoice) >= 0 ? VM.indexOf(narratorVoice) + 1 : 0;
+    let fi = VF.indexOf(narratorVoice) >= 0 ? VF.indexOf(narratorVoice) + 1 : 0;
+    const charVoices = {};
+    const voiceFor = (who, g) => {
+      if (!who || who === "narrator") return narratorVoice;
+      if (!charVoices[who]) { charVoices[who] = (g === "f") ? VF[(fi++) % VF.length] : VM[(mi++) % VM.length]; }
+      return charVoices[who];
+    };
+    const items = scenes.map(s => {
+      const lines = Array.isArray(s.lines) ? s.lines.filter(l => l && l.say).slice(0, 8) : null;
+      return { text: s.narration, lines: (lines && lines.length > 1) ? lines : null, dur: Math.min(24, 6 + s.narration.length / 16), bmp: null, abuf: null, lbufs: null, verr: "" };
+    });
     let AC = null, withAudio = 0, voiceErr = "";
     const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
-    const speakOne = async (it, tries) => {
-      for (let att = 0; att < tries && !it.abuf; att++) {
-        if (att) await sleep(att === 1 ? 2500 : 7000);
+    const concatAB = (bufs) => {
+      const len = bufs.reduce((a, b) => a + b.length, 0), out = AC.createBuffer(1, len, AC.sampleRate), ch = out.getChannelData(0);
+      let off = 0; for (const b of bufs) { ch.set(b.getChannelData(0), off); off += b.length; }
+      return out;
+    };
+    const jobs = [];
+    items.forEach((it) => {
+      if (it.lines) { it.lbufs = new Array(it.lines.length).fill(null); it.lines.forEach((ln, j) => jobs.push({ it, j, text: ln.say.slice(0, 220), voice: voiceFor(ln.who, ln.g) })); }
+      else jobs.push({ it, j: -1, text: it.text.slice(0, 350), voice: narratorVoice });
+    });
+    const speakJob = async (job, tries) => {
+      const have = () => (job.j < 0 ? job.it.abuf : job.it.lbufs[job.j]);
+      for (let att = 0; att < tries && !have(); att++) {
+        if (att) await sleep(att === 1 ? 2000 : 6000);
         try {
-          const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text.slice(0, 350) }) });
+          const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: job.text, voice: job.voice }) });
           const d = await r.json();
-          if (d.wav) { it.abuf = await AC.decodeAudioData(b64toAB(d.wav)); it.dur = Math.min(30, Math.max(it.dur, it.abuf.duration + 0.4)); }
-          else { it.verr = String(d.error || ("HTTP " + r.status)).slice(0, 80); voiceErr = it.verr; }
-        } catch (e) { it.verr = String(e && e.message || e).slice(0, 80); voiceErr = it.verr; }
+          if (d.wav) { const b = await AC.decodeAudioData(b64toAB(d.wav)); if (job.j < 0) job.it.abuf = b; else job.it.lbufs[job.j] = b; }
+          else { job.it.verr = String(d.error || ("HTTP " + r.status)).slice(0, 80); voiceErr = job.it.verr; }
+        } catch (e) { job.it.verr = String(e && e.message || e).slice(0, 80); voiceErr = job.it.verr; }
+      }
+    };
+    const runPool = async (list, conc) => {
+      let ix = 0;
+      const ws = [];
+      for (let k = 0; k < Math.min(conc, list.length); k++) ws.push((async () => { while (ix < list.length) { const j = list[ix++]; await speakJob(j, 3); } })());
+      await Promise.all(ws);
+    };
+    const finalizeVoices = () => {
+      for (const it of items) {
+        if (!it.abuf && it.lines) { const got = it.lbufs.filter(Boolean); if (got.length) it.abuf = concatAB(got); }
+        if (it.abuf) it.dur = Math.min(30, it.abuf.duration + 0.5);
       }
     };
     const voiceJob = (async () => {
@@ -818,11 +865,13 @@ async function makeVideo(topic) {
         initVAC(); AC = VAC;
         if (!AC) { voiceErr = "no audio context"; return; }
         if (AC.state === "suspended") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
-        for (let i = 0; i < items.length; i++) { await speakOne(items[i], 3); if (i < items.length - 1) await sleep(1500); }
-        const missing0 = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
-        if (missing0.length) { await sleep(15000); for (const i of missing0) { await speakOne(items[i], 3); await sleep(2500); } }
-        const missing1 = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
-        if (missing1.length) { await sleep(30000); for (const i of missing1) { await speakOne(items[i], 3); await sleep(3000); } }
+        say("🎙️ بسجّل التعليق الصوتي (" + jobs.length + " مقطع)...");
+        await runPool(jobs, 2);
+        finalizeVoices();
+        const missingJobs = () => jobs.filter(j => (j.j < 0 ? !j.it.abuf : !j.it.lbufs[j.j]));
+        let miss = missingJobs();
+        if (miss.length) { await sleep(12000); await runPool(miss, 2); finalizeVoices(); miss = missingJobs(); }
+        if (miss.length) { await sleep(25000); await runPool(miss, 2); finalizeVoices(); }
       } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); }
     })();
     say("🎨 بجهز صور المشاهد (" + scenes.length + ")... ثواني");
@@ -946,7 +995,7 @@ async function makeVideo(topic) {
         if (window.__videoDone) window.__videoDone.uploadErr = String(e && e.message || e).slice(0, 120);
       }
     })();
-    window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, audio: withAudio, silentScenes: items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0), sceneErrs: items.map(x => x.abuf ? null : (x.verr || null)), ac: (VAC ? VAC.state : "none"), meter: meterOk, level: maxDev, voiceErr: voiceErr, ua: navigator.userAgent.slice(0, 160) };
+    window.__videoDone = { size: blob.size, type: blob.type, mime: mime, scenes: items.length, tone: tone, voices: Object.assign({ narrator: narratorVoice }, charVoices), audio: withAudio, silentScenes: items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0), sceneErrs: items.map(x => x.abuf ? null : (x.verr || null)), ac: (VAC ? VAC.state : "none"), meter: meterOk, level: maxDev, voiceErr: voiceErr, ua: navigator.userAgent.slice(0, 160) };
   } catch (e) { say("حصل خطأ أثناء عمل الفيديو: " + (e && e.message || e)); window.__videoDone = { error: String(e) }; }
   finally { videoBusy = false; }
 }
@@ -963,6 +1012,8 @@ document.getElementById("installBtn").onclick = async () => {
   try { await deferredInstall.userChoice; } catch (e) {}
   deferredInstall = null; document.getElementById("installBtn").style.display = "none";
 };
+const vsEl = document.getElementById("voiceSel");
+if (vsEl) { vsEl.value = localStorage.getItem("vvoice") || "auto"; vsEl.onchange = () => localStorage.setItem("vvoice", vsEl.value); }
 document.getElementById("vid").onclick = () => {
   const t = document.getElementById("t"), text = t.value.trim();
   if (!text) { add("اكتب موضوع الفيديو الأول (مثال: فيديو عن الأهرامات) وبعدين اضغط 🎬 فيديو.", "b"); return; }
