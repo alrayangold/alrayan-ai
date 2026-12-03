@@ -19,15 +19,21 @@ def kv(*cmds):
 VID_CAP = 5
 
 
+def _store_from(tok, fallback_env):
+    parts = tok.split("_")
+    return parts[3] if len(parts) > 4 else os.environ.get(fallback_env, "")
+
+
 def _creds(url=""):
     """Private MEDIA store for new uploads and private blob URLs;
-    old public store for legacy public blob URLs."""
+    old public store for legacy public blob URLs. The store segment Vercel
+    expects in client tokens and blob URL hosts is the token's 4th part
+    (bare id, e.g. 8Q3AJy1TTVGNctpw), not the dashboard store_... id."""
     mtok = os.environ.get("MEDIA_READ_WRITE_TOKEN", "")
     if mtok and (".private.blob." in url or not url):
-        return mtok, os.environ.get("MEDIA_STORE_ID", ""), "private"
+        return mtok, _store_from(mtok, "MEDIA_STORE_ID"), "private"
     tok = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
-    store = tok.split("_")[3] if tok.count("_") >= 4 else os.environ.get("BLOB_STORE_ID", "")
-    return tok, store, "public"
+    return tok, _store_from(tok, "BLOB_STORE_ID"), "public"
 
 
 def blob_client_token(pathname, max_bytes):
@@ -159,10 +165,13 @@ class handler(BaseHTTPRequestHandler):
                 vid = pathname.rsplit("/", 1)[-1].split(".")[0]
                 _t, store, access = _creds()
                 priv = access == "private"
-                if priv:
-                    url = "https://%s.private.blob.vercel-storage.com/%s" % (store, pathname)
+                u_cli = str(body.get("url", ""))[:400]
+                if priv and ".private.blob.vercel-storage.com/" + pathname in u_cli:
+                    url = u_cli
+                elif priv:
+                    url = "https://%s.private.blob.vercel-storage.com/%s" % (store.lower(), pathname)
                 else:
-                    url = str(body.get("url", ""))[:400]
+                    url = u_cli
                 item = json.dumps({"id": vid, "pathname": pathname,
                                    "url": url,
                                    "title": str(body.get("title", ""))[:120],
