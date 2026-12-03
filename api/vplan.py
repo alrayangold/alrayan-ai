@@ -1,8 +1,8 @@
 import json, os, re, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler
 
-SYSTEM = ("You write short narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
-          '{"title":"short title","scenes":[{"narration":"1-2 short sentences in Egyptian Arabic, max 200 characters, plain text, no emojis",'
+SYSTEM = ("You write narrated explainer videos. Given a topic (usually Arabic), output ONLY JSON: "
+          '{"title":"short title","scenes":[{"narration":"2-4 sentences in Egyptian Arabic, around 320 characters, max 340 characters, plain text, no emojis",'
           '"image":"vivid English image prompt for this scene, no text in the image"}]}. '
           "Use exactly the requested number of scenes, a clear story from hook to ending, and keep the facts honest and simple.")
 
@@ -136,12 +136,12 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"error": "اكتب موضوع الفيديو"}, 400)
             payload = {"system_instruction": {"parts": [{"text": SYSTEM}]},
                        "contents": [{"role": "user", "parts": [{"text": "Topic: %s\nNumber of scenes: %d" % (topic, scenes)}]}],
-                       "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 2000}}
+                       "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 4000}}
             data = gpost(payload, 25, 55)
             txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             txt = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", txt)
             plan = json.loads(txt)
-            out = [{"narration": str(s.get("narration", ""))[:220], "image": str(s.get("image", ""))[:400]}
+            out = [{"narration": str(s.get("narration", ""))[:340], "image": str(s.get("image", ""))[:400]}
                    for s in plan.get("scenes", [])[:scenes] if s.get("narration") and s.get("image")]
             if len(out) < 2:
                 return self._send({"error": "معرفتش أجهز السيناريو، جرّب موضوع تاني"}, 502)
