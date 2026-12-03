@@ -730,6 +730,8 @@ async function makeVideo(topic) {
         for (let i = 0; i < items.length; i++) { await speakOne(items[i], 3); if (i < items.length - 1) await sleep(1500); }
         const missing0 = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
         if (missing0.length) { await sleep(15000); for (const i of missing0) { await speakOne(items[i], 3); await sleep(2500); } }
+        const missing1 = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
+        if (missing1.length) { await sleep(30000); for (const i of missing1) { await speakOne(items[i], 3); await sleep(3000); } }
       } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); }
     })();
     for (let i = 0; i < scenes.length; i++) {
