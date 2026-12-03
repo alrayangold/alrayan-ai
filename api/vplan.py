@@ -163,7 +163,7 @@ class handler(BaseHTTPRequestHandler):
                 if not (s.get("narration") and s.get("image")):
                     continue
                 sfx = STYLE_IMG[style]
-                sc = {"narration": str(s.get("narration", ""))[:340], "image": (str(s.get("image", ""))[:400 - len(sfx)] + sfx)}
+                sc = {"narration": str(s.get("narration", ""))[:340], "image": (str(s.get("image", ""))[:600] + sfx)}
                 lines2 = []
                 for ln in (s.get("lines") or [])[:8]:
                     say_ = str(ln.get("say", "")).strip()[:220]
