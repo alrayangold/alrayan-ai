@@ -880,7 +880,8 @@ async function makeVideo(topic) {
       } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); }
     })();
     say("🎨 بجهز صور المشاهد (" + scenes.length + ")... ثواني");
-    const imgJobs = await Promise.all(scenes.map(s => postJSON("/image", { prompt: s.image }).catch(() => ({ d: {} }))));
+    const vseed = Math.floor(Math.random() * 1000000);
+    const imgJobs = await Promise.all(scenes.map(s => postJSON("/image", { prompt: s.image, seed: vseed }).catch(() => ({ d: {} }))));
     for (let i = 0; i < scenes.length; i++) {
       let bmp = null;
       say("🎨 مشهد " + (i + 1) + " من " + scenes.length + ": بحمّل الصورة...");
