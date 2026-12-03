@@ -253,6 +253,16 @@ class handler(BaseHTTPRequestHandler):
                     urllib.parse.quote(en), int.from_bytes(os.urandom(3), "big")) for _ in range(n)]
                 log_event("image", prompt + " pollinations x%d" % n)
                 return self._send({"urls": urls, "prompt": en, "errs": errs[:2]})
+            import re as _re
+            _sess = session_user(self.headers)
+            _sub = (_sess or {}).get("sub") or "anon"
+            _sub = _re.sub(r"[^0-9a-f]", "", str(_sub))[:16] or "anon"
+            try:
+                url = gen_and_host(en, _sub)
+                log_event("image", prompt + " hosted")
+                return self._send({"url": url, "prompt": en, "hosted": True})
+            except Exception:
+                pass
             seed = int.from_bytes(os.urandom(3), "big")
             url = "https://image.pollinations.ai/prompt/%s?width=768&height=768&nologo=true&seed=%d" % (
                 urllib.parse.quote(en), seed)
