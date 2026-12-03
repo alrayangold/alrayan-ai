@@ -48,16 +48,24 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
 #row button{flex:0 0 46px;width:46px;height:46px;padding:0;border-radius:50%;font-size:20px}
 #plus{background:var(--p2);color:var(--g);border:1px solid var(--bd)}#mic{background:var(--p2);color:var(--g);border:1px solid var(--bd)}
 #send{background:linear-gradient(135deg,var(--g),var(--g2));color:#111}
-#tools{display:none;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}#tools.open{display:grid}
+#tools{display:none;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;max-height:46vh;overflow-y:auto;padding-left:2px}
+#tools.open{display:grid}
+#tools .tsec{grid-column:1/-1;font-size:12.5px;color:var(--mut);margin:8px 2px -2px;padding-top:10px;border-top:1px solid var(--bd)}
+#tools .tsec:first-child{border-top:0;padding-top:0;margin-top:0}
+#tools select{width:100%;height:46px;background:var(--p2);color:var(--g);border:1px solid var(--bd);border-radius:10px;padding:0 10px;font-size:14.5px;font-family:inherit;outline:none;appearance:auto}
+#tools select:focus{border-color:var(--g)}
 #tools button{flex:none;width:100%;height:46px;padding:0 8px;background:var(--p2)!important;color:var(--tx);border:1px solid var(--bd);font-weight:normal;font-size:15px;white-space:normal;line-height:1.2}
 #tools a{display:flex;align-items:center;justify-content:center;width:100%;height:46px;padding:0 8px;background:var(--p2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;font-size:15px;text-decoration:none;box-sizing:border-box;line-height:1.2;text-align:center}
 #tools button:active,#tools button:hover{border-color:var(--g)}
-#hero{text-align:center;padding:9vh 16px 0;max-width:420px;margin:0 auto}
-#hero img{border-radius:20px;box-shadow:0 8px 28px rgba(245,197,66,.25)}#hero h1{color:var(--g);margin:14px 0 6px;font-size:28px}
-#hero p{color:var(--mut);margin:0 0 20px;line-height:1.8;font-size:16px}
+#hero{text-align:center;padding:8vh 16px 0;max-width:430px;margin:0 auto}
+#hero img{border-radius:24px;border:2px solid rgba(245,197,66,.55);box-shadow:0 0 0 6px rgba(245,197,66,.08),0 10px 32px rgba(245,197,66,.28)}
+#hero h1{color:var(--g);margin:18px 0 8px;font-size:29px;letter-spacing:.2px}
+#hero p{color:var(--mut);margin:0 0 22px;line-height:1.9;font-size:16px}
+#hero .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 24px}
+#hero .chips span{font-size:13px;color:var(--g);background:var(--p2);border:1px solid var(--bd);border-radius:999px;padding:6px 14px}
 #hero button,#land #start{width:100%;max-width:320px;height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--g),var(--g2));color:#111;font-size:18px;font-weight:bold;box-shadow:0 8px 24px rgba(245,197,66,.25)}
 #land{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:20px;text-align:center;background:radial-gradient(circle at 50% 0,#2a2410 0,#0b0b0d 55%),#0b0b0d}
-#land .lc{width:100%;max-width:380px}#land .llogo img{border-radius:22px;box-shadow:0 10px 32px rgba(245,197,66,.3)}
+#land .lc{width:100%;max-width:380px}#land .llogo img{border-radius:24px;border:2px solid rgba(245,197,66,.55);box-shadow:0 0 0 8px rgba(245,197,66,.08),0 12px 36px rgba(245,197,66,.32)}
 #land h1{color:var(--g);font-size:34px;margin:16px 0 8px}#land p{color:var(--tx);opacity:.85;line-height:1.9;font-size:17px;margin:0 0 24px}
 #land .lf{margin-top:22px}#land .lf a{color:var(--mut);margin:0 8px;font-size:14px;text-decoration:none}#land .by{color:#6f6a5b;font-size:12px;margin-top:10px}
 #auth{background:radial-gradient(circle at 20% 10%,#2a2410 0,#0b0b0d 45%),#0b0b0d!important}
@@ -140,26 +148,30 @@ form#f{display:block;padding:8px 10px calc(8px + env(safe-area-inset-bottom));ba
 <div id="log"></div>
 <form id="f">
   <div id="tools">
+    <div class="tsec">إنشاء</div>
     <button type="button" id="img">🎨 صورة من وصف</button>
-    <button type="button" id="bld">🛠️ موقع</button>
     <button type="button" id="vid">🎬 فيديو</button>
-    <select id="styleSel" title="ستايل الفيديو" style="background:#15161c;color:#f5c542;border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:6px 4px;font-size:13px">
+    <div class="tsec">خيارات الفيديو</div>
+    <select id="styleSel" title="ستايل الفيديو">
       <option value="cartoon">🎞️ كرتوني</option>
       <option value="realistic">🎞️ واقعي</option>
     </select>
-    <select id="voiceSel" title="صوت التعليق" style="background:#15161c;color:#f5c542;border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:6px 4px;font-size:13px">
+    <select id="voiceSel" title="صوت التعليق">
       <option value="auto">🎙️ صوت تلقائي</option>
       <option value="ar-EG-ShakirNeural">🎙️ رجل (شاكر)</option>
       <option value="ar-EG-SalmaNeural">🎙️ ست (سلمى)</option>
       <option value="ar-SA-HamedNeural">🎙️ رجل (حامد)</option>
       <option value="ar-SA-ZariyahNeural">🎙️ ست (زارية)</option>
     </select>
+    <div class="tsec">أدوات</div>
+    <button type="button" id="bld">🛠️ موقع</button>
     <button type="button" id="edt" onclick="location.href='/editor'">✂️ تعديل</button>
     <button type="button" id="pic">📷 تحليل صورة</button>
     <button type="button" id="spk">🔊 نطق</button>
-    <button type="button" id="installBtn" style="display:none">📲 ثبّت التطبيق</button>
-    <a id="libBtn" href="/library.html" style="margin-inline-start:8px">📚 مكتبتي</a>
+    <div class="tsec">حسابي</div>
+    <a id="libBtn" href="/library.html">📚 مكتبتي</a>
     <a id="apkBtn" href="/app.apk" download="الريان-AI.apk">⬇️ حمّل التطبيق</a>
+    <button type="button" id="installBtn" style="display:none">📲 ثبّت التطبيق</button>
   </div>
   <div id="row">
     <button type="button" id="plus" aria-label="أدوات">＋</button>
@@ -335,7 +347,7 @@ document.getElementById("vmode").onclick = () => {
   vListen();
 };
 function showHero() {
-  log.innerHTML = '<div id="hero"><img src="/icon.png" alt="" width="76" height="76"><h1>أهلاً بيك في الريان AI</h1><p>اسألني في أي حاجة، أو اضغط ＋ علشان تعمل صورة أو فيديو أو موقع.</p><button type="button" id="hbtn">ابدأ محادثة</button></div>';
+  log.innerHTML = '<div id="hero"><img src="/icon.png" alt="" width="84" height="84"><h1>أهلاً بيك في الريان AI</h1><p>مساعدك الذكي بالمصري — اسأل أي حاجة أو ابدأ من الأدوات.</p><div class="chips"><span>💬 دردشة</span><span>🎨 صور</span><span>🎬 فيديو</span><span>🛠️ مواقع</span></div><button type="button" id="hbtn">ابدأ محادثة</button></div>';
   document.getElementById("hbtn").onclick = () => document.getElementById("t").focus();
 }
 showHero();
