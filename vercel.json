@@ -129,6 +129,12 @@
     },
     "api/chat.py": {
       "maxDuration": 60
+    },
+    "api/speak.py": {
+      "maxDuration": 60
+    },
+    "api/vplan.py": {
+      "maxDuration": 60
     }
   }
 }
