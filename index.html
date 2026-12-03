@@ -695,7 +695,30 @@ async function makeVideo(topic) {
     const p = await postJSON("/vplan", { topic, scenes: 5 });
     if (!p.ok || !p.d.scenes) { say(p.d.error || "حصل خطأ في السيناريو"); return; }
     const scenes = p.d.scenes;
-    const items = [];
+    const items = scenes.map(s => ({ text: s.narration, dur: Math.min(24, 6 + s.narration.length / 16), bmp: null, abuf: null }));
+    let AC = null, withAudio = 0, voiceErr = "";
+    const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+    const speakOne = async (it, tries) => {
+      for (let att = 0; att < tries && !it.abuf; att++) {
+        if (att) await sleep(att === 1 ? 2500 : 7000);
+        try {
+          const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text.slice(0, 350) }) });
+          const d = await r.json();
+          if (d.wav) { it.abuf = await AC.decodeAudioData(b64toAB(d.wav)); it.dur = Math.min(30, Math.max(it.dur, it.abuf.duration + 0.4)); }
+          else { it.verr = String(d.error || ("HTTP " + r.status)).slice(0, 80); voiceErr = it.verr; }
+        } catch (e) { it.verr = String(e && e.message || e).slice(0, 80); voiceErr = it.verr; }
+      }
+    };
+    const voiceJob = (async () => {
+      try {
+        initVAC(); AC = VAC;
+        if (!AC) { voiceErr = "no audio context"; return; }
+        if (AC.state === "suspended") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
+        for (let i = 0; i < items.length; i++) { await speakOne(items[i], 3); if (i < items.length - 1) await sleep(1500); }
+        const missing0 = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
+        if (missing0.length) { await sleep(15000); for (const i of missing0) { await speakOne(items[i], 3); await sleep(2500); } }
+      } catch (e) { voiceErr = String(e && e.message || e).slice(0, 80); }
+    })();
     for (let i = 0; i < scenes.length; i++) {
       const s = scenes[i];
       let bmp = null;
@@ -710,37 +733,18 @@ async function makeVideo(topic) {
         } catch (e) {}
       }
       if (!bmp) {
-        if (items.length) bmp = items[items.length - 1].bmp;
+        if (i > 0 && items[i - 1].bmp) bmp = items[i - 1].bmp;
         else { say("الصورة الأولى ماطلعتش (خدمة الصور المجانية مشغولة). جرّب تاني بعد دقيقة."); return; }
       }
-      items.push({ text: s.narration, dur: Math.min(24, 6 + s.narration.length / 16), bmp });
+      items[i].bmp = bmp;
     }
-    say("🎙️ بسجّل التعليق الصوتي...");
-    let AC = null, vdest = null, withAudio = 0, voiceErr = "";
-    try {
-      initVAC(); AC = VAC;
-      if (!AC) throw new Error("no audio context");
-      if (AC.state === "suspended") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
-      const b64toAB = (b) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
-      const speakOne = async (it, tries) => {
-        for (let att = 0; att < tries && !it.abuf; att++) {
-          if (att) await sleep(att === 1 ? 2500 : 7000);
-          try {
-            const r = await fetch("/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: it.text.slice(0, 350) }) });
-            const d = await r.json();
-            if (d.wav) { it.abuf = await AC.decodeAudioData(b64toAB(d.wav)); it.dur = Math.min(30, Math.max(it.dur, it.abuf.duration + 0.4)); }
-            else { it.verr = String(d.error || ("HTTP " + r.status)).slice(0, 80); voiceErr = it.verr; }
-          } catch (e) { it.verr = String(e && e.message || e).slice(0, 80); voiceErr = it.verr; }
-        }
-      };
-      for (let i = 0; i < items.length; i++) { say("🎙️ بسجّل التعليق الصوتي... مشهد " + (i + 1) + " من " + items.length); await speakOne(items[i], 3); if (i < items.length - 1) await sleep(1500); }
-      const missing = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
-      if (missing.length) { say("🎙️ بحاول تاني للمشاهد اللي ماطلعش صوتها..."); await sleep(15000); for (const i of missing) { await speakOne(items[i], 3); await sleep(2500); } }
-      withAudio = items.filter(x => x.abuf).length;
-      if (withAudio && AC.state !== "running") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
-      if (withAudio && AC.state === "running") vdest = AC.createMediaStreamDestination();
-      else if (withAudio) { voiceErr = "audio context " + AC.state; withAudio = 0; }
-    } catch (e) { AC = null; voiceErr = String(e && e.message || e).slice(0, 80); }
+    say("🎙️ بكمّل التعليق الصوتي...");
+    await voiceJob;
+    withAudio = items.filter(x => x.abuf).length;
+    let vdest = null;
+    if (withAudio && AC && AC.state !== "running") { try { await Promise.race([AC.resume(), sleep(3000)]); } catch (e) {} }
+    if (withAudio && AC && AC.state === "running") vdest = AC.createMediaStreamDestination();
+    else if (withAudio) { voiceErr = "audio context " + (AC ? AC.state : "none"); withAudio = 0; }
     say("🎞️ بجمّع الفيديو" + (withAudio ? " بالصوت" : "") + "... سيب الشاشة مفتوحة ومتخرجش من الصفحة (حوالي " + Math.round(items.reduce((a, x) => a + x.dur, 0)) + " ثانية)");
     const W = 540, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d");
@@ -807,7 +811,7 @@ async function makeVideo(topic) {
     const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.muted = false; vd.volume = 1; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
     st.appendChild(vd);
     window.__lastVideoBlob = blob;
-    const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ نزّل الفيديو (" + ext + ")";
+    const a = document.createElement("a"); a.href = url; a.download = "alrayan-video." + ext; a.textContent = "⬇️ تنزيل الفيديو كامل (" + ext + ")";
     a.style.cssText = "display:block;margin-top:8px;color:#8ab4f8"; st.appendChild(a);
     if (navigator.canShare) { const sh = document.createElement("a"); sh.href = "#"; sh.textContent = "📤 شارك/احفظ الفيديو"; sh.style.cssText = "display:block;margin-top:6px;color:#8ab4f8"; sh.onclick = async (ev) => { ev.preventDefault(); try { const f = new File([blob], "alrayan-video." + ext, { type: blob.type }); if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); } catch (e) {} }; st.appendChild(sh); }
     const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#999;margin-top:6px"; note.textContent = "الفيديو بيتحفظ على جهازك بس (نزّله). لو قفلت الصفحة مش هيفضل هنا.";
