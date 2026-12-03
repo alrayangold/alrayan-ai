@@ -52,7 +52,7 @@ GAME3D_SYSTEM = ("You are an expert 3D game developer. Given a description (usua
                "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences.")
 
 
-GAME_MODELS = ("gemini-3.1-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
+GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
 
 
 def gengame(desc, code, max_out=16000, system=None):
