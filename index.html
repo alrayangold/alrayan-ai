@@ -1370,15 +1370,16 @@ async function makeVideo(topic) {
           if (!tk.ok || !tk.d.clientToken) throw new Error((tk.d && tk.d.error) || ("tok " + tk.status));
           const put = await fetch("https://vercel.com/api/blob/?pathname=" + encodeURIComponent(tk.d.pathname), {
             method: "PUT",
-            headers: { "authorization": "Bearer " + tk.d.clientToken, "x-api-version": "13", "x-vercel-blob-store-id": tk.d.storeId, "x-api-blob-request-id": tk.d.storeId + ":" + Date.now() + ":web", "x-api-blob-request-attempt": "0", "x-vercel-blob-access": "public", "x-content-type": blob.type || ("video/" + ext), "x-content-length": String(blob.size) },
+            headers: { "authorization": "Bearer " + tk.d.clientToken, "x-api-version": "13", "x-vercel-blob-store-id": tk.d.storeId, "x-api-blob-request-id": tk.d.storeId + ":" + Date.now() + ":web", "x-api-blob-request-attempt": "0", "x-vercel-blob-access": (tk.d.access || "public"), "x-content-type": blob.type || ("video/" + ext), "x-content-length": String(blob.size) },
             body: blob
           });
           if (!put.ok) throw new Error("put " + put.status);
           const pj = await put.json();
           const dl = pj.downloadUrl || pj.url;
           if (!dl) throw new Error("no url");
-          a.href = dl; a.removeAttribute("download");
-          await postJSON("/history", { action: "vidreg", pathname: tk.d.pathname, url: pj.url || dl, downloadUrl: dl, title: (p.d.title || topic), size: blob.size, ext: ext });
+          const rg = await postJSON("/history", { action: "vidreg", pathname: tk.d.pathname, url: pj.url || dl, downloadUrl: dl, title: (p.d.title || topic), size: blob.size, ext: ext });
+          a.href = (rg.ok && rg.d && rg.d.id) ? ("/api/history?vid=" + rg.d.id + "&dl=1") : dl;
+          a.removeAttribute("download");
           note.textContent = "☁️ محفوظ في مكتبتك على الموقع — نزّل من اللينك فوق في أي وقت، هينزل كامل.";
           if (window.__videoDone) window.__videoDone.uploaded = dl;
           window.__vidUploading = false;
