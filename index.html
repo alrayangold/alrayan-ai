@@ -732,9 +732,9 @@ async function makeVideo(topic) {
           } catch (e) { it.verr = String(e && e.message || e).slice(0, 80); voiceErr = it.verr; }
         }
       };
-      for (let i = 0; i < items.length; i++) { say("🎙️ بسجّل التعليق الصوتي... مشهد " + (i + 1) + " من " + items.length); await speakOne(items[i], 3); }
+      for (let i = 0; i < items.length; i++) { say("🎙️ بسجّل التعليق الصوتي... مشهد " + (i + 1) + " من " + items.length); await speakOne(items[i], 3); if (i < items.length - 1) await sleep(1500); }
       const missing = items.map((x, i) => x.abuf ? -1 : i).filter(i => i >= 0);
-      if (missing.length) { say("🎙️ بحاول تاني للمشاهد اللي ماطلعش صوتها..."); await sleep(9000); for (const i of missing) await speakOne(items[i], 2); }
+      if (missing.length) { say("🎙️ بحاول تاني للمشاهد اللي ماطلعش صوتها..."); await sleep(15000); for (const i of missing) { await speakOne(items[i], 3); await sleep(2500); } }
       withAudio = items.filter(x => x.abuf).length;
       if (withAudio && AC.state !== "running") { try { await AC.resume(); } catch (e) {} }
       if (withAudio && AC.state === "running") vdest = AC.createMediaStreamDestination();
@@ -801,7 +801,7 @@ async function makeVideo(topic) {
     let voiceNote = "";
     if (!withAudio && voiceErr.indexOf("device recorded") === 0) voiceNote = " ⚠️ (المتصفح ده سجّل الفيديو من غير صوت — جرّب تفتح الموقع من متصفح Chrome مباشرة مش من جوه تطبيق)";
     else if (!withAudio) voiceNote = " ⚠️ (بدون صوت — خدمة الصوت مشغولة دلوقتي، جرّب تاني بعد شوية)";
-    else if (withAudio < items.length) { const sn = items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0); voiceNote = " ⚠️ (الصوت ماطلعش في مشهد " + sn.join(" و") + " — خدمة الصوت مشغولة، جرّب تاني بعد شوية)"; }
+    else if (withAudio < items.length) { const sn = items.map((x, i) => x.abuf ? -1 : i + 1).filter(i => i >= 0); const quota = items.some(x => !x.abuf && x.verr && x.verr.indexOf("الحد اليومي") >= 0); voiceNote = quota ? " ⚠️ (رصيد الصوت المجاني خلص النهاردة — بيتجدد بكرة، أو اسأل عن الترقية)" : " ⚠️ (الصوت ماطلعش في مشهد " + sn.join(" و") + " — خدمة الصوت مشغولة، جرّب تاني بعد شوية)"; }
     st.textContent = "✅ الفيديو جاهز: " + (p.d.title || topic) + voiceNote;
     const vd = document.createElement("video"); vd.src = url; vd.controls = true; vd.playsInline = true; vd.muted = false; vd.volume = 1; vd.style.cssText = "display:block;width:100%;max-width:320px;margin-top:8px;border-radius:10px;background:#000";
     st.appendChild(vd);
