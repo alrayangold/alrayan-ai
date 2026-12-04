@@ -4,64 +4,33 @@
 // Sandboxed runner: this page is loaded in an iframe with sandbox="allow-scripts"
 // (NO allow-same-origin) so it gets an opaque origin: no cookies, no localStorage,
 // no session, no authenticated fetch to the site. Generated code runs here only.
-const WS=`
-let py=null,answers=[];
-self.onmessage=async e=>{
-  const d=e.data||{};
-  if(d.t!=="run")return;
-  answers=d.answers||[];
-  try{
-    if(!py){
-      self.postMessage({t:"sys",s:"\n⏳ أول تشغيل بيحمّل محرك بايثون (حوالي 10 ميجا، مرة واحدة بس)...\n"});
-      importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
-      py=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
-      py.setStdout({batched:s=>self.postMessage({t:"out",s:s+"\n"})});
-      py.setStderr({batched:s=>self.postMessage({t:"err",s:s+"\n"})});
-      py.setStdin({stdin:()=>{
-        if(answers.length){const v=String(answers.shift());self.postMessage({t:"sys",s:"⌨️ "+v+"\n"});return v;}
-        return null;
-      }});
-      self.postMessage({t:"sys",s:"✅ محرك بايثون جاهز!\n"});
-    }
-    try{await py.loadPackagesFromImports(d.code,{messageCallback:()=>{},errorCallback:()=>{}});}catch(_){}
-    let ok=false,lastErr=null,libFail=false;
-    for(let att=0;att<3&&!ok;att++){
-      try{await py.runPythonAsync(d.code);ok=true;}
-      catch(err){
-        lastErr=err;
-        const m=/No module named ['"]([^'"]+)['"]/.exec(String(err&&err.message||err));
-        if(m&&att<2){
-          const mod=m[1].split(".")[0];
-          self.postMessage({t:"sys",s:"\n📦 بيثبّت مكتبة "+mod+"...\n"});
-          try{await py.loadPackage("micropip");await py.pyimport("micropip").install(mod);}
-          catch(e2){self.postMessage({t:"err",s:"\n⚠️ المكتبة «"+mod+"» مش بتشتغل جوه المتصفح. نزّل ملف .py وشغّله في Pydroid 3 أو Termux.\n"});libFail=true;break;}
-        }else break;
-      }
-    }
-    if(!ok&&!libFail&&lastErr){
-      const msg=String(lastErr&&lastErr.message||lastErr);
-      if(/EOFError/.test(msg))self.postMessage({t:"err",s:"\n⚠️ الأداة محتاجة إجابات أكتر — اكتبها في خانة الإجابات (كل إجابة في سطر) وشغّل تاني.\n"});
-      else self.postMessage({t:"err",s:"\n⚠️ الأداة وقفت بخطأ:\n"+msg.split("\n").slice(-6).join("\n")+"\n"});
-    }
-  }catch(fatal){
-    self.postMessage({t:"err",s:"\n⚠️ مشكلة في تشغيل المحرك. جرّب تاني أو افتح من كروم.\n"});
-  }
-  self.postMessage({t:"done"});
-};
-`;
-let worker=null,timer=null;
+// Worker source is embedded as a JSON string literal so escaping survives intact.
+const WS="\nlet py=null,answers=[];\nself.onmessage=async e=>{\n  const d=e.data||{};\n  if(d.t!==\"run\")return;\n  answers=d.answers||[];\n  try{\n    if(!py){\n      self.postMessage({t:\"sys\",s:\"\\n⏳ أول تشغيل بيحمّل محرك بايثون (حوالي 10 ميجا، مرة واحدة بس)...\\n\"});\n      importScripts(\"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js\");\n      py=await loadPyodide({indexURL:\"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/\"});\n      py.setStdout({batched:s=>self.postMessage({t:\"out\",s:s+\"\\n\"})});\n      py.setStderr({batched:s=>self.postMessage({t:\"err\",s:s+\"\\n\"})});\n      py.setStdin({stdin:()=>{\n        if(answers.length){const v=String(answers.shift());self.postMessage({t:\"sys\",s:\"⌨️ \"+v+\"\\n\"});return v;}\n        return null;\n      }});\n      self.postMessage({t:\"sys\",s:\"✅ محرك بايثون جاهز!\\n\"});\n    }\n    try{await py.loadPackagesFromImports(d.code,{messageCallback:()=>{},errorCallback:()=>{}});}catch(_){}\n    let ok=false,lastErr=null,libFail=false;\n    for(let att=0;att<3&&!ok;att++){\n      try{await py.runPythonAsync(d.code);ok=true;}\n      catch(err){\n        lastErr=err;\n        const m=/No module named ['\"]([^'\"]+)['\"]/.exec(String(err&&err.message||err));\n        if(m&&att<2){\n          const mod=m[1].split(\".\")[0];\n          self.postMessage({t:\"sys\",s:\"\\n📦 بيثبّت مكتبة \"+mod+\"...\\n\"});\n          try{await py.loadPackage(\"micropip\");await py.pyimport(\"micropip\").install(mod);}\n          catch(e2){self.postMessage({t:\"err\",s:\"\\n⚠️ المكتبة «\"+mod+\"» مش بتشتغل جوه المتصفح. نزّل ملف .py وشغّله في Pydroid 3 أو Termux.\\n\"});libFail=true;break;}\n        }else break;\n      }\n    }\n    if(!ok&&!libFail&&lastErr){\n      const msg=String(lastErr&&lastErr.message||lastErr);\n      if(/EOFError/.test(msg))self.postMessage({t:\"err\",s:\"\\n⚠️ الأداة محتاجة إجابات أكتر — اكتبها في خانة الإجابات (كل إجابة في سطر) وشغّل تاني.\\n\"});\n      else self.postMessage({t:\"err\",s:\"\\n⚠️ الأداة وقفت بخطأ:\\n\"+msg.split(\"\\n\").slice(-6).join(\"\\n\")+\"\\n\"});\n    }\n  }catch(fatal){\n    self.postMessage({t:\"err\",s:\"\\n⚠️ مشكلة في تشغيل المحرك. جرّب تاني أو افتح من كروم.\\n\"});\n  }\n  self.postMessage({t:\"done\"});\n};\n";
+let worker=null,timer=null,engineReady=false;
 function arm(){
   clearTimeout(timer);
+  // Engine download/compile gets a 3-minute budget (slow mobile connections);
+  // after the engine is ready, user code gets a hard 60s per-message timeout.
   timer=setTimeout(()=>{
     mk();
-    parent.postMessage({t:"err",s:"\n⏱️ الأداة أخدت أكتر من 60 ثانية فوقفناها (غالبًا لوب مش بيخلص). عدّل الكود أو جرّب تاني.\n"},"*");
+    parent.postMessage({t:"err",s:"\n⏱️ الأداة أخدت وقت أطول من اللازم فوقفناها (غالبًا لوب مش بيخلص أو النت بطيء). عدّل الكود أو جرّب تاني.\n"},"*");
     parent.postMessage({t:"done"},"*");
-  },60000);
+  },engineReady?60000:180000);
 }
 function mk(){
   if(worker){try{worker.terminate();}catch(_){}}
   worker=new Worker(URL.createObjectURL(new Blob([WS],{type:"text/javascript"})));
-  worker.onmessage=e=>{const d=e.data||{};if(d.t==="done"){clearTimeout(timer);}else{arm();}parent.postMessage(d,"*");};
+  worker.onmessage=e=>{
+    const d=e.data||{};
+    if(d.t==="sys"&&d.s&&d.s.indexOf("جاهز")>-1)engineReady=true;
+    if(d.t==="done"){clearTimeout(timer);}else{arm();}
+    parent.postMessage(d,"*");
+  };
+  worker.onerror=e=>{
+    clearTimeout(timer);
+    parent.postMessage({t:"err",s:"\n⚠️ خطأ داخلي في العدّاء: "+(e.message||"مجهول")+"\n"},"*");
+    parent.postMessage({t:"done"},"*");
+  };
 }
 mk();
 self.onmessage=e=>{
