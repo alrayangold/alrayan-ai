@@ -206,6 +206,7 @@ header#top .back{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:c
       <div class="rangebar">من <select id="lFrom"></select> إلى <select id="lTo"></select></div>
       <button class="btn sm gold" id="liveStart">🎙️ ابدأ التتبع</button>
       <button class="btn sm" id="liveStop">⏹️ وقف</button>
+      <span class="ahint">🔒 المايك ممكن يبعت صوتك لخدمة تعرّف على الكلام أونلاين — مفيش تسجيل ولا تخزين هنا.</span>
     </div>
     <div class="bar hide" id="barHifz">
       <div class="rangebar">من <select id="hFrom"></select> إلى <select id="hTo"></select></div>
@@ -375,7 +376,7 @@ function openSurah(n){
   });
 }
 function backHome(){
-  liveStop();stopAll(); $("read").classList.add("hide"); $("home").classList.remove("hide");
+  liveStop();tsStop();stopAll(); $("read").classList.add("hide"); $("home").classList.remove("hide");
   $("sub").textContent="تلاوة • حفظ • مراجعة • تسميع";
   updateStats(); renderHome(); window.scrollTo(0,0);
 }
@@ -536,7 +537,7 @@ function recordRepeat(){
   var a=REP.queue[REP.i], wrap=REP.wrap, card=REP.card;
   if(!a||!wrap)return;
   if(!SR){wrap.innerHTML='<div class="note">المتصفح ده مش بيدعم التعرّف على الكلام. استخدم Chrome أو Edge، أو سمّع كتابةً من تحت.</div>';addTypeMode(a,wrap);return;}
-  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية</div>';
+  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية</div><div class="ahint">🔒 المايك ممكن يبعت صوتك لخدمة تعرّف على الكلام أونلاين — مفيش تسجيل ولا تخزين هنا.</div>';
   var live=el("div","mut");live.style.cssText="text-align:center;font-size:13.5px;margin-bottom:6px;min-height:22px";
   live.textContent="بتسمع...";
   var mic=el("button","mic rec","⏺");
@@ -763,6 +764,24 @@ function liveCheck(){
 /* ---------- tasmi from memory ---------- */
 var TS={on:false,rec:null,queue:[],i:0,buf:[],revealed:false};
 function tsMsg(t,err){var m=$("tsMsg");if(!m)return;m.innerHTML=t;m.style.color=err?"var(--bad)":"";}
+function tsTyped(){
+  if(!cur)return;
+  var a=TS.queue[TS.i]||rangeAyahs("t")[0]; if(!a)return;
+  var body=$("tsBody"); if(!body)return;
+  body.innerHTML="";
+  var ta=el("textarea");ta.placeholder="اكتب الآية من حفظك...";
+  ta.style.cssText="width:100%;min-height:90px;border-radius:12px;background:var(--p2);border:1px solid var(--bd);color:var(--tx);padding:10px;font-family:inherit;font-size:15px;margin-top:8px";
+  var b=el("button","btn gold sm","قارن");b.style.marginTop="8px";
+  b.onclick=function(){
+    if(!ta.value.trim()){toast("اكتب حاجة الأول");return;}
+    var wrap=el("div");body.appendChild(wrap);
+    var res=showDiffInto(a,wrap,ta.value);
+    var ok=res.filter(function(x){return x.t==="ok";}).length, pct=Math.round(ok/words(a.text).length*100);
+    if(pct>=80){markRead(cur.meta.number,a.no);updateStats();tsMsg("✅ الآية "+a.no+" صح — كمل اللي بعدها");TS.i++;TS.buf=[];TS.revealed=false;}
+    else{var bad=-1;for(var i=0;i<res.length;i++){if(res[i].t!=="ok"){bad=i;break;}}if(bad>=0)tsMsg("في غلط عند: «"+res[bad].w+"» — الآية "+a.no,true);}
+  };
+  body.appendChild(ta);body.appendChild(b);
+}
 function renderTasmi(){
   var box=$("ayahs");box.innerHTML="";
   if(!cur)return;
@@ -771,11 +790,14 @@ function renderTasmi(){
   card.innerHTML='<div class="khd"><b>🎯 تسميع من الذاكرة</b><span class="sp"></span><span class="pill" id="tsPos">آية '+r.from+'</span></div>'+
     '<div id="tsMsg" class="mut" style="text-align:center;padding:16px 6px;line-height:1.9">النص مخفي. دوس المايك وابدأ تسمع من الآية '+r.from+'.</div>'+
     '<div id="tsBody"></div>'+
+    '<div class="note">🔒 قبل ما تشغّل المايك: المتصفح ممكن يبعت تسجيل تلاوتك لخدمة تعرّف على الكلام أونلاين عشان يحوّلها نص — إحنا مش بنسجّل الصوت ولا بنخزّنه. لو مش موافق، استخدم «تسميع كتابةً».</div>'+
     '<div style="text-align:center"><button class="mic" id="tsMic">🎤</button></div>'+
-    '<div class="ahint" style="text-align:center">التعرّف على الصوت تقدير آلي وممكن يغلط — مش بديل عن شيخ.</div>';
+    '<div style="text-align:center"><button class="btn sm" id="tsTyped">⌨️ تسميع كتابةً</button></div>'+
+    '<div class="ahint" style="text-align:center">التعرّف على الصوت تقدير آلي تقريبي — مش تصحيح شيخ، ومش تقييم تجويد أو نطق.</div>';
   box.appendChild(card);
   fillRanges();
   $("tsMic").onclick=function(){if(TS.on)tsStop();else tsStart();};
+  $("tsTyped").onclick=tsTyped;
 }
 function tsStop(){
   TS.on=false;
@@ -845,7 +867,7 @@ function setMode(m){
   $("barMuraja").classList.toggle("hide",m!=="muraja");
   $("barTasmi").classList.toggle("hide",m!=="tasmi");
   $("ayahs").dataset.due="0";
-  liveStop();stopAll();renderAyahs();
+  liveStop();tsStop();stopAll();renderAyahs();
 }
 $("tabs").addEventListener("click",function(e){var b=e.target.closest(".tab");if(b)setMode(b.dataset.m);});
 $("q").addEventListener("input",renderHome);
@@ -928,6 +950,8 @@ $("back").onclick=function(){
 };
 
 /* ---------- start ---------- */
+window.addEventListener("pagehide",function(){try{liveStop();tsStop();}catch(e){}});
+document.addEventListener("visibilitychange",function(){if(document.hidden){try{liveStop();tsStop();}catch(e){}}});
 load();updateStats();
 getSurahs().then(renderHome).catch(function(){
   $("surahs").innerHTML='<div class="card">مش قادر أجيب قائمة السور. اتأكد من النت وجرب تحديث الصفحة.</div>';
