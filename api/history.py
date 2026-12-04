@@ -218,6 +218,24 @@ class handler(BaseHTTPRequestHandler):
                                     "title": j.get("title", ""), "size": j.get("size", 0),
                                     "ext": j.get("ext", "mp4"), "ts": j.get("ts", 0)})
                 return self._send({"items": out, "cap": VID_CAP})
+            if act0 == "report":
+                txt = str(body.get("text", "")).strip()[:2000]
+                if not txt:
+                    return self._send({"error": "empty"}, 400)
+                item = json.dumps({"sub": sub, "kind": str(body.get("kind", "problem"))[:20], "text": txt,
+                                   "page": str(body.get("page", ""))[:160], "ua": str(body.get("ua", ""))[:220],
+                                   "ctx": str(body.get("ctx", ""))[:1500], "ts": int(time.time())}, ensure_ascii=False)
+                kv(["LPUSH", "reports", item], ["LTRIM", "reports", "0", "499"])
+                return self._send({"ok": True})
+            if act0 == "survey":
+                try:
+                    score = max(1, min(5, int(body.get("score"))))
+                except Exception:
+                    return self._send({"error": "bad score"}, 400)
+                item = json.dumps({"sub": sub, "score": score, "text": str(body.get("text", ""))[:600],
+                                   "ts": int(time.time())}, ensure_ascii=False)
+                kv(["LPUSH", "survey", item], ["LTRIM", "survey", "0", "999"])
+                return self._send({"ok": True})
             meta, data = "hmeta:" + sub, "hdata:" + sub
             act = body.get("action")
             cid = str(body.get("id", ""))
