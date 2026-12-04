@@ -104,14 +104,16 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
     }
     el.textContent="👥 انضم لـ "+n.toLocaleString("ar-EG")+" مستخدم";
   }
+  var lastN=0;
   function load(){
     if(!document.getElementById("hero")) return;
-    var now=Date.now();
-    if(now-last<20000) { var el=document.getElementById("ucount"); if(el&&!el.textContent) el.textContent="👥 …"; return; }
+    var now=Date.now(), el=document.getElementById("ucount");
+    if(el&&el.textContent&&now-last<20000) return;
+    if(!el&&lastN>0){paint(lastN);}
     last=now;
     fetch("/account?pub=users",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){
       var n=parseInt(d&&d.users,10);
-      if(n>0) paint(n);
+      if(n>0){lastN=n;paint(n);}
     }).catch(function(){});
   }
   var t=null;
