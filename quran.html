@@ -402,7 +402,7 @@ function modeNote(){
   var n=$("readNote"); n.classList.remove("hide");
   if(S.mode==="tasmi"){n.innerHTML="<b>تسميع من الذاكرة:</b> اختار النطاق، دوس المايك، واتلو من حفظك. النص مخفي — لو في غلط هيقولك عند أنهي كلمة ويكشف الآية الصح. التعرّف آلي وتقريبي.";}
   else if(S.mode==="live"){n.innerHTML="<b>تتبع القراءة:</b> اختار النطاق واضغط «ابدأ التتبع» واقرا بصوتك — الكلمات اللي بتقراها بتتعلّم أول بأول، والآية بتتحول للي بعدها لما توصل ٨٠٪. ده تقدير آلي تقريبي، مش تصحيح دقيق.";}
-  else if(S.mode==="repeat"){n.innerHTML="<b>ردّد ورايا:</b> هشغّل الآية بصوت القارئ، ولما تخلص هفتح المايك تلقائيًا — ردّدها وبعد لحظة سكوت هقارن كلامك بالنص وأعلّم الغلط والناقص. الصوت صوت قارئ حقيقي، مش توليد آلي.";}
+  else if(S.mode==="repeat"){n.innerHTML="<b>ردّد ورايا:</b> هشغّل الآية بصوت القارئ، ولما تخلص هسجّل ردّك من المايك تلقائيًا، وبعدها تسمع نفسك وتسمع القارئ وتقارن، والبرنامج يكمّل للآية اللي بعدها لوحده. التسجيل على جهازك بس — مش بيتبعت ولا بيتخزن على السيرفر. الصوت صوت قارئ حقيقي، مش توليد آلي.";}
   else if(S.mode==="hifz"){n.innerHTML="<b>الحفظ:</b> النص مخفي. اضغط على الآية عشان تشوفها، أو «أول كلمة بس» كتلميح. علّم الآية «محفوظ ✅» لما تحفظها، وهيظهرلك ميعاد مراجعتها.";}
   else if(S.mode==="muraja"){n.innerHTML="<b>المراجعة:</b> بتعرض الآيات المحفوظة اللي ميعادها جه. اقراها من ذاكرتك الأول، بعدين اكشف، وقول «ثبت» أو «ضعيف» عشان الجدول يتظبط.";}
   else if(S.mode==="tasmi"){n.innerHTML="<b>التسميع:</b> دوس المايك واتلو الآية، وبعد ما تخلص هقارن كلامك بالنص وأعلّم الصح والغلط والناقص. ده تقدير آلي — مش تصحيح شيخ.";}
@@ -521,6 +521,7 @@ function stopAll(){
   REP.on=false;REP.awaiting=false;REP.queue=[];playQ=[];
   try{au.pause();au.currentTime=0;}catch(e){}
   if(playingEl){playingEl.classList.remove("playing");playingEl=null;}
+  try{rcStop();}catch(e){}
   if(window._rec){try{window._rec.stop();}catch(e){}}
 }
 au.onended=function(){
@@ -564,36 +565,63 @@ function nextRepeat(){
   REP.awaiting=true;
   playAyah(a,card);
 }
+var RC={mr:null,stream:null,chunks:[],timer:null,auto:null};
+function rcStop(){
+  clearTimeout(RC.auto);RC.auto=null;clearInterval(RC.timer);
+  try{if(RC.mr&&RC.mr.state!=="inactive")RC.mr.stop();}catch(e){}
+  try{if(RC.stream&&RC.stream.getTracks)RC.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+  RC.stream=null;
+}
 function recordRepeat(){
   var a=REP.queue[REP.i], wrap=REP.wrap, card=REP.card;
   if(!a||!wrap)return;
-  if(!SR){wrap.innerHTML='<div class="note">المتصفح ده مش بيدعم التعرّف على الكلام. استخدم Chrome أو Edge، أو سمّع كتابةً من تحت.</div>';addTypeMode(a,wrap);return;}
-  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية</div><div class="ahint">🔒 المايك ممكن يبعت صوتك لخدمة تعرّف على الكلام أونلاين — مفيش تسجيل ولا تخزين هنا.</div>';
-  var live=el("div","mut");live.style.cssText="text-align:center;font-size:13.5px;margin-bottom:6px;min-height:22px";
-  live.textContent="بتسمع...";
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)){
+    wrap.innerHTML='<div class="note">المتصفح ده مش بيدعم التسجيل من المايك.</div>';addTypeMode(a,wrap);return;
+  }
+  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية</div><div class="ahint">🔒 صوتك بيتسجل ويتشغّل على جهازك بس — مش بيتبعت ولا بيتخزن على السيرفر، ومفيش خدمة تعرّف على الكلام.</div>';
+  var live=el("div","mut");live.style.cssText="text-align:center;font-size:13.5px;margin-bottom:6px;min-height:22px";live.textContent="بجهّز المايك...";
   var mic=el("button","mic rec","⏺");
-  wrap.appendChild(mic);wrap.appendChild(live);
   var typed=el("button","btn sm","⌨️ اكتبها بدل المايك");typed.style.marginTop="8px";
-  wrap.appendChild(typed);
-  var rec=new SR();rec.lang="ar-SA";rec.continuous=true;rec.interimResults=true;
-  var txt="",silence=null,stopped=false;
-  typed.onclick=function(){try{rec.stop();}catch(e){}window._rec=null;wrap.innerHTML="";addTypeMode(a,wrap);};
-  function bump(){clearTimeout(silence);silence=setTimeout(function(){try{rec.stop();}catch(e){}},2500);}
-  rec.onresult=function(ev){
-    var interim="";
-    for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];if(r.isFinal)txt+=r[0].transcript+" ";else interim+=r[0].transcript+" ";}
-    live.textContent=txt+interim;bump();
-  };
-  rec.onerror=function(e){live.textContent="مشكلة في المايك: "+e.error;};
-  rec.onend=function(){
-    stopped=true;clearTimeout(silence);window._rec=null;
-    mic.className="mic";mic.textContent="🎤";
-    if(!txt.trim()){live.textContent="مسجلتش كلام. دوس المايك وجرب تاني.";mic.onclick=function(){recordRepeat();};return;}
-    finishRepeat(a,wrap,txt);
-  };
-  window._rec=rec;
-  try{rec.start();bump();}catch(e){live.textContent="مش قادر أشغّل المايك.";return;}
-  mic.onclick=function(){try{rec.stop();}catch(e){}};
+  wrap.appendChild(mic);wrap.appendChild(live);wrap.appendChild(typed);
+  typed.onclick=function(){rcStop();wrap.innerHTML="";addTypeMode(a,wrap);};
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    RC.stream=st;RC.chunks=[];
+    var mr=new MediaRecorder(st);RC.mr=mr;
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)RC.chunks.push(e.data);};
+    mr.onstop=function(){
+      clearInterval(RC.timer);
+      try{RC.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+      mic.className="mic";mic.textContent="⏺";mic.onclick=null;
+      var blob=new Blob(RC.chunks,{type:(RC.chunks[0]&&RC.chunks[0].type)||"audio/webm"});
+      var u=URL.createObjectURL(blob);
+      live.textContent="";
+      var box=el("div","");
+      var info=el("div","ahint","✅ اتسجل ("+Math.round(blob.size/1024)+" كيلوبايت) — على جهازك بس.");
+      box.appendChild(info);
+      var row=el("div","row");
+      var mine=el("button","btn sm","▶️ اسمع نفسك"), rec2=el("button","btn sm","▶️ اسمع القارئ"), nx=el("button","btn sm","⏭️ الآية اللي بعدها");
+      row.appendChild(mine);row.appendChild(rec2);row.appendChild(nx);box.appendChild(row);
+      wrap.appendChild(box);
+      mine.onclick=function(){clearTimeout(RC.auto);RC.auto=null;stopAll();try{new Audio(u).play();}catch(e){}};
+      rec2.onclick=function(){clearTimeout(RC.auto);RC.auto=null;stopAll();try{new Audio(audioUrl(a)).play();}catch(e){}};
+      var go=function(){try{URL.revokeObjectURL(u);}catch(e){}if(REP.queue[REP.i+1]){REP.i++;nextRepeat();}else{toast("خلصت النطاق 👏");REP.on=false;}};
+      nx.onclick=go;
+      if(REP.auto){RC.auto=setTimeout(go,7000);}
+    };
+    mic.onclick=function(){try{mr.stop();}catch(e){}};
+    mr.start();
+    mic.className="mic rec";mic.textContent="⏹";
+    var t0=Date.now(), lim=Math.max(6,(au.duration&&isFinite(au.duration)?au.duration:8)+3);
+    live.textContent="🔴 بسجّل — ردّد الآية";
+    RC.timer=setInterval(function(){
+      var sec=Math.round((Date.now()-t0)/1000);
+      live.textContent="🔴 بسجّل ("+sec+"ث) — دوس ⏹ لما تخلص";
+      if(sec>=lim){try{mr.stop();}catch(e){}}
+    },500);
+  }).catch(function(){
+    wrap.innerHTML="";addTypeMode(a,wrap);
+    toast("المايك مرفوض أو مش متاح — اكتب اللي قلته وأنا أقارنه");
+  });
 }
 function finishRepeat(a,wrap,said){
   var res=showDiffInto(a,wrap,said);
