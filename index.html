@@ -1659,6 +1659,360 @@ loop()}catch(e){}})();
   setTimeout(tick, 4000);
 })();
 </script>
+<script>
+/* ===== أدوات المحادثة (دفعة ٢): أسلوب الرد، كمّل، صورة للرد، تصدير، بحث، تثبيت وإعادة تسمية، اقتراحات، تقييم ===== */
+(function(){
+  const q = (i) => document.getElementById(i);
+  const LSg = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const esc = (t) => String(t).replace(/[&<>]/g, function(c){ return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]; });
+
+  const STYLES = {
+    normal: "",
+    short: "خلي الرد مختصر جدًا في 3 سطور بالكتير.",
+    explain: "اشرح بالتفصيل خطوة بخطوة ومع مثال.",
+    formal: "اكتب الرد بأسلوب رسمي مهذب.",
+    funny: "اكتب الرد بأسلوب خفيف فيه هزار مصري بسيط."
+  };
+  let curStyle = LSg("alr_style", "normal");
+  let metaMode = false;
+  const of = window.fetch;
+  window.fetch = function(input, init) {
+    try {
+      const url = typeof input === "string" ? input : ((input && input.url) || "");
+      if (!metaMode && url.indexOf("/chat") >= 0 && init && typeof init.body === "string" && STYLES[curStyle]) {
+        const b = JSON.parse(init.body);
+        if (b && Array.isArray(b.history) && b.history.length) {
+          const last = b.history[b.history.length - 1];
+          if (last && last.role === "user") last.text = "[" + STYLES[curStyle] + "]\n" + last.text;
+          init = Object.assign({}, init, { body: JSON.stringify(b) });
+        }
+      }
+    } catch (e) {}
+    return arguments.length > 1 ? of.call(window, input, init) : of.call(window, input);
+  };
+
+  function buildStrip() {
+    const form = q("f"), row = q("row");
+    if (!form || !row || q("ctStrip")) return;
+    const strip = document.createElement("div");
+    strip.id = "ctStrip";
+    strip.style.cssText = "display:flex;gap:6px;align-items:center;padding:6px 8px 2px;overflow-x:auto;white-space:nowrap;scrollbar-width:none";
+    const sel = document.createElement("select");
+    sel.id = "ctStyle";
+    sel.title = "أسلوب الرد";
+    sel.style.cssText = "flex:0 0 auto;background:#232834;color:#eee;border:1px solid #333a48;border-radius:10px;padding:6px 8px;font-size:13px;font-family:inherit";
+    [["normal","🎯 عادي"],["short","✂️ مختصر"],["explain","📖 شرح"],["formal","👔 رسمي"],["funny","😄 هزار"]].forEach(function(p){
+      const o = document.createElement("option");
+      o.value = p[0]; o.textContent = p[1];
+      if (p[0] === curStyle) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = function(){ curStyle = sel.value; LSs("alr_style", curStyle); };
+    strip.appendChild(sel);
+    const PROMPTS = [
+      ["✍️ كابشن", "اكتب كابشن انستجرام قصير عن "],
+      ["📄 لخّص", "لخّص النص ده في نقاط: "],
+      ["🌐 ترجم", "ترجم النص ده للإنجليزي: "],
+      ["🧒 بسّط", "اشرح الموضوع ده كأنك بتشرح لطفل: "],
+      ["📋 CV", "اكتبلي سيرة ذاتية احترافية لمسمى وظيفي "],
+      ["🗓️ خطة", "اعمل خطة مذاكرة أسبوعية لـ "],
+      ["💡 أفكار", "اقترح ٥ أفكار محتوى عن "],
+      ["📤 تصدير", "__export__"]
+    ];
+    PROMPTS.forEach(function(p){
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = p[0];
+      b.style.cssText = "flex:0 0 auto;background:#232834;color:#eee;border:1px solid #333a48;border-radius:16px;padding:6px 12px;font-size:13px;font-family:inherit";
+      b.onclick = function(){
+        if (p[1] === "__export__") { exportMenu(); return; }
+        const t = q("t"); if (!t) return;
+        t.value = p[1]; t.focus();
+        try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {}
+      };
+      strip.appendChild(b);
+    });
+    row.parentNode.insertBefore(strip, row);
+  }
+  function exportMenu() {
+    const old = q("ctExport"); if (old) old.remove();
+    const box = document.createElement("div");
+    box.id = "ctExport";
+    box.style.cssText = "position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px";
+    const card = document.createElement("div");
+    card.style.cssText = "background:#1b1f2a;border-radius:16px;padding:16px;max-width:340px;width:100%;text-align:center";
+    card.innerHTML = "<b style='color:#f5c542'>تصدير المحادثة</b><div style='font-size:13px;color:#aaa;margin:8px 0 14px'>اختار الصيغة اللي تحبها</div>";
+    const mk = function(label, bg, fn) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      b.style.cssText = "display:block;width:100%;margin-bottom:8px;padding:12px;border:0;border-radius:10px;background:" + bg + ";color:#111;font-weight:bold;font-family:inherit";
+      b.onclick = function(){ box.remove(); fn(); };
+      card.appendChild(b);
+    };
+    mk("📄 ملف نصي (txt)", "#f5c542", exportText);
+    mk("🖨️ PDF / طباعة", "#a5d6a7", exportPdf);
+    mk("إلغاء", "#2b2f3a", function(){});
+    box.appendChild(card);
+    document.body.appendChild(box);
+    box.onclick = function(e){ if (e.target === box) box.remove(); };
+  }
+  function convLines() {
+    const out = [];
+    (history || []).forEach(function(m) {
+      const im = /^\[\[img:([0-9a-f]{16})\]\]$/.exec(m.text || "");
+      const txt = im ? "(صورة)" : String(m.text || "");
+      out.push((m.role === "user" ? "أنا: " : "الريان: ") + txt);
+    });
+    return out;
+  }
+  function saveBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function exportText() {
+    const lines = convLines();
+    if (!lines.length) { alert("مفيش محادثة تتصدر"); return; }
+    const txt = "محادثة مع الريان AI\nالتاريخ: " + new Date().toLocaleString("ar-EG") + "\n\n" + lines.join("\n\n") + "\n\n— وكالة الريان جولد بلس";
+    saveBlob(new Blob([txt], { type: "text/plain;charset=utf-8" }), "محادثة-الريان.txt");
+  }
+  function exportPdf() {
+    const lines = convLines();
+    if (!lines.length) { alert("مفيش محادثة تتصدر"); return; }
+    const w = window.open("", "_blank");
+    if (!w) { alert("المتصفح منع فتح نافذة الطباعة، اسمح بالنوافذ المنبثقة"); return; }
+    const body = lines.map(function(l) {
+      const me = l.indexOf("أنا: ") === 0;
+      return "<div class='m" + (me ? " u" : "") + "'>" + esc(l) + "</div>";
+    }).join("");
+    w.document.write("<!DOCTYPE html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>محادثة الريان AI</title><style>body{font-family:Cairo,system-ui,sans-serif;padding:22px;line-height:1.9;color:#111}h1{font-size:18px;color:#8a6d00}.m{padding:10px 12px;border-radius:10px;margin:8px 0;background:#f4f4f4;white-space:pre-wrap}.m.u{background:#fff6d8}.ft{margin-top:18px;font-size:12px;color:#777}</style></head><body><h1>محادثة مع الريان AI</h1><div class='ft'>" + new Date().toLocaleString("ar-EG") + "</div>" + body + "<div class='ft'>وكالة الريان جولد بلس</div></body></html>");
+    w.document.close();
+    setTimeout(function(){ try { w.focus(); w.print(); } catch (e) {} }, 500);
+  }
+  function hashStr(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return String(h);
+  }
+  function replyImage(text) {
+    const W = 1080, pad = 70;
+    const c = document.createElement("canvas");
+    const x = c.getContext("2d");
+    const fs = 42;
+    x.font = "bold " + fs + "px Cairo,sans-serif";
+    const maxW = W - pad * 2;
+    const words = String(text || "").split(/\s+/);
+    const lines = [];
+    let line = "";
+    words.forEach(function(wd) {
+      const t = line ? line + " " + wd : wd;
+      if (x.measureText(t).width > maxW && line) { lines.push(line); line = wd; }
+      else line = t;
+    });
+    if (line) lines.push(line);
+    const lh = Math.round(fs * 1.75);
+    const H = Math.max(420, 250 + lines.length * lh);
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#11141a"); bg.addColorStop(1, "#1d2430");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#f5c542"; g.lineWidth = 4; g.strokeRect(30, 30, W - 60, H - 60);
+    g.fillStyle = "#f5c542"; g.font = "bold 30px Cairo,sans-serif"; g.textAlign = "right"; g.direction = "rtl";
+    g.fillText("الريان AI", W - pad, 105);
+    g.fillStyle = "#ffffff"; g.font = "bold " + fs + "px Cairo,sans-serif";
+    let y = 190;
+    lines.forEach(function(l) { g.fillText(l, W - pad, y); y += lh; });
+    g.fillStyle = "#8f98a8"; g.font = "26px Cairo,sans-serif"; g.textAlign = "center";
+    g.fillText("وكالة الريان جولد بلس", W / 2, H - 70);
+    c.toBlob(function(b){ saveBlob(b, "رد-الريان.png"); }, "image/png");
+  }
+  function attachBar(div, text) {
+    if (!div || div.querySelector(".ctbar")) return;
+    const bar = document.createElement("div");
+    bar.className = "ctbar";
+    bar.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px";
+    const mk = function(label, title, fn) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.title = title || "";
+      b.style.cssText = "background:#232834;color:#eee;border:1px solid #333a48;border-radius:10px;padding:6px 10px;font-size:13px;font-family:inherit";
+      b.onclick = function(){ try { fn(b); } catch (e) {} };
+      bar.appendChild(b);
+      return b;
+    };
+    mk("📋", "انسخ الرد", function(b) {
+      const t = String(text || "");
+      const done = function(){ b.textContent = "✅"; setTimeout(function(){ b.textContent = "📋"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, done);
+      else {
+        const ta = document.createElement("textarea");
+        ta.value = t; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        ta.remove(); done();
+      }
+    });
+    mk("🖼️", "حوّل الرد لصورة", function(){ replyImage(text); });
+    const key = "fb_" + hashStr(String(text || "").slice(0, 200));
+    const store = LSg("alr_fb", {});
+    const up = mk("👍", "رد حلو", function(){ vote(1); });
+    const dn = mk("👎", "مش حلو", function(){ vote(-1); });
+    function paint() {
+      up.style.background = store[key] === 1 ? "#3f6b3f" : "#232834";
+      dn.style.background = store[key] === -1 ? "#6b3f3f" : "#232834";
+    }
+    function vote(v) {
+      const m = LSg("alr_fb", {});
+      m[key] = (m[key] === v) ? 0 : v;
+      LSs("alr_fb", m);
+      store[key] = m[key];
+      paint();
+    }
+    paint();
+    mk("➡️ كمّل", "كمّل الرد من حيث وقف", function() {
+      const t = q("t"), f = q("f");
+      if (!t || !f) return;
+      t.value = "كمّل من حيث وقفت";
+      try { f.requestSubmit(); } catch (e) { t.focus(); }
+    });
+    mk("❓", "اقترح أسئلة بعد الرد", function(b){ suggest(text, div, b); });
+    div.appendChild(bar);
+  }
+  function suggest(text, div, btn) {
+    const old = div.querySelector(".ctsug");
+    if (old) { old.remove(); return; }
+    btn.textContent = "⏳";
+    metaMode = true;
+    const p = fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ history: [{ role: "user", text: "من غير أي مقدمات ولا شرح، اكتب ٣ أسئلة قصيرة جدًا (سطر لكل سؤال) ممكن المستخدم يسألها بعد الرد ده:\n" + String(text || "").slice(0, 1200) }] })
+    });
+    metaMode = false;
+    p.then(function(r){ return r.json(); }).then(function(d) {
+      btn.textContent = "❓";
+      const raw = String(d.reply || d.error || "");
+      const qs = raw.split(/\n+/).map(function(s){ return s.replace(/^[\s\-•*\d\.\)]+/, "").trim(); }).filter(function(s){ return s.length > 6; }).slice(0, 3);
+      const box = document.createElement("div");
+      box.className = "ctsug";
+      box.style.cssText = "display:flex;flex-direction:column;gap:6px;margin-top:8px";
+      if (!qs.length) box.textContent = "مفيش اقتراحات دلوقتي، جرّب تاني";
+      qs.forEach(function(s) {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = "💡 " + s;
+        b.style.cssText = "text-align:right;background:#1c2330;color:#cfe3ff;border:1px solid #2c3a52;border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit";
+        b.onclick = function(){ const t = q("t"); if (t) { t.value = s; t.focus(); } };
+        box.appendChild(b);
+      });
+      div.appendChild(box);
+    }).catch(function(){ btn.textContent = "❓"; });
+  }
+  const origAddPlay = window.addPlay;
+  window.addPlay = function(div, text) {
+    const btn = origAddPlay.apply(this, arguments);
+    try { attachBar(div, text); } catch (e) {}
+    return btn;
+  };
+  function myRefreshList() {
+    const box = q("convs");
+    if (!box) return Promise.resolve();
+    box.innerHTML = "";
+    if (!me) return Promise.resolve();
+    const meta = LSg("alr_convmeta", {});
+    const search = document.createElement("input");
+    search.placeholder = "🔍 ابحث في محادثاتك";
+    search.style.cssText = "width:100%;margin:0 0 8px;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:9px;font-size:14px;font-family:inherit";
+    box.appendChild(search);
+    const list = document.createElement("div");
+    box.appendChild(list);
+    return hapi({ action: "list" }).then(function(d) {
+      const items = ((d && d.items) || []).slice().sort(function(a, b) {
+        const pa = (meta[a.id] && meta[a.id].pinned) ? 1 : 0;
+        const pb = (meta[b.id] && meta[b.id].pinned) ? 1 : 0;
+        return pb - pa;
+      });
+      const render = function() {
+        const qq = search.value.trim();
+        list.innerHTML = "";
+        let n = 0;
+        items.forEach(function(it) {
+          const m = meta[it.id] || {};
+          const title = m.title || it.title || "محادثة";
+          if (qq && title.indexOf(qq) < 0) return;
+          n++;
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:6px;margin:6px 0;align-items:stretch";
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = (m.pinned ? "📌 " : "") + title;
+          b.style.cssText = "flex:1;text-align:right;background:#232834;color:#eee;font-weight:normal;overflow:hidden;text-overflow:ellipsis";
+          b.onclick = async function() {
+            const g = await hapi({ action: "get", id: it.id });
+            history.splice(0, history.length, ...(((g && g.messages) || [])));
+            convId = it.id;
+            log.innerHTML = "";
+            history.forEach(function(msg) {
+              const im = /^\[\[img:([0-9a-f]{16})\]\]$/.exec(msg.text || "");
+              if (im) {
+                const dv = add("", "b");
+                const im2 = new Image();
+                im2.src = "/img/" + im[1];
+                im2.style.cssText = "max-width:100%;border-radius:10px";
+                im2.onerror = function(){ dv.textContent = "الصورة اتمسحت أو مش متاحة."; };
+                dv.appendChild(im2);
+                const dl2 = document.createElement("a");
+                dl2.href = "/img/" + im[1]; dl2.download = "alrayan-image.jpg";
+                dl2.textContent = "⬇️ نزّل الصورة";
+                dl2.style.cssText = "display:block;margin-top:8px;color:#8ab4f8";
+                dv.appendChild(dl2);
+                return;
+              }
+              const dv = add(msg.text, msg.role === "user" ? "u" : "b");
+              if (msg.role !== "user") addPlay(dv, msg.text);
+            });
+            q("side").style.display = "none";
+          };
+          const ren = document.createElement("button");
+          ren.type = "button"; ren.textContent = "✏️"; ren.title = "غيّر الاسم";
+          ren.style.cssText = "flex:0 0 40px;background:#2a3340;color:#eee";
+          ren.onclick = function() {
+            const v = prompt("اسم المحادثة الجديد:", title);
+            if (v == null) return;
+            const mm = LSg("alr_convmeta", {});
+            mm[it.id] = Object.assign(mm[it.id] || {}, { title: v.trim() });
+            LSs("alr_convmeta", mm);
+            refreshList();
+          };
+          const pin = document.createElement("button");
+          pin.type = "button"; pin.textContent = m.pinned ? "📌" : "📍"; pin.title = "ثبّت المحادثة";
+          pin.style.cssText = "flex:0 0 40px;background:#2a3340;color:#eee";
+          pin.onclick = function() {
+            const mm = LSg("alr_convmeta", {});
+            mm[it.id] = Object.assign(mm[it.id] || {}, { pinned: !m.pinned });
+            LSs("alr_convmeta", mm);
+            refreshList();
+          };
+          const x = document.createElement("button");
+          x.type = "button"; x.textContent = "🗑️";
+          x.style.cssText = "flex:0 0 44px;background:#3a2a2a;color:#eee";
+          x.onclick = async function() {
+            if (confirm("مسح المحادثة دي؟")) { await hapi({ action: "delete", id: it.id }); refreshList(); }
+          };
+          row.appendChild(b); row.appendChild(ren); row.appendChild(pin); row.appendChild(x);
+          list.appendChild(row);
+        });
+        if (!n) list.textContent = qq ? "مفيش محادثة فيها الكلمة دي" : "لسه مفيش محادثات محفوظة.";
+      };
+      search.oninput = render;
+      render();
+    }).catch(function(){});
+  }
+  window.refreshList = myRefreshList;
+  buildStrip();
+  setTimeout(buildStrip, 800);
+})();
+</script>
 <script src="/tour.js" defer></script>
 </body>
 </html>
