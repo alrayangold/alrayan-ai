@@ -191,7 +191,14 @@ class handler(BaseHTTPRequestHandler):
             yest = {k: num(3 + i) for i, k in enumerate(kinds)}
             b24 = [b for b in jl(8) if int(b.get("t", 0)) >= now - 86400]
             a24 = [a for a in jl(10) if int(a.get("t", 0)) >= now - 86400]
-            qs = [str(x.get("q", ""))[:80] for x in jl(9)[:5] if x.get("q")]
+            import re as _rx
+            qs = []
+            for _x in jl(9):
+                _q = _rx.sub(r"^(\s*\[[^\]]*\])+\s*", "", str(_x.get("q", ""))).strip()
+                if _q:
+                    qs.append(_q[:80])
+                if len(qs) >= 5:
+                    break
             L = ["📊 تقرير الريان AI — " + day,
                  "",
                  "👥 إجمالي المستخدمين: %d" % num(6),
