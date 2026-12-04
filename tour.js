@@ -87,3 +87,38 @@ function boot(){
 }
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",boot);}else{boot();}
 })();
+/* عداد المستخدمين الحقيقي على شاشة الدخول — بيقرأ /account?pub=users (رقم بس، من غير أي بيانات) */
+(function(){
+  "use strict";
+  var last=0;
+  function paint(n){
+    var hero=document.getElementById("hero");
+    if(!hero) return;
+    var el=document.getElementById("ucount");
+    if(!el){
+      el=document.createElement("div");
+      el.id="ucount";
+      el.style.cssText="display:inline-block;margin:10px auto 0;padding:8px 16px;border-radius:999px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.45);color:#ffdf8e;font-size:14px;font-weight:700;max-width:100%";
+      var anchor=hero.querySelector(".chips")||document.getElementById("hbtn");
+      if(anchor&&anchor.parentNode===hero){hero.insertBefore(el,anchor);}else{hero.appendChild(el);}
+    }
+    el.textContent="👥 انضم لـ "+n.toLocaleString("ar-EG")+" مستخدم";
+  }
+  function load(){
+    if(!document.getElementById("hero")) return;
+    var now=Date.now();
+    if(now-last<20000) { var el=document.getElementById("ucount"); if(el&&!el.textContent) el.textContent="👥 …"; return; }
+    last=now;
+    fetch("/account?pub=users",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){
+      var n=parseInt(d&&d.users,10);
+      if(n>0) paint(n);
+    }).catch(function(){});
+  }
+  var t=null;
+  function schedule(){ if(t) return; t=setTimeout(function(){ t=null; load(); },600); }
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",load);}else{load();}
+  try{
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+  setInterval(load,120000);
+})();
