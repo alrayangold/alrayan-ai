@@ -110,7 +110,7 @@ def get_cfg():
 
 
 READ_ACTS = {"stats", "users", "adslist", "toplist", "topbuyers", "getcfg", "codes", "soclist",
-             "mailtplget", "remtplget", "actlog"}
+             "mailtplget", "remtplget", "actlog", "dailyrep", "ownerrep_get"}
 
 
 def _brief(body):
@@ -159,7 +159,7 @@ class handler(BaseHTTPRequestHandler):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
         act = body.get("action", "stats")
-        if act == "dailyrep":
+        if act in ("dailyrep", "dailyrep_send"):
             now = int(time.time())
             day = time.strftime("%Y-%m-%d", time.gmtime())
             yday = time.strftime("%Y-%m-%d", time.gmtime(now - 86400))
@@ -204,9 +204,52 @@ class handler(BaseHTTPRequestHandler):
             if qs:
                 L += ["", "أكثر الأسئلة:"] + ["• " + q for q in qs]
             L += ["", "— وكالة الريان جولد بلس"]
-            return self._send({"ok": True, "day": day, "today": today, "yesterday": yest,
-                               "users": num(6), "reqs": num(7), "builds24": len(b24),
-                               "admin24": len(a24), "recent_q": qs, "text": "\n".join(L)})
+            text = "\n".join(L)
+            if act == "dailyrep":
+                return self._send({"ok": True, "day": day, "today": today, "yesterday": yest,
+                                   "users": num(6), "reqs": num(7), "builds24": len(b24),
+                                   "admin24": len(a24), "recent_q": qs, "text": text})
+            to = str(body.get("email", "")).strip().lower()[:200]
+            if not to:
+                r0 = kv(["GET", "ownerrep"])
+                to = str(((r0[0].get("result") if r0 else "") or "")).strip().lower()[:200]
+            if not to or "@" not in to:
+                return self._send({"error": "مفيش إيميل متسجل للتقرير اليومي — سجّله الأول"}, 400)
+            subj = "تقرير الريان AI اليومي — " + day
+            sent = False
+            try:
+                gmail_send(to, subj, text)
+                sent = True
+            except Exception:
+                pass
+            if not sent:
+                key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+                if key and frm:
+                    try:
+                        payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"},
+                                   "to": [{"email": to}], "replyTo": {"email": frm, "name": "وكالة الريان جولد بلس"},
+                                   "subject": subj, "textContent": text}
+                        urllib.request.urlopen(urllib.request.Request(
+                            "https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                            {"api-key": key, "Content-Type": "application/json"}), timeout=8).read()
+                        sent = True
+                    except Exception:
+                        pass
+            if not sent:
+                return self._send({"error": "الإرسال فشل — اتأكد من إعدادات الإيميل على السيرفر"}, 502)
+            kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": "system", "a": "dailyrep_send",
+                                                 "d": "to=" + to}, ensure_ascii=False)], ["LTRIM", "adminlog", "0", "499"])
+            return self._send({"ok": True, "to": to, "day": day, "text": text})
+        if act == "ownerrep_set":
+            import re as _re
+            em = str(body.get("email", "")).strip().lower()[:200]
+            if em and not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", em):
+                return self._send({"error": "اكتب إيميل صحيح"}, 400)
+            kv(["SET", "ownerrep", em])
+            return self._send({"ok": True, "email": em})
+        if act == "ownerrep_get":
+            r0 = kv(["GET", "ownerrep"])
+            return self._send({"email": str(((r0[0].get("result") if r0 else "") or ""))})
         if act == "actlog":
             raw = (kv(["LRANGE", "adminlog", "0", "199"]) or [{}])[0].get("result") or []
             items = []
