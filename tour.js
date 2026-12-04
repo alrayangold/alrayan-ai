@@ -1,0 +1,89 @@
+(function(){
+"use strict";
+var KEY="alr_tour_v1";
+function cur(){var p=location.pathname||"/";p=p.replace(/\.html$/,"");if(p.length>1&&p.charAt(p.length-1)==="/")p=p.slice(0,-1);return p||"/";}
+var STEPS=[
+ {page:"/",title:"أهلاً بيك في الريان AI 👋",text:"جولة سريعة في دقيقة — هنشوف كل حاجة الموقع بيعملها. تقدر تتخطى في أي وقت."},
+ {page:"/",sel:"#t",title:"اتكلم مع الريان",text:"اكتب أي حاجة هنا: سؤال، فكرة، طلب… وهو بيرد عليك بالمصري."},
+ {page:"/",sel:"#mic",title:"بصوتك كمان",text:"🎤 تسجيل صوتي، و🎙️ محادثة صوتية متواصلة — اتكلم وهو يرد عليك بصوته."},
+ {page:"/",sel:"#plus",title:"كل الأدوات في زرار واحد",text:"＋ بيفتح: صورة من وصف، فيديو، موقع، تعديل صور وفيديو، تحليل صورة، ونطق."},
+ {page:"/",sel:"#topbars",title:"اختصارات سريعة",text:"بحث ويب، جدولة مهمة، ألعاب، أدوات بايثون، وفيديو تيك توك — كله من هنا."},
+ {page:"/",sel:"#moreb",open:"moreb",title:"المزيد ⋯",text:"من هنا: مكتبتك بكل اللي عملته، لوحتك، والتطبيق."},
+ {page:"/games",title:"🎮 صانع الألعاب",text:"تعمل لعبة من وصف بسيط وتلعبها هنا على طول."},
+ {page:"/games",sel:"#d",title:"اوصف لعبتك",text:"اكتب اللعبة اللي في دماغك — صاروخ، تحديات، نقاط… والريان يكتبها."},
+ {page:"/games",sel:"#m2d",title:"2D ولا 3D؟",text:"اختار نوع اللعبة، دوس «اعمل اللعبة»، والعبها هنا على طول."},
+ {page:"/library",title:"📚 مكتبتك",text:"كل صورة وفيديو عملتهم محفوظين هنا — ترجع لهم في أي وقت."},
+ {page:"/library",sel:"#vidsH",title:"فيديوهاتك",text:"اضغط على أي فيديو تشغله أو تنزّله."},
+ {page:"/py",title:"🐍 أدوات بايثون",text:"آخر محطة: اعمل أداة بايثون من وصف بسيط وشغّلها في المتصفح."},
+ {page:"/py",sel:"#d",title:"اوصف الأداة",text:"زي «حاسبة أقساط» أو «حاسبة سن» — والريان يكتبهالك بايثون 3."},
+ {page:"/py",sel:"#term",title:"شغّلها هنا",text:"دوس «شغّل الأداة» — بتشتغل في بيئة معزولة آمنة. وإجابات أي أسئلة بتتكتب في الخانة اللي تحتها."},
+ {page:"/py",sel:"#dl",title:"ونزّلها كمان",text:"تقدر تنزّل الكود كملف .py وتشغله في Pydroid أو أي مكان.",last:true}
+];
+function get(){try{var v=JSON.parse(localStorage.getItem(KEY)||"null");return (v&&typeof v.i==="number"&&v.on)?v:null;}catch(e){return null;}}
+function set(i){try{localStorage.setItem(KEY,JSON.stringify({i:i,on:1}));}catch(e){}}
+function clear(){try{localStorage.removeItem(KEY);}catch(e){}}
+var ov=null,ring=null,card=null;
+function kill(){if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);if(ring&&ring.parentNode)ring.parentNode.removeChild(ring);if(card&&card.parentNode)card.parentNode.removeChild(card);ov=ring=card=null;var b=document.getElementById("tr-btn");if(b)b.style.display="";}
+function btn(label,bg,fg,fn){var b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:bold;font-family:inherit;cursor:pointer;background:"+bg+";color:"+fg+";white-space:nowrap";b.onclick=function(e){e.preventDefault();e.stopPropagation();fn();};return b;}
+function render(i){
+  kill();
+  var s=STEPS[i];
+  if(!s){clear();return;}
+  if(s.open){var t=document.getElementById(s.open);if(t){try{t.click();}catch(e){}}}
+  var pill=document.getElementById("tr-btn");if(pill)pill.style.display="none";
+  ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.45);pointer-events:none";
+  document.body.appendChild(ov);
+  var target=s.sel?document.querySelector(s.sel):null;
+  var rect=null;
+  if(target){try{target.scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}rect=target.getBoundingClientRect();if(rect.width<4||rect.height<4)rect=null;}
+  if(rect){
+    ring=document.createElement("div");
+    var pad=6;
+    ring.style.cssText="position:fixed;z-index:9997;pointer-events:none;border-radius:12px;border:2px solid #f5c542;box-shadow:0 0 0 9999px rgba(0,0,0,.55);left:"+(rect.left-pad)+"px;top:"+(rect.top-pad)+"px;width:"+(rect.width+pad*2)+"px;height:"+(rect.height+pad*2)+"px";
+    document.body.appendChild(ring);
+  }
+  card=document.createElement("div");
+  card.setAttribute("dir","rtl");
+  var low=rect?(rect.top+rect.height/2)>window.innerHeight/2:false;
+  card.style.cssText="position:fixed;z-index:9999;left:10px;right:10px;"+(low?"top:12px":"bottom:14px")+";max-width:520px;margin:0 auto;background:#14171d;color:#eee;border:1px solid #f5c542;border-radius:14px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-family:inherit;text-align:right;direction:rtl";
+  var h=document.createElement("div");h.textContent=s.title;h.style.cssText="font-weight:bold;color:#f5c542;font-size:16px;margin-bottom:6px";
+  var p=document.createElement("div");p.textContent=s.text;p.style.cssText="font-size:14px;line-height:1.8;color:#ddd";
+  var row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap";
+  var cnt=document.createElement("span");cnt.textContent="خطوة "+(i+1)+" من "+STEPS.length;cnt.style.cssText="font-size:12px;color:#8b93a1;flex:1";
+  row.appendChild(cnt);
+  if(s.last){
+    row.appendChild(btn("🔁 إعادة الجولة","#2b2f3a","#eee",function(){set(0);if(cur()!=="/"){location.href="/";}else{render(0);}}));
+    row.appendChild(btn("خلصت ✓","#f5c542","#111",function(){clear();kill();}));
+  }else{
+    row.appendChild(btn("تخطي","#2b2f3a","#eee",function(){clear();kill();}));
+    row.appendChild(btn("التالي ←","#f5c542","#111",function(){
+      var n=i+1;
+      if(!STEPS[n]){clear();kill();return;}
+      set(n);
+      if(STEPS[n].page!==cur()){location.href=STEPS[n].page;}else{render(n);}
+    }));
+  }
+  card.appendChild(h);card.appendChild(p);card.appendChild(row);
+  document.body.appendChild(card);
+}
+function pill(){
+  if(document.getElementById("tr-btn"))return;
+  var b=document.createElement("button");
+  b.type="button";b.id="tr-btn";b.textContent="🎓 جولة";
+  b.setAttribute("aria-label","جولة تعليمية في الموقع");
+  b.style.cssText="position:fixed;z-index:9996;left:8px;bottom:82px;border:1px solid #f5c542;background:rgba(20,23,29,.92);color:#f5c542;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:bold;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer";
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();var g=get();if(g&&STEPS[g.i]&&STEPS[g.i].page===cur()){render(g.i);}else{set(0);if(cur()!=="/"){location.href="/";}else{render(0);}}};
+  document.body.appendChild(b);
+}
+function boot(){
+  var g=get();
+  if(g){
+    var s=STEPS[g.i];
+    if(s&&s.page===cur()){render(g.i);return;}
+    if(s&&s.page!==cur()){clear();}
+  }
+  pill();
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",boot);}else{boot();}
+})();
