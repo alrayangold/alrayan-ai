@@ -159,6 +159,54 @@ class handler(BaseHTTPRequestHandler):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
         act = body.get("action", "stats")
+        if act == "dailyrep":
+            now = int(time.time())
+            day = time.strftime("%Y-%m-%d", time.gmtime())
+            yday = time.strftime("%Y-%m-%d", time.gmtime(now - 86400))
+            kinds = ("chat", "image", "voice")
+            cmds = [["GET", "stat:%s:%s" % (k, day)] for k in kinds]
+            cmds += [["GET", "stat:%s:%s" % (k, yday)] for k in kinds]
+            cmds += [["GET", "stat:users"], ["GET", "stat:req"], ["LRANGE", "recent:build", "0", "49"],
+                     ["LRANGE", "recent:chat", "0", "9"], ["LRANGE", "adminlog", "0", "49"]]
+            res = kv(*cmds) or []
+
+            def g(i):
+                return res[i].get("result") if i < len(res) else None
+
+            def num(i):
+                try:
+                    return int(g(i) or 0)
+                except Exception:
+                    return 0
+
+            def jl(i):
+                out = []
+                for x in (g(i) or []):
+                    try:
+                        out.append(json.loads(x))
+                    except Exception:
+                        pass
+                return out
+            today = {k: num(i) for i, k in enumerate(kinds)}
+            yest = {k: num(3 + i) for i, k in enumerate(kinds)}
+            b24 = [b for b in jl(8) if int(b.get("t", 0)) >= now - 86400]
+            a24 = [a for a in jl(10) if int(a.get("t", 0)) >= now - 86400]
+            qs = [str(x.get("q", ""))[:80] for x in jl(9)[:5] if x.get("q")]
+            L = ["📊 تقرير الريان AI — " + day,
+                 "",
+                 "👥 إجمالي المستخدمين: %d" % num(6),
+                 "💬 محادثات النهارده: %d (أمس: %d)" % (today["chat"], yest["chat"]),
+                 "🖼️ صور النهارده: %d (أمس: %d)" % (today["image"], yest["image"]),
+                 "🎙️ صوت النهارده: %d (أمس: %d)" % (today["voice"], yest["voice"]),
+                 "🌐 مواقع/أدوات اتبنت في 24 ساعة: %d" % len(b24),
+                 "📩 طلبات زوار المواقع (إجمالي): %d" % num(7),
+                 "🔐 عمليات أدمن في 24 ساعة: %d" % len(a24)]
+            if qs:
+                L += ["", "أكثر الأسئلة:"] + ["• " + q for q in qs]
+            L += ["", "— وكالة الريان جولد بلس"]
+            return self._send({"ok": True, "day": day, "today": today, "yesterday": yest,
+                               "users": num(6), "reqs": num(7), "builds24": len(b24),
+                               "admin24": len(a24), "recent_q": qs, "text": "\n".join(L)})
         if act == "actlog":
             raw = (kv(["LRANGE", "adminlog", "0", "199"]) or [{}])[0].get("result") or []
             items = []
