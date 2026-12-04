@@ -415,8 +415,11 @@ function recordRepeat(){
   live.textContent="بتسمع...";
   var mic=el("button","mic rec","⏺");
   wrap.appendChild(mic);wrap.appendChild(live);
+  var typed=el("button","btn sm","⌨️ اكتبها بدل المايك");typed.style.marginTop="8px";
+  wrap.appendChild(typed);
   var rec=new SR();rec.lang="ar-SA";rec.continuous=true;rec.interimResults=true;
   var txt="",silence=null,stopped=false;
+  typed.onclick=function(){try{rec.stop();}catch(e){}window._rec=null;wrap.innerHTML="";addTypeMode(a,wrap);};
   function bump(){clearTimeout(silence);silence=setTimeout(function(){try{rec.stop();}catch(e){}},3000);}
   rec.onresult=function(ev){
     var interim="";
@@ -470,8 +473,11 @@ function startTasmi(a,wrap){
     if(!txt.trim()){live.textContent="مسجلتش كلام. دوس المايك وجرب تاني.";return;}
     showDiffInto(a,wrap,txt);
   };
+  var typed=el("button","btn sm","⌨️ سمّع كتابةً (من غير مايك)");typed.style.marginTop="8px";
+  typed.onclick=function(){try{rec.stop();}catch(e){}wrap.dataset.rec="0";wrap.innerHTML="";addTypeMode(a,wrap);};
+  wrap.appendChild(typed);
   window._rec=rec;wrap.dataset.rec="1";
-  try{rec.start();bump();}catch(e){live.textContent="مش قادر أشغّل المايك.";wrap.dataset.rec="0";return;}
+  try{rec.start();bump();}catch(e){live.textContent="مش قادر أشغّل المايك — استخدم «سمّع كتابةً» تحت.";wrap.dataset.rec="0";return;}
   mic.onclick=function(){try{rec.stop();}catch(e){}};
 }
 function addTypeMode(a,wrap){
