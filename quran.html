@@ -591,7 +591,7 @@ function recordRepeat(){
     mr.onstop=function(){
       clearInterval(RC.timer);
       try{RC.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
-      mic.className="mic";mic.textContent="⏺";mic.onclick=null;
+      mic.className="mic";mic.textContent="⏺";mic.onclick=null;mic.style.display="none";typed.style.display="none";
       var blob=new Blob(RC.chunks,{type:(RC.chunks[0]&&RC.chunks[0].type)||"audio/webm"});
       var u=URL.createObjectURL(blob);
       live.textContent="";
