@@ -110,7 +110,7 @@ def get_cfg():
 
 
 READ_ACTS = {"stats", "users", "adslist", "toplist", "topbuyers", "getcfg", "codes", "soclist",
-             "mailtplget", "remtplget", "actlog", "dailyrep", "ownerrep_get"}
+             "mailtplget", "remtplget", "actlog", "dailyrep", "dailyrep_send", "ownerrep_get"}
 
 
 def _brief(body):
@@ -237,7 +237,7 @@ class handler(BaseHTTPRequestHandler):
                         pass
             if not sent:
                 return self._send({"error": "الإرسال فشل — اتأكد من إعدادات الإيميل على السيرفر"}, 502)
-            kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": "system", "a": "dailyrep_send",
+            kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": str(user)[:40], "a": "dailyrep_send",
                                                  "d": "to=" + to}, ensure_ascii=False)], ["LTRIM", "adminlog", "0", "499"])
             return self._send({"ok": True, "to": to, "day": day, "text": text})
         if act == "ownerrep_set":
