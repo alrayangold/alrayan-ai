@@ -95,9 +95,12 @@ function renderStats(d){
     h+='<h2>آخر الأسئلة</h2><div class="card">'+(d.recent_chat.length?d.recent_chat.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
     h+='<h2>آخر طلبات الصور</h2><div class="card">'+(d.recent_image.length?d.recent_image.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
   }
-  h+='<h2>📊 التقرير اليومي</h2><div class="card"><small>ملخص آخر 24 ساعة — جاهز للنسخ أو الإرسال لصاحب الموقع.</small><div class="row"><button id="dr_go">📊 اعرض تقرير آخر 24 ساعة</button></div><pre id="dr_out" dir="rtl" style="white-space:pre-wrap;margin-top:10px;font-size:13px;line-height:1.7"></pre><div class="row"><button id="dr_copy" style="display:none">📋 انسخ التقرير</button></div></div>';
+  h+='<h2>📊 التقرير اليومي</h2><div class="card"><small>ملخص آخر 24 ساعة — جاهز للنسخ أو الإرسال لصاحب الموقع.</small><div class="row"><button id="dr_go">📊 اعرض تقرير آخر 24 ساعة</button></div><pre id="dr_out" dir="rtl" style="white-space:pre-wrap;margin-top:10px;font-size:13px;line-height:1.7"></pre><div class="row"><button id="dr_copy" style="display:none">📋 انسخ التقرير</button></div><hr style="border-color:#26241a;margin:12px 0"><small>إيميل صاحب الموقع (بيتبعت عليه التقرير اليومي):</small><div class="row"><input id="dr_mail" dir="ltr" placeholder="owner@example.com"><button id="dr_save">💾 احفظ</button><button id="dr_send">📧 ابعت التقرير دلوقتي</button></div><small id="dr_msg"></small></div>';
   $("stats").innerHTML=h;
   $("dr_go").onclick=async()=>{$("dr_out").textContent="⏳ جاري التجميع...";const r=await api("dailyrep");if(!r.ok){$("dr_out").textContent="خطأ في التحميل";return;}$("dr_out").textContent=r.d.text||"";const c=$("dr_copy");c.style.display="block";c.onclick=()=>{navigator.clipboard.writeText(r.d.text||"").then(()=>{c.textContent="✅ اتنسخ";});};};
+  api("ownerrep_get").then(r=>{if(r.ok)$("dr_mail").value=r.d.email||"";});
+  $("dr_save").onclick=async()=>{const r=await api("ownerrep_set",{email:$("dr_mail").value.trim()});$("dr_msg").textContent=r.ok?"✅ اتحفظ":"❌ "+(r.d.error||"خطأ");};
+  $("dr_send").onclick=async()=>{$("dr_msg").textContent="⏳ جاري الإرسال...";const r=await api("dailyrep_send",{email:$("dr_mail").value.trim()});$("dr_msg").textContent=r.ok?("✅ اتبعت على "+(r.d.to||"")):("❌ "+(r.d.error||"خطأ"));};
 }
 async function loadUsers(){
   $("users").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
