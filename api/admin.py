@@ -222,6 +222,10 @@ class handler(BaseHTTPRequestHandler):
                 to = str(((r0[0].get("result") if r0 else "") or "")).strip().lower()[:200]
             if not to or "@" not in to:
                 return self._send({"error": "مفيش إيميل متسجل للتقرير اليومي — سجّله الأول"}, 400)
+            if not body.get("force"):
+                _lr = kv(["GET", "ownerrep_last"])
+                if str(((_lr[0].get("result") if _lr else "") or "")) == day:
+                    return self._send({"ok": True, "skipped": "already sent today", "day": day, "to": to})
             subj = "تقرير الريان AI اليومي — " + day
             sent = False
             try:
@@ -244,7 +248,8 @@ class handler(BaseHTTPRequestHandler):
                         pass
             if not sent:
                 return self._send({"error": "الإرسال فشل — اتأكد من إعدادات الإيميل على السيرفر"}, 502)
-            kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": str(user)[:40], "a": "dailyrep_send",
+            kv(["SET", "ownerrep_last", day],
+               ["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": str(user)[:40], "a": "dailyrep_send",
                                                  "d": "to=" + to}, ensure_ascii=False)], ["LTRIM", "adminlog", "0", "499"])
             return self._send({"ok": True, "to": to, "day": day, "text": text})
         if act == "ownerrep_set":
