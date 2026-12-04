@@ -506,7 +506,7 @@ function grade(key,ok){
 }
 
 /* ---------- audio ---------- */
-var au=$("au"), playQ=[], playingEl=null;
+var au=$("au"), playQ=[], playingEl=null, playingNo=null;
 var REP={on:false,queue:[],i:0,awaiting:false};
 function playAyah(a,cardEl){
   playingNo=a.no; try{setMedia(a);}catch(e){}
