@@ -198,8 +198,9 @@ header#top .back{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:c
         من <select id="rFrom"></select> إلى <select id="rTo"></select>
         <button class="btn sm" id="rApply">تطبيق</button>
       </div>
-      <button class="btn sm gold" id="repStart">▶️ اسمع وردّد من الأول</button>
+      <button class="btn sm gold" id="repStart">▶️ ابدأ النطاق</button>
       <button class="btn sm" id="repStop">⏹️ وقف</button>
+      <span class="pill" id="repPos"></span>
     </div>
     <div class="bar hide" id="barLive">
       <div class="rangebar">من <select id="lFrom"></select> إلى <select id="lTo"></select></div>
@@ -212,6 +213,11 @@ header#top .back{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:c
       <button class="btn sm" id="hideAll">🙈 إخفاء الكل</button>
       <button class="btn sm" id="showAll">👁️ إظهار الكل</button>
       <button class="btn sm" id="peek">👀 أول كلمة بس</button>
+    </div>
+    <div class="bar hide" id="barTasmi">
+      <div class="rangebar">من <select id="tFrom"></select> إلى <select id="tTo"></select></div>
+      <button class="btn sm" id="tsShow">👁️ اعرض النص</button>
+      <button class="btn sm" id="tsAgain">🔄 من الأول</button>
     </div>
     <div class="bar hide" id="barMuraja">
       <button class="btn sm" id="dueOnly">📅 المستحق النهارده</button>
@@ -375,7 +381,8 @@ function backHome(){
 }
 function modeNote(){
   var n=$("readNote"); n.classList.remove("hide");
-  if(S.mode==="live"){n.innerHTML="<b>تتبع القراءة:</b> اختار النطاق واضغط «ابدأ التتبع» واقرا بصوتك — الكلمات اللي بتقراها بتتعلّم أول بأول، والآية بتتحول للي بعدها لما توصل ٨٠٪. ده تقدير آلي تقريبي، مش تصحيح دقيق.";}
+  if(S.mode==="tasmi"){n.innerHTML="<b>تسميع من الذاكرة:</b> اختار النطاق، دوس المايك، واتلو من حفظك. النص مخفي — لو في غلط هيقولك عند أنهي كلمة ويكشف الآية الصح. التعرّف آلي وتقريبي.";}
+  else if(S.mode==="live"){n.innerHTML="<b>تتبع القراءة:</b> اختار النطاق واضغط «ابدأ التتبع» واقرا بصوتك — الكلمات اللي بتقراها بتتعلّم أول بأول، والآية بتتحول للي بعدها لما توصل ٨٠٪. ده تقدير آلي تقريبي، مش تصحيح دقيق.";}
   else if(S.mode==="repeat"){n.innerHTML="<b>ردّد ورايا:</b> هشغّل الآية بصوت القارئ، ولما تخلص هفتح المايك تلقائيًا — ردّدها وبعد لحظة سكوت هقارن كلامك بالنص وأعلّم الغلط والناقص. الصوت صوت قارئ حقيقي، مش توليد آلي.";}
   else if(S.mode==="hifz"){n.innerHTML="<b>الحفظ:</b> النص مخفي. اضغط على الآية عشان تشوفها، أو «أول كلمة بس» كتلميح. علّم الآية «محفوظ ✅» لما تحفظها، وهيظهرلك ميعاد مراجعتها.";}
   else if(S.mode==="muraja"){n.innerHTML="<b>المراجعة:</b> بتعرض الآيات المحفوظة اللي ميعادها جه. اقراها من ذاكرتك الأول، بعدين اكشف، وقول «ثبت» أو «ضعيف» عشان الجدول يتظبط.";}
@@ -384,6 +391,7 @@ function modeNote(){
 }
 function renderAyahs(){
   modeNote();
+  if(S.mode==="tasmi"){renderTasmi();return;}
   var box=$("ayahs"); box.innerHTML="";
   if(!cur)return;
   if(cur.meta.number!==1){box.appendChild(el("div","basmala","بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"));}
@@ -519,7 +527,8 @@ function nextRepeat(){
   var wrap=card?card.lastElementChild:null;
   REP.wrap=wrap; REP.card=card;
   if(REP.hide&&card){var tx=card.querySelector(".atext");if(tx)tx.classList.add("hidden");}
-  if(wrap)wrap.innerHTML='<div class="step"><b>١</b> اسمع القارئ...</div>';
+  if(wrap)wrap.innerHTML='<div class="step"><b>١</b> اسمع القارئ... (آية '+a.no+')</div>';
+  var pos=$("repPos"); if(pos)pos.textContent='آية '+a.no+' • '+(REP.i+1)+' من '+REP.queue.length;
   REP.awaiting=true;
   playAyah(a,card);
 }
@@ -537,7 +546,7 @@ function recordRepeat(){
   var rec=new SR();rec.lang="ar-SA";rec.continuous=true;rec.interimResults=true;
   var txt="",silence=null,stopped=false;
   typed.onclick=function(){try{rec.stop();}catch(e){}window._rec=null;wrap.innerHTML="";addTypeMode(a,wrap);};
-  function bump(){clearTimeout(silence);silence=setTimeout(function(){try{rec.stop();}catch(e){}},3000);}
+  function bump(){clearTimeout(silence);silence=setTimeout(function(){try{rec.stop();}catch(e){}},2500);}
   rec.onresult=function(ev){
     var interim="";
     for(var i=ev.resultIndex;i<ev.results.length;i++){var r=ev.results[i];if(r.isFinal)txt+=r[0].transcript+" ";else interim+=r[0].transcript+" ";}
@@ -558,14 +567,14 @@ function finishRepeat(a,wrap,said){
   var res=showDiffInto(a,wrap,said);
   if(REP.hide&&REP.card){var tx=REP.card.querySelector(".atext");if(tx)tx.classList.remove("hidden");}
   markRead(cur.meta.number,a.no); updateStats();
-  var nx=el("button","btn sm","⏭️ الآية اللي بعدها");nx.style.marginTop="10px";
+  var nx=el("button","btn sm","⏭️ دلوقتي");nx.style.marginTop="10px";
   var go=function(){
     if(REP.queue[REP.i+1]){REP.i++;nextRepeat();}
     else{toast("خلصت النطاق 👏");REP.on=false;}
   };
   nx.onclick=go;
   wrap.appendChild(nx);
-  if(REP.auto){clearTimeout(REP.tm);REP.tm=setTimeout(function(){if(REP.on&&REP.queue[REP.i]===a)go();},5000);}
+  if(REP.auto){clearTimeout(REP.tm);REP.tm=setTimeout(function(){if(REP.on&&REP.queue[REP.i]===a)go();},2000);}
 }
 function startRepeatFlow(list,hide,auto){
   if(!cur||!list||!list.length)return;
@@ -677,7 +686,7 @@ function renderKhatma(){
 function fillRanges(){
   if(!cur)return;
   var n=cur.meta.numberOfAyahs;
-  ["rFrom","rTo","lFrom","lTo","hFrom","hTo"].forEach(function(id){
+  ["rFrom","rTo","lFrom","lTo","hFrom","hTo","tFrom","tTo"].forEach(function(id){
     var s=$(id); if(!s)return;
     var keep=s.value;
     s.innerHTML="";
@@ -751,6 +760,80 @@ function liveCheck(){
   }
 }
 
+/* ---------- tasmi from memory ---------- */
+var TS={on:false,rec:null,queue:[],i:0,buf:[],revealed:false};
+function tsMsg(t,err){var m=$("tsMsg");if(!m)return;m.innerHTML=t;m.style.color=err?"var(--bad)":"";}
+function renderTasmi(){
+  var box=$("ayahs");box.innerHTML="";
+  if(!cur)return;
+  var r=getRange("t");
+  var card=el("div","kcard");card.id="tsCard";
+  card.innerHTML='<div class="khd"><b>🎯 تسميع من الذاكرة</b><span class="sp"></span><span class="pill" id="tsPos">آية '+r.from+'</span></div>'+
+    '<div id="tsMsg" class="mut" style="text-align:center;padding:16px 6px;line-height:1.9">النص مخفي. دوس المايك وابدأ تسمع من الآية '+r.from+'.</div>'+
+    '<div id="tsBody"></div>'+
+    '<div style="text-align:center"><button class="mic" id="tsMic">🎤</button></div>'+
+    '<div class="ahint" style="text-align:center">التعرّف على الصوت تقدير آلي وممكن يغلط — مش بديل عن شيخ.</div>';
+  box.appendChild(card);
+  fillRanges();
+  $("tsMic").onclick=function(){if(TS.on)tsStop();else tsStart();};
+}
+function tsStop(){
+  TS.on=false;
+  if(TS.rec){try{TS.rec.onend=null;TS.rec.stop();}catch(e){}TS.rec=null;}
+  var b=$("tsMic");if(b){b.classList.remove("rec");b.textContent="🎤";}
+}
+function tsStart(){
+  if(!SR){toast("التسميع محتاج Chrome أو Edge");return;}
+  if(!cur)return;
+  tsStop();
+  TS.queue=rangeAyahs("t");TS.i=0;TS.buf=[];TS.on=true;TS.revealed=false;
+  var b=$("tsBody");if(b)b.innerHTML="";
+  var rec=new SR();rec.lang="ar-SA";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=function(ev){
+    var t="";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){t+=ev.results[i][0].transcript+" ";}
+    if(t.trim()){TS.buf.push(t);if(TS.buf.length>10)TS.buf.shift();tsCheck();}
+  };
+  rec.onerror=function(e){tsMsg("مشكلة في المايك: "+e.error,true);};
+  rec.onend=function(){if(TS.on){try{rec.start();}catch(e){}}};
+  TS.rec=rec;
+  try{rec.start();}catch(e){toast("مش قادر أشغّل المايك");TS.on=false;return;}
+  var mb=$("tsMic");if(mb){mb.classList.add("rec");mb.textContent="⏺";}
+  tsMsg("بسمعك... اتلو من الذاكرة — الآية "+TS.queue[0].no);
+}
+function tsCheck(){
+  if(!TS.on)return;
+  var a=TS.queue[TS.i];if(!a){tsStop();return;}
+  var tw=words(a.text),said=words(TS.buf.join(" "));
+  if(!tw.length||!said.length)return;
+  var tail=said.slice(-Math.max(8,tw.length+6));
+  var res=align(tw,tail),ok=res.filter(function(x){return x.t==="ok";}).length;
+  var pct=Math.round(ok/tw.length*100);
+  var pos=$("tsPos");if(pos)pos.textContent="آية "+a.no+" • دقة "+pct+"%";
+  var bad=-1;for(var i=0;i<res.length;i++){if(res[i].t!=="ok"){bad=i;break;}}
+  if(pct>=80){
+    markRead(cur.meta.number,a.no);updateStats();
+    tsMsg("✅ الآية "+a.no+" صح — كمل اللي بعدها");
+    var b=$("tsBody");if(b)b.innerHTML="";
+    TS.i++;TS.buf=[];TS.revealed=false;
+    if(!TS.queue[TS.i]){tsMsg("ما شاء الله — خلصت النطاق كله 👏");tsStop();return;}
+    var p2=$("tsPos");if(p2)p2.textContent="آية "+TS.queue[TS.i].no;
+    return;
+  }
+  if(bad>=0&&ok>=2&&!TS.revealed){
+    TS.revealed=true;
+    tsMsg("في غلط عند: «"+res[bad].w+"» — الآية "+a.no,true);
+    var body=$("tsBody");
+    if(body){
+      body.innerHTML="";
+      var d=el("div","diff");
+      res.forEach(function(x){d.appendChild(el("span","w "+x.t,x.w));});
+      body.appendChild(el("div","ahint","الصح:"));
+      body.appendChild(d);
+    }
+  }
+}
+
 /* ---------- ui wiring ---------- */
 function setMode(m){
   S.mode=m;
@@ -760,6 +843,7 @@ function setMode(m){
   $("barLive").classList.toggle("hide",m!=="live");
   $("barHifz").classList.toggle("hide",m!=="hifz");
   $("barMuraja").classList.toggle("hide",m!=="muraja");
+  $("barTasmi").classList.toggle("hide",m!=="tasmi");
   $("ayahs").dataset.due="0";
   liveStop();stopAll();renderAyahs();
 }
@@ -782,12 +866,24 @@ $("repStart").onclick=function(){startRepeatFlow(rangeAyahs("r"),false,true);};
 $("hifzDrill").onclick=function(){startRepeatFlow(rangeAyahs("h"),true,true);};
 $("rApply").onclick=function(){
   var r=getRange("r");
-  var list=cur.ayahs.filter(function(a){return a.no>=r.from&&a.no<=r.to;});
   document.querySelectorAll(".ayah").forEach(function(c){var k=c.dataset.key.split(":")[1];c.style.display=(+k>=r.from&&+k<=r.to)?"":"none";});
-  toast("النطاق: "+r.from+" → "+r.to+" ("+list.length+" آية)");
+  toast("النطاق: "+r.from+" → "+r.to);
+  startRepeatFlow(rangeAyahs("r"),S.mode==="hifz",true);
 };
 $("liveStart").onclick=startLive;
 $("liveStop").onclick=liveStop;
+$("tsShow").onclick=function(){
+  if(!cur)return;
+  var a=TS.queue[TS.i]||rangeAyahs("t")[0]; if(!a)return;
+  var body=$("tsBody"); if(!body)return;
+  body.innerHTML='<div class="tafsir"><b>النص الصح — آية '+a.no+'</b><div class="atext" style="font-size:'+(S.font-4)+'px">'+a.text.replace(/</g,"&lt;")+'</div></div>';
+};
+$("tsAgain").onclick=function(){
+  if(TS.on)tsStop();
+  TS.i=0;TS.buf=[];TS.revealed=false;
+  var b=$("tsBody");if(b)b.innerHTML="";
+  tsMsg("من الأول — دوس المايك وابدأ.");
+};
 $("khResume").onclick=function(){
   if(S.last)openSurah(S.last.s);
   else{var f=document.querySelector("#surahs .srow");if(f)f.click();}
