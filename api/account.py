@@ -222,6 +222,12 @@ class handler(BaseHTTPRequestHandler):
         try:
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             m = (q.get("mq") or [""])[0]
+            if (q.get("pub") or [""])[0] == "users":
+                try:
+                    n = int(kv(["GET", "stat:users"])[0].get("result") or 0)
+                except Exception:
+                    n = 0
+                return self._send({"users": n})
             if m == "count":
                 return self._send({"pending": int(kv(["LLEN", "mailq"])[0].get("result") or 0)})
             if (q.get("remind") or [""])[0] == "1":
