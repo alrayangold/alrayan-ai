@@ -17,6 +17,7 @@ header a{font-size:14px;border:1px solid #2a2f3a;border-radius:20px;padding:6px 
 .card .ic{font-size:22px}
 .card b{font-size:14px}
 .card small{color:#9aa3b2;font-size:12px;line-height:1.5}
+[hidden]{display:none!important}
 #panel{margin-top:6px}
 #panelBody{background:#151920;border:1px solid #232a35;border-radius:14px;padding:14px}
 #panelBody h2{font-size:16px;color:#f5c542;margin:0 0 4px}
@@ -179,13 +180,14 @@ const body=$("#panelBody");
 function openTool(t){
   panel.hidden=false;
   grid.hidden=true;
+  grid.style.display="none";
   body.innerHTML="";
   body.appendChild(el("h2",{},""+t.ic+" "+t.t));
   bump("tool_"+t.id);
   try{t.run(body);}catch(e){body.appendChild(el("div",{class:"out err"},"حصل خطأ: "+e.message));}
   window.scrollTo({top:0,behavior:"smooth"});
 }
-$("#back").onclick=()=>{panel.hidden=true;grid.hidden=false;body.innerHTML="";};
+$("#back").onclick=()=>{panel.hidden=true;grid.hidden=false;grid.style.display="";body.innerHTML="";};
 TOOLS.forEach(t=>{
   const c=el("button",{class:"card",onclick:()=>openTool(t)},
     el("div",{class:"ic"},t.ic),el("b",{},t.t),el("small",{},t.d));
@@ -471,8 +473,7 @@ async function vframesTool(box){
     try{
       say(out,"بجهّز الـ GIF...");
       await load();
-      await loadLib("gifenc","https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.umd.js");
-      const g=window.gifenc;
+      const g=await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.min.js");
       const enc=g.GIFEncoder();
       const n=10;
       const dur=video.duration||1;
