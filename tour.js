@@ -137,3 +137,36 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
   try{ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   setInterval(load,120000);
 })();
+
+/* ---- صاحب القرآن: entry points (menu + tools) ---- */
+(function(){
+  function add(){
+    try{
+      var bars=document.getElementById("topbars");
+      if(bars&&!document.getElementById("qbar")){
+        var b=document.createElement("button");
+        b.type="button"; b.id="qbar";
+        b.innerHTML='<span class="ic">📖</span><span class="tx"><b>صاحب القرآن</b><small>تلاوة وحفظ ومراجعة وتسميع مع تصحيح الأخطاء</small></span><span class="chev">‹</span>';
+        b.onclick=function(){location.href="/quran.html";};
+        var tls=document.getElementById("tlsbar");
+        if(tls&&tls.parentNode===bars){bars.insertBefore(b,tls);}else{bars.appendChild(b);}
+      }
+      var tools=document.getElementById("tools");
+      if(tools&&!document.getElementById("qtool")){
+        var a=document.createElement("a");
+        a.id="qtool"; a.href="/quran.html"; a.textContent="📖 صاحب القرآن";
+        var bld=document.getElementById("bld");
+        if(bld&&bld.parentNode===tools){tools.insertBefore(a,bld);}else{tools.appendChild(a);}
+      }
+      var more=document.getElementById("more");
+      if(more&&!document.getElementById("qmore")){
+        var m=document.createElement("a");
+        m.id="qmore"; m.href="/quran.html"; m.textContent="📖 صاحب القرآن";
+        var dash=document.getElementById("dashbtn");
+        if(dash&&dash.parentNode===more){more.insertBefore(m,dash.nextSibling);}else{more.appendChild(m);}
+      }
+    }catch(e){}
+  }
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
+  setTimeout(add,1200);
+})();
