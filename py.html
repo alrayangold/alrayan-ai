@@ -20,33 +20,30 @@ pre#code{direction:ltr;text-align:left;background:#171a21;padding:10px;border-ra
 </style></head><body>
 <h1>🐍 أدوات بايثون 3</h1>
 <p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
-<p class="tip">اوصف الأداة اللي في دماغك — الريان يكتبهالك بايثون 3 وتشتغل هنا في المتصفح على طول، من غير ما تنزّل أي حاجة. وتقدر تنزّل ملف .py وتشغّله في أي حتة.</p>
+<p class="tip">اوصف الأداة اللي في دماغك — الريان يكتبهالك بايثون 3 وتشتغل هنا في المتصفح على طول، من غير ما تنزّل أي حاجة. وتقدر تنزّل ملف .py وتشغّله في أي حتة. التشغيل هنا بيتم في بيئة معزولة آمنة، والكود متولّد بالذكاء الاصطناعي — راجعه قبل ما تشغّله بره الموقع.</p>
 <textarea id="d" placeholder="مثال: أداة تحسبلي قسط القرض بالشهر، تسألني عن المبلغ والمدة والفايدة وتطلعلي جدول الأقساط"></textarea>
 <div class="row"><button id="go">✨ اعمل الأداة</button><button id="ed" class="s">✏️ عدّل بالكلام</button></div>
 <div id="st"></div>
 <div id="term"><span class="sys">🖥️ الشاشة دي هتشتغل فيها الأداة. اعمل أداة الأول وبعدين اضغط «شغّل».</span>
 </div>
-<textarea id="ans" style="min-height:44px;font-size:14px" placeholder="لو الأداة هتسألك أسئلة: ممكن تكتب الإجابات هنا بالترتيب قبل التشغيل، كل إجابة في سطر (اختياري)"></textarea>
+<textarea id="ans" style="min-height:44px;font-size:14px" placeholder="لو الأداة هتسألك أسئلة: اكتب الإجابات هنا بالترتيب قبل التشغيل، كل إجابة في سطر"></textarea>
 <div class="row"><button id="rn" class="g">▶️ شغّل الأداة</button><button id="newb" class="g">🆕 أداة جديدة</button></div>
 <div class="row"><button id="dl" class="g">⬇️ نزّل ملف .py</button><button id="cp" class="s">📋 نسخ الكود كامل</button><button id="sh" class="s">👁️ الكود</button></div>
 <pre id="code" style="display:none"></pre>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<iframe id="sb" sandbox="allow-scripts" src="/py-runner.html" style="display:none" title="بيئة التشغيل الآمنة"></iframe>
 <script>
-let code="";let py=null;let pyLoading=null;let ansQ=[];const $=i=>document.getElementById(i);
+// Generated code runs ONLY inside the sandboxed iframe above (opaque origin: no cookies,
+// no storage, no session, no authenticated requests to this site). We send code + answers
+// in, and stream terminal output back. Nothing else crosses.
+let code="";let ansQ=[];let running=false;const $=i=>document.getElementById(i);
 function tprint(t,cls){const s=document.createElement("span");if(cls)s.className=cls;s.textContent=t;$("term").appendChild(s);$("term").scrollTop=$("term").scrollHeight;}
-async function ensurePy(){
-  if(py)return py;
-  if(!pyLoading){pyLoading=(async()=>{
-    tprint("\n⏳ أول تشغيل بيحمّل محرك بايثون (حوالي 10 ميجا، مرة واحدة بس)...\n","sys");
-    py=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
-    py.setStdout({batched:s=>tprint(s+"\n")});
-    py.setStderr({batched:s=>tprint(s+"\n","err")});
-    py.setStdin({stdin:()=>{let v;if(ansQ.length){v=ansQ.shift();tprint("⌨️ "+v+"\n","sys");}else{v=window.prompt("⌨️ الأداة بتسألك — اكتب ردك:");}return v==null?null:String(v);}});
-    tprint("✅ محرك بايثون جاهز!\n","sys");
-    return py;
-  })();}
-  return pyLoading;
-}
+self.onmessage=e=>{
+  const d=e.data||{};
+  if(d.t==="out")tprint(d.s);
+  else if(d.t==="err")tprint(d.s,"err");
+  else if(d.t==="sys")tprint(d.s,"sys");
+  else if(d.t==="done"){tprint("\n⏹️ الأداة خلصت. اضغط شغّل تاني لو عايز تعيدها.\n","sys");$("st").textContent="الأداة خلصت ✅";$("rn").disabled=false;running=false;}
+};
 async function gen(edit){
   const d=$("d").value.trim();if(!d){$("st").textContent="اكتب وصف الأداة الأول";return;}
   if(edit&&!code){$("st").textContent="اعمل أداة الأول وبعدين عدّلها";return;}
@@ -62,51 +59,26 @@ async function gen(edit){
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
   $("go").disabled=$("ed").disabled=false;
 }
-async function runPy(){
+function runPy(){
   if(!code){$("st").textContent="اعمل أداة الأول";return;}
-  $("st").textContent="⚙️ الأداة شغالة... جاوب على الأسئلة اللي تطلعلك.";$("rn").disabled=true;
+  if(running)return;
   ansQ=$("ans").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  $("st").textContent="⚙️ الأداة شغالة في البيئة المعزولة...";$("rn").disabled=true;running=true;
   $("term").innerHTML="";tprint("▶️ شغّال...\n","sys");
-  try{
-    const p=await ensurePy();
-    try{await p.loadPackagesFromImports(code,{messageCallback:()=>{},errorCallback:()=>{}});}catch(e){}
-    let ok=false,lastErr=null,libFail=false;
-    for(let att=0;att<3&&!ok;att++){
-      try{await p.runPythonAsync(code);ok=true;}
-      catch(e){
-        lastErr=e;
-        const m=/No module named ['"]([^'"]+)['"]/.exec(String(e&&e.message||e));
-        if(m&&att<2){
-          const mod=m[1].split(".")[0];
-          tprint("\n📦 بيثبّت مكتبة "+mod+"...\n","sys");
-          try{
-            await p.loadPackage("micropip");
-            await p.pyimport("micropip").install(mod);
-          }catch(e2){
-            tprint("\n⚠️ المكتبة «"+mod+"» مش بتشتغل جوه المتصفح. نزّل ملف .py وشغّله في تطبيق Pydroid 3 أو Termux وهيشتغل كامل بإذن الله.\n","err");
-            libFail=true;break;
-          }
-        }else break;
-      }
-    }
-    if(!ok&&!libFail&&lastErr){tprint("\n⚠️ الأداة وقفت بخطأ:\n"+String(lastErr&&lastErr.message||lastErr).split("\n").slice(-6).join("\n")+"\n","err");}
-    tprint("\n⏹️ الأداة خلصت. اضغط شغّل تاني لو عايز تعيدها.\n","sys");
-    $("st").textContent="الأداة خلصت ✅";
-  }catch(e){tprint("\n⚠️ محرك بايثون محملش صح. جرّب تاني أو افتح من كروم.\n","err");$("st").textContent="مشكلة في تحميل المحرك";}
-  $("rn").disabled=false;
+  $("sb").contentWindow.postMessage({t:"run",code:code,answers:ansQ},"*");
 }
 $("go").onclick=()=>gen(false);
 $("ed").onclick=()=>gen(true);
 $("rn").onclick=runPy;
 $("newb").onclick=()=>{code="";$("d").value="";$("code").textContent="";$("term").innerHTML='<span class="sys">🖥️ أداة جديدة. اوصف اللي عايزه واضغط «اعمل الأداة».</span>';$("st").textContent="";};
-const HDR='# -*- coding: utf-8 -*-\n# اتعملت بالريان AI — السطور دي بتثبّت المكتبات الناقصة لوحدها على Pydroid/Termux\nimport subprocess as _sp,sys as _sys,importlib as _il,re as _re\n_nm={"cv2":"opencv-python","PIL":"pillow","sklearn":"scikit-learn","yaml":"pyyaml","bs4":"beautifulsoup4"}\n_std=getattr(_sys,"stdlib_module_names",frozenset())\nfor _m in sorted(set(_re.findall(r"^\\s*(?:import|from)\\s+([A-Za-z_]\\w*)",open(__file__,encoding="utf-8").read(),_re.M))):\n    if _m in _std or _m.startswith("_"): continue\n    try: _il.import_module(_m)\n    except ImportError:\n        print("بيثبّت المكتبة:",_m)\n        try: _sp.check_call([_sys.executable,"-m","pip","install",_nm.get(_m,_m)])\n        except Exception as _e: print("مش قادر أثبّت",_m,"—",_e)\n\n';
+const HDR='# -*- coding: utf-8 -*-\n# اتعملت بالريان AI\n# ⚠️ كود متولّد بالذكاء الاصطناعي — راجعه الأول قبل ما تشغّله\n# السطور دي بتثبّت المكتبات الناقصة لوحدها على Pydroid/Termux\nimport subprocess as _sp,sys as _sys,importlib as _il,re as _re\n_nm={"cv2":"opencv-python","PIL":"pillow","sklearn":"scikit-learn","yaml":"pyyaml","bs4":"beautifulsoup4"}\n_std=getattr(_sys,"stdlib_module_names",frozenset())\nfor _m in sorted(set(_re.findall(r"^\\s*(?:import|from)\\s+([A-Za-z_]\\w*)",open(__file__,encoding="utf-8").read(),_re.M))):\n    if _m in _std or _m.startswith("_"): continue\n    try: _il.import_module(_m)\n    except ImportError:\n        print("بيثبّت المكتبة:",_m)\n        try: _sp.check_call([_sys.executable,"-m","pip","install",_nm.get(_m,_m)])\n        except Exception as _e: print("مش قادر أثبّت",_m,"—",_e)\n\n';
 $("dl").onclick=()=>{if(!code){$("st").textContent="مفيش أداة لسه";return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([HDR+code],{type:"text/x-python"}));a.download="tool.py";a.click();};
 $("cp").onclick=async()=>{
   if(!code){$("st").textContent="مفيش أداة لسه";return;}
   const txt=HDR+code;let ok=false;
   try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){}
   if(!ok){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand("copy");ta.remove();}catch(e){}}
-  $("st").textContent=ok?"اتنسخ الكود كامل ✅ ("+txt.length+" حرف) — الصقه في Pydroid أو أي حتة":"مقدرتش أنسخ تلقائي — افتح 👁️ الكود وحدّده كله بنفسك";
+  $("st").textContent=ok?"اتنسخ الكود كامل ✅ ("+txt.length+" حرف) — راجعه الأول وبعدين الصقه في Pydroid أو أي حتة":"مقدرتش أنسخ تلقائي — افتح 👁️ الكود وحدّده كله بنفسك";
 };
 $("sh").onclick=()=>{$("code").style.display=$("code").style.display==="none"?"block":"none";};
 </script></body></html>
