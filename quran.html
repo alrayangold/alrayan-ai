@@ -215,6 +215,12 @@ body.fsmode #read{padding-top:8px}
         من <select id="rFrom"></select> إلى <select id="rTo"></select>
         <button class="btn sm" id="rApply">تطبيق</button>
       </div>
+      <select id="repTimes" title="عدد التكرار لكل آية">
+        <option value="1">مرة واحدة</option>
+        <option value="2" selected>مرتين</option>
+        <option value="3">٣ مرات</option>
+        <option value="5">٥ مرات</option>
+      </select>
       <button class="btn sm gold" id="repStart">▶️ ابدأ النطاق</button>
       <button class="btn sm" id="repStop">⏹️ وقف</button>
       <span class="pill" id="repPos"></span>
@@ -566,10 +572,17 @@ function nextRepeat(){
   playAyah(a,card);
 }
 var RC={mr:null,stream:null,chunks:[],timer:null,auto:null};
+function scorePct(a,said){
+  var tw=words(a.text),sw=words(said);
+  if(!tw.length||!sw.length)return 0;
+  var res=align(tw,sw),ok=res.filter(function(x){return x.t==="ok";}).length;
+  return Math.round(ok/tw.length*100);
+}
 function rcStop(){
   clearTimeout(RC.auto);RC.auto=null;clearInterval(RC.timer);
   try{if(RC.mr&&RC.mr.state!=="inactive")RC.mr.stop();}catch(e){}
   try{if(RC.stream&&RC.stream.getTracks)RC.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+  try{if(window._rec){window._rec.onresult=null;window._rec.stop();window._rec=null;}}catch(e){}
   RC.stream=null;
 }
 function recordRepeat(){
@@ -578,7 +591,8 @@ function recordRepeat(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)){
     wrap.innerHTML='<div class="note">المتصفح ده مش بيدعم التسجيل من المايك.</div>';addTypeMode(a,wrap);return;
   }
-  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية</div><div class="ahint">🔒 صوتك بيتسجل ويتشغّل على جهازك بس — مش بيتبعت ولا بيتخزن على السيرفر، ومفيش خدمة تعرّف على الكلام.</div>';
+  wrap.innerHTML='<div class="step"><b>٢</b> دورك — ردّد الآية'+(REP.times>1?' (تكرار '+((REP.done||0)+1)+' من '+REP.times+')':'')+'</div>'+
+    '<div class="ahint">🔒 المتصفح ممكن يبعت صوتك لخدمة تعرّف على الكلام أونلاين عشان يتأكد إنك قلت الآية صح — إحنا مش بنخزّن الصوت ولا بنبعته بنفسنا. التسجيل بيتشغّل على جهازك بس. لو مش موافق استخدم «اكتبها بدل المايك».</div>';
   var live=el("div","mut");live.style.cssText="text-align:center;font-size:13.5px;margin-bottom:6px;min-height:22px";live.textContent="بجهّز المايك...";
   var mic=el("button","mic rec","⏺");
   var typed=el("button","btn sm","⌨️ اكتبها بدل المايك");typed.style.marginTop="8px";
@@ -592,23 +606,54 @@ function recordRepeat(){
       clearInterval(RC.timer);
       try{RC.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
       mic.className="mic";mic.textContent="⏺";mic.onclick=null;mic.style.display="none";typed.style.display="none";
+      try{if(window._rec){window._rec.onresult=null;window._rec.stop();}}catch(e){}
+      window._rec=null;
       var blob=new Blob(RC.chunks,{type:(RC.chunks[0]&&RC.chunks[0].type)||"audio/webm"});
       var u=URL.createObjectURL(blob);
       live.textContent="";
+      var said=(window.__said||"").trim();window.__said="";
+      var pct=said?scorePct(a,said):0, good=pct>=80;
       var box=el("div","");
-      var info=el("div","ahint","✅ اتسجل ("+Math.round(blob.size/1024)+" كيلوبايت) — على جهازك بس.");
-      box.appendChild(info);
+      box.appendChild(el("div","ahint","✅ اتسجل ("+Math.round(blob.size/1024)+" كيلوبايت) — على جهازك بس."));
       var row=el("div","row");
-      var mine=el("button","btn sm","▶️ اسمع نفسك"), rec2=el("button","btn sm","▶️ اسمع القارئ"), nx=el("button","btn sm","⏭️ الآية اللي بعدها");
-      row.appendChild(mine);row.appendChild(rec2);row.appendChild(nx);box.appendChild(row);
+      var mine=el("button","btn sm","▶️ اسمع نفسك"), rec2=el("button","btn sm","▶️ اسمع القارئ");
+      row.appendChild(mine);row.appendChild(rec2);box.appendChild(row);
+      var diff=el("div","");if(said)showDiffInto(a,diff,said);
+      if(diff.innerHTML)box.appendChild(diff);
+      var verdict=el("div","mut");verdict.style.marginTop="8px";
+      if(!said){verdict.textContent="مسجلتش كلام واضح — جرّب تاني.";}
+      else if(good){verdict.textContent="✅ التسميع صح ("+pct+"%)";verdict.style.color="var(--ok,#57d38c)";}
+      else{verdict.textContent="⚠️ في غلط ("+pct+"%) — صلّح وأعد الآية قبل ما نكمّل";verdict.style.color="var(--bad,#e05252)";}
+      box.appendChild(verdict);
+      box.appendChild(el("div","ahint","التعرّف آلي وتقريبي — مش تصحيح شيخ ولا تقييم تجويد أو نطق."));
+      var acts=el("div","row");acts.style.marginTop="8px";
+      var again=el("button","btn sm","🔁 جرّب تاني");
+      acts.appendChild(again);
+      var nx=el("button","btn sm","⏭️ الآية اللي بعدها");
+      if(good)acts.appendChild(nx);
+      box.appendChild(acts);
       wrap.appendChild(box);
       mine.onclick=function(){clearTimeout(RC.auto);RC.auto=null;stopAll();try{new Audio(u).play();}catch(e){}};
       rec2.onclick=function(){clearTimeout(RC.auto);RC.auto=null;stopAll();try{new Audio(audioUrl(a)).play();}catch(e){}};
-      var go=function(){try{URL.revokeObjectURL(u);}catch(e){}if(REP.queue[REP.i+1]){REP.i++;nextRepeat();}else{toast("خلصت النطاق 👏");REP.on=false;}};
+      again.onclick=function(){try{URL.revokeObjectURL(u);}catch(e){}recordRepeat();};
+      var go=function(){
+        try{URL.revokeObjectURL(u);}catch(e){}
+        REP.done=(REP.done||0)+1;
+        if(REP.done<REP.times){toast("تمام — كرّر تاني ("+(REP.done+1)+" من "+REP.times+")");setTimeout(function(){recordRepeat();},1200);return;}
+        REP.done=0;
+        if(REP.queue[REP.i+1]){REP.i++;nextRepeat();}else{toast("خلصت النطاق 👏");REP.on=false;}
+      };
       nx.onclick=go;
-      if(REP.auto){RC.auto=setTimeout(go,7000);}
+      if(good&&REP.auto){RC.auto=setTimeout(go,7000);}
     };
     mic.onclick=function(){try{mr.stop();}catch(e){}};
+    window.__said="";
+    if(SR){
+      var sr=new SR();sr.lang="ar-SA";sr.continuous=true;sr.interimResults=true;
+      sr.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++){t+=ev.results[i][0].transcript+" ";}window.__said=t;};
+      try{sr.start();}catch(e){}
+      window._rec=sr;
+    }
     mr.start();
     mic.className="mic rec";mic.textContent="⏹";
     var t0=Date.now(), lim=Math.max(6,(au.duration&&isFinite(au.duration)?au.duration:8)+3);
@@ -640,6 +685,7 @@ function startRepeatFlow(list,hide,auto){
   if(!cur||!list||!list.length)return;
   stopAll(); liveStop();
   REP.on=true;REP.queue=list.slice();REP.i=0;REP.hide=!!hide;REP.auto=auto!==false;
+  REP.times=parseInt(($("repTimes")||{}).value,10)||1;REP.done=0;
   nextRepeat();
 }
 
