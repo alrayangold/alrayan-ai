@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>py-runner</title></head><body>
+<script>
+// Sandboxed runner: this page is loaded in an iframe with sandbox="allow-scripts"
+// (NO allow-same-origin) so it gets an opaque origin: no cookies, no localStorage,
+// no session, no authenticated fetch to the site. Generated code runs here only.
+const WS=`
+let py=null,answers=[];
+self.onmessage=async e=>{
+  const d=e.data||{};
+  if(d.t!=="run")return;
+  answers=d.answers||[];
+  try{
+    if(!py){
+      self.postMessage({t:"sys",s:"\n⏳ أول تشغيل بيحمّل محرك بايثون (حوالي 10 ميجا، مرة واحدة بس)...\n"});
+      importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+      py=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
+      py.setStdout({batched:s=>self.postMessage({t:"out",s:s+"\n"})});
+      py.setStderr({batched:s=>self.postMessage({t:"err",s:s+"\n"})});
+      py.setStdin({stdin:()=>{
+        if(answers.length){const v=String(answers.shift());self.postMessage({t:"sys",s:"⌨️ "+v+"\n"});return v;}
+        return null;
+      }});
+      self.postMessage({t:"sys",s:"✅ محرك بايثون جاهز!\n"});
+    }
+    try{await py.loadPackagesFromImports(d.code,{messageCallback:()=>{},errorCallback:()=>{}});}catch(_){}
+    let ok=false,lastErr=null,libFail=false;
+    for(let att=0;att<3&&!ok;att++){
+      try{await py.runPythonAsync(d.code);ok=true;}
+      catch(err){
+        lastErr=err;
+        const m=/No module named ['"]([^'"]+)['"]/.exec(String(err&&err.message||err));
+        if(m&&att<2){
+          const mod=m[1].split(".")[0];
+          self.postMessage({t:"sys",s:"\n📦 بيثبّت مكتبة "+mod+"...\n"});
+          try{await py.loadPackage("micropip");await py.pyimport("micropip").install(mod);}
+          catch(e2){self.postMessage({t:"err",s:"\n⚠️ المكتبة «"+mod+"» مش بتشتغل جوه المتصفح. نزّل ملف .py وشغّله في Pydroid 3 أو Termux.\n"});libFail=true;break;}
+        }else break;
+      }
+    }
+    if(!ok&&!libFail&&lastErr){
+      const msg=String(lastErr&&lastErr.message||lastErr);
+      if(/EOFError/.test(msg))self.postMessage({t:"err",s:"\n⚠️ الأداة محتاجة إجابات أكتر — اكتبها في خانة الإجابات (كل إجابة في سطر) وشغّل تاني.\n"});
+      else self.postMessage({t:"err",s:"\n⚠️ الأداة وقفت بخطأ:\n"+msg.split("\n").slice(-6).join("\n")+"\n"});
+    }
+  }catch(fatal){
+    self.postMessage({t:"err",s:"\n⚠️ مشكلة في تشغيل المحرك. جرّب تاني أو افتح من كروم.\n"});
+  }
+  self.postMessage({t:"done"});
+};
+`;
+let worker=null,timer=null;
+function arm(){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    mk();
+    parent.postMessage({t:"err",s:"\n⏱️ الأداة أخدت أكتر من 60 ثانية فوقفناها (غالبًا لوب مش بيخلص). عدّل الكود أو جرّب تاني.\n"},"*");
+    parent.postMessage({t:"done"},"*");
+  },60000);
+}
+function mk(){
+  if(worker){try{worker.terminate();}catch(_){}}
+  worker=new Worker(URL.createObjectURL(new Blob([WS],{type:"text/javascript"})));
+  worker.onmessage=e=>{const d=e.data||{};if(d.t==="done"){clearTimeout(timer);}else{arm();}parent.postMessage(d,"*");};
+}
+mk();
+self.onmessage=e=>{
+  const d=e.data||{};
+  if(d.t!=="run")return;
+  arm();
+  worker.postMessage(d);
+};
+</script></body></html>
