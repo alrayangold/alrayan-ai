@@ -361,6 +361,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
     <button type="button" id="spk">🔊 نطق</button>
     <div class="tsec">حسابي</div>
     <a id="toolsBtn" href="/tools.html">🧰 أدوات سريعة</a>
+    <a id="ctReport" href="#">🛠️ بلّغ عن مشكلة</a>
     <a id="libBtn" href="/library.html">📚 مكتبتي</a>
     <a id="apkBtn" href="/app.apk" download="الريان-AI.apk">⬇️ حمّل التطبيق</a>
     <button type="button" id="installBtn" style="display:none">📲 ثبّت التطبيق</button>
@@ -2011,6 +2012,124 @@ loop()}catch(e){}})();
   window.refreshList = myRefreshList;
   buildStrip();
   setTimeout(buildStrip, 800);
+})();
+</script>
+<script>
+/* ===== بلّغ عن مشكلة + استبيان بعد الاستخدام ===== */
+(function(){
+  const q = (i) => document.getElementById(i);
+  const LSg = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function post(body) {
+    return fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); });
+  }
+  function ctxSummary() {
+    try {
+      const ms = (history || []).slice(-6).map(function(m){ return (m.role === "user" ? "أنا: " : "الريان: ") + String(m.text || "").slice(0, 300); });
+      return ms.join("\n");
+    } catch (e) { return ""; }
+  }
+  function overlay(title, hint) {
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px";
+    const card = document.createElement("div");
+    card.style.cssText = "background:#1b1f2a;border-radius:16px;padding:16px;max-width:400px;width:100%;font-family:inherit";
+    card.innerHTML = "<div style='color:#f5c542;font-weight:bold;font-size:16px;margin-bottom:4px'>" + title + "</div>" +
+      (hint ? "<div style='font-size:12.5px;color:#9aa3b2;margin-bottom:10px;line-height:1.6'>" + hint + "</div>" : "");
+    box.appendChild(card);
+    document.body.appendChild(box);
+    box.onclick = function(e){ if (e.target === box) box.remove(); };
+    return { box: box, card: card };
+  }
+  function openReport() {
+    const o = overlay("🛠️ بلّغ عن مشكلة", "اكتب المشكلة ببساطة، وهنبعت معاها آخر رسائل المحادثة ومعلومات الصفحة تلقائي.");
+    const ta = document.createElement("textarea");
+    ta.placeholder = "مثال: لما بضغط زر الصور بيقولي حصل خطأ";
+    ta.style.cssText = "width:100%;min-height:100px;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:10px;font-size:14px;font-family:inherit;margin-bottom:10px";
+    const msg = document.createElement("div");
+    msg.style.cssText = "font-size:13px;min-height:18px;margin-bottom:8px";
+    const send = document.createElement("button");
+    send.type = "button"; send.textContent = "ابعت البلاغ";
+    send.style.cssText = "width:100%;padding:12px;border:0;border-radius:10px;background:#f5c542;color:#111;font-weight:bold;font-family:inherit";
+    send.onclick = function() {
+      const txt = ta.value.trim();
+      if (txt.length < 5) { msg.style.color = "#ff8a80"; msg.textContent = "اكتب وصف أطول شوية"; return; }
+      send.disabled = true; msg.style.color = "#9aa3b2"; msg.textContent = "بيبعت...";
+      post({ action: "report", kind: "problem", text: txt, page: location.pathname, ua: navigator.userAgent, ctx: ctxSummary() })
+        .then(function(r) {
+          if (r.ok) { msg.style.color = "#a5d6a7"; msg.textContent = "✅ وصلنا البلاغ، شكرًا! هنراجعه."; setTimeout(function(){ o.box.remove(); }, 1400); }
+          else if (r.d && r.d.error === "auth") { msg.style.color = "#ff8a80"; msg.textContent = "لازم تسجل دخول الأول عشان نعرف مين بيبلغ."; send.disabled = false; }
+          else { msg.style.color = "#ff8a80"; msg.textContent = "حصل خطأ، جرّب تاني."; send.disabled = false; }
+        })
+        .catch(function(){ msg.style.color = "#ff8a80"; msg.textContent = "مفيش اتصال بالسيرفر"; send.disabled = false; });
+    };
+    o.card.appendChild(ta); o.card.appendChild(msg); o.card.appendChild(send);
+  }
+  function wireReport() {
+    const a = q("ctReport");
+    if (!a) return;
+    a.onclick = function(e){ e.preventDefault(); openReport(); };
+  }
+  function showSurvey() {
+    if (q("ctSurvey")) return;
+    const o = overlay("🙏 رأيك يهمنا", "التقييم بياخد 5 ثواني ويساعدنا نطور الريان.");
+    const wrap = document.createElement("div");
+    wrap.id = "ctSurvey";
+    wrap.style.cssText = "display:flex;gap:8px;justify-content:center;margin:6px 0 12px";
+    let score = 0;
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "☆";
+      b.style.cssText = "font-size:30px;background:none;border:0;color:#f5c542;cursor:pointer;padding:0 2px";
+      b.onclick = function() {
+        score = i;
+        stars.forEach(function(s, k){ s.textContent = k < i ? "★" : "☆"; });
+      };
+      stars.push(b); wrap.appendChild(b);
+    }
+    const ta = document.createElement("textarea");
+    ta.placeholder = "أي ملاحظة؟ (اختياري)";
+    ta.style.cssText = "width:100%;min-height:64px;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:10px;font-size:14px;font-family:inherit;margin-bottom:10px";
+    const msg = document.createElement("div");
+    msg.style.cssText = "font-size:13px;min-height:18px;margin-bottom:8px;text-align:center";
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px";
+    const send = document.createElement("button");
+    send.type = "button"; send.textContent = "ابعت";
+    send.style.cssText = "flex:1;padding:12px;border:0;border-radius:10px;background:#f5c542;color:#111;font-weight:bold;font-family:inherit";
+    const skip = document.createElement("button");
+    skip.type = "button"; skip.textContent = "بعدين";
+    skip.style.cssText = "flex:0 0 90px;padding:12px;border:0;border-radius:10px;background:#2b2f3a;color:#eee;font-family:inherit";
+    skip.onclick = function(){ LSs("alr_survey_next", Date.now() + 3 * 864e5); o.box.remove(); };
+    send.onclick = function() {
+      if (!score) { msg.style.color = "#ff8a80"; msg.textContent = "اختار تقييم من 5 الأول"; return; }
+      send.disabled = true;
+      post({ action: "survey", score: score, text: ta.value.trim() }).then(function(r) {
+        if (r.ok) {
+          LSs("alr_survey_next", Date.now() + 30 * 864e5);
+          msg.style.color = "#a5d6a7"; msg.textContent = "✅ شكرًا على رأيك!";
+          setTimeout(function(){ o.box.remove(); }, 1200);
+        } else { msg.style.color = "#ff8a80"; msg.textContent = "حصل خطأ، جرّب تاني"; send.disabled = false; }
+      }).catch(function(){ msg.style.color = "#ff8a80"; msg.textContent = "مفيش اتصال"; send.disabled = false; });
+    };
+    row.appendChild(send); row.appendChild(skip);
+    o.card.appendChild(wrap); o.card.appendChild(ta); o.card.appendChild(msg); o.card.appendChild(row);
+  }
+  let replies = 0;
+  const prev = window.addPlay;
+  window.addPlay = function(div, text) {
+    const r = prev.apply(this, arguments);
+    replies++;
+    try {
+      const next = LSg("alr_survey_next", 0);
+      if (replies >= 4 && Date.now() > next && !q("ctSurvey")) setTimeout(showSurvey, 1500);
+    } catch (e) {}
+    return r;
+  };
+  wireReport();
+  setTimeout(wireReport, 1200);
 })();
 </script>
 <script src="/tour.js" defer></script>
