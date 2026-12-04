@@ -484,7 +484,7 @@ function ayahCard(a){
   tx.onclick=function(){if(S.mode==="hifz")tx.classList.toggle("hidden");};
 
   if(S.mode==="repeat"){
-    var wrap=el("div");c.appendChild(wrap);
+    var wrap=el("div","repwrap");c.appendChild(wrap);
     var go=el("button","btn gold","▶️ اسمع الآية وردّد");go.style.marginTop="10px";
     go.onclick=function(){repeatAyah(a,c,wrap);};
     wrap.appendChild(go);
@@ -557,7 +557,7 @@ function repeatAyah(a,card,wrap){
 function nextRepeat(){
   var a=REP.queue[REP.i]; if(!a){REP.on=false;return;}
   var card=document.querySelector('.ayah[data-key="'+cur.meta.number+":"+a.no+'"]');
-  var wrap=card?card.lastElementChild:null;
+  var wrap=card?card.querySelector(".repwrap"):null;
   REP.wrap=wrap; REP.card=card;
   if(REP.hide&&card){var tx=card.querySelector(".atext");if(tx)tx.classList.add("hidden");}
   if(wrap)wrap.innerHTML='<div class="step"><b>١</b> اسمع القارئ... (آية '+a.no+')</div>';
@@ -1253,7 +1253,7 @@ $("back").onclick=function(){
 window.addEventListener("pagehide",function(){try{liveStop();tsStop();}catch(e){}});
 document.addEventListener("visibilitychange",function(){if(document.hidden){try{liveStop();tsStop();}catch(e){}}});
 load();plLoad();updateStats();renderPl();
-getSurahs().then(renderHome).catch(function(){
+getSurahs().then(function(){renderHome();renderPl();}).catch(function(){
   $("surahs").innerHTML='<div class="card">مش قادر أجيب قائمة السور. اتأكد من النت وجرب تحديث الصفحة.</div>';
 });
 })();
