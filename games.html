@@ -50,4 +50,5 @@ $("ed").onclick=()=>run(true);
 $("newb").onclick=()=>{code="";$("d").value="";$("pv").srcdoc="";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
 $("dl").onclick=()=>{if(!code){$("st").textContent="مفيش لعبة لسه";return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));a.download="game.html";a.click();};
 $("sh").onclick=()=>{$("code").style.display=$("code").style.display==="none"?"block":"none";};
-</script></body></html>
+</script><script src="/tour.js" defer></script>
+</body></html>
