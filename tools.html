@@ -17,7 +17,6 @@ header a{font-size:14px;border:1px solid #2a2f3a;border-radius:20px;padding:6px 
 .card .ic{font-size:22px}
 .card b{font-size:14px}
 .card small{color:#9aa3b2;font-size:12px;line-height:1.5}
-[hidden]{display:none!important}
 #panel{margin-top:6px}
 #panelBody{background:#151920;border:1px solid #232a35;border-radius:14px;padding:14px}
 #panelBody h2{font-size:16px;color:#f5c542;margin:0 0 4px}
@@ -300,39 +299,69 @@ async function scanTool(box){
     }catch(e){say(out,e.message,"err");}
   };
 }
+function _l1(u8){let s="";const CH=0x8000;for(let i=0;i<u8.length;i+=CH){s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));}return s;}
+function buildPdfBytes(items){
+  const enc=s=>{const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&0xff;return a;};
+  const n=items.length;
+  const kids=items.map((_,i)=>((3+3*i)+" 0 R")).join(" ");
+  const objs=[null];
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2]="<< /Type /Pages /Kids ["+kids+"] /Count "+n+" >>";
+  items.forEach((it,i)=>{
+    const p=3+3*i,c=4+3*i,im=5+3*i;
+    objs[p]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+it.wPt+" "+it.hPt+"] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+c+" 0 R >>";
+    const cs="q "+it.wPt+" 0 0 "+it.hPt+" 0 0 cm /Im0 Do Q";
+    objs[c]="<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream";
+    objs[im]="<< /Type /XObject /Subtype /Image /Width "+it.pxW+" /Height "+it.pxH+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+it.bytes.length+" >>\nstream\n";
+    objs[im]=[objs[im],_l1(it.bytes),"\nendstream"];
+  });
+  let out="%PDF-1.4\n";
+  const off=[];
+  for(let i=1;i<objs.length;i++){
+    off[i]=out.length;
+    out+=i+" 0 obj\n";
+    const o=objs[i];
+    if(typeof o==="string")out+=o+"\nendobj\n";
+    else out+=o[0]+o[1]+o[2]+"\nendobj\n";
+  }
+  const xrefPos=out.length;
+  const total=objs.length;
+  out+="xref\n0 "+total+"\n0000000000 65535 f \n";
+  for(let i=1;i<total;i++)out+=String(off[i]).padStart(10,"0")+" 00000 n \n";
+  out+="trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xrefPos+"\n%%EOF\n";
+  return enc(out);
+}
 async function imgPdfTool(box){
-  box.appendChild(el("p",{class:"hint"},"اختار صورة أو أكتر — هتتجمع في ملف PDF واحد بالترتيب اللي تختاره."));
+  box.appendChild(el("p",{class:"hint"},"اختار صورة أو أكتر — هتتجمع في ملف PDF واحد بنفس ترتيب اختيارك."));
   const file=el("input",{type:"file",accept:"image/*",multiple:true,class:"in"});
-  const go=el("button",{class:"btn"},"📄 اعمل PDF");
+  const go=el("button",{class:"btn"},"\ud83d\udcc4 اعمل PDF");
   const out=el("div",{class:"out"});
   box.appendChild(file);box.appendChild(go);box.appendChild(out);
   go.onclick=async()=>{
     const fs=file.files?Array.prototype.slice.call(file.files):[];
     if(!fs.length){say(out,"اختار صور الأول","err");return;}
+    go.disabled=true;
     say(out,"بجهّز الملف...");
     try{
-      await loadLib("jspdf","https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
-      const jsPDF=window.jspdf.jsPDF;
-      let doc=null;
+      const items=[];
       for(let i=0;i<fs.length;i++){
         const img=await imgFromFile(fs[i]);
         const c=document.createElement("canvas");
         const sc=Math.min(1,1600/Math.max(img.width,img.height));
-        c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+        c.width=Math.round(img.width*sc);
+        c.height=Math.round(img.height*sc);
         const x=c.getContext("2d");
         x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
         x.drawImage(img,0,0,c.width,c.height);
-        const jpg=c.toDataURL("image/jpeg",0.85);
-        const wPt=Math.round(c.width*0.75),hPt=Math.round(c.height*0.75);
-        const orient=wPt>hPt?"l":"p";
-        if(!doc)doc=new jsPDF({unit:"pt",format:[wPt,hPt],orientation:orient});
-        else doc.addPage([wPt,hPt],orient);
-        doc.addImage(jpg,"JPEG",0,0,wPt,hPt);
+        items.push({bytes:b64bytes(c.toDataURL("image/jpeg",0.85)),pxW:c.width,pxH:c.height,
+          wPt:Math.round(c.width*0.75),hPt:Math.round(c.height*0.75)});
       }
-      dl(doc.output("blob"),"صور-الريان.pdf");
-      say(out,"تم ✅ اتجهز PDF فيه "+fs.length+" صفحة واتنزل.","ok");
+      const pdf=buildPdfBytes(items);
+      dl(new Blob([pdf],{type:"application/pdf"}),"صور-الريان.pdf");
+      say(out,"تم \u2705 اتجهز PDF فيه "+fs.length+" صفحة واتنزل.","ok");
       bump("pdf_made");
-    }catch(e){say(out,e.message,"err");}
+    }catch(e){say(out,"حصل خطأ: "+e.message,"err");}
+    go.disabled=false;
   };
 }
 async function frameTool(box){
