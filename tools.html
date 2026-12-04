@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات الريان AI</title>
+<meta name="theme-color" content="#0f1115">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;overflow-x:hidden}
+body{font-family:"Cairo",system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px;padding-bottom:40px}
+a{color:#8ab4f8;text-decoration:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 12px}
+header h1{font-size:18px;color:#f5c542;margin:0}
+header a{font-size:14px;border:1px solid #2a2f3a;border-radius:20px;padding:6px 12px;color:#eee}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#151920;border:1px solid #232a35;border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:right;color:#eee;font-family:inherit}
+.card:active{border-color:#f5c542}
+.card .ic{font-size:22px}
+.card b{font-size:14px}
+.card small{color:#9aa3b2;font-size:12px;line-height:1.5}
+#panel{margin-top:6px}
+#panelBody{background:#151920;border:1px solid #232a35;border-radius:14px;padding:14px}
+#panelBody h2{font-size:16px;color:#f5c542;margin:0 0 4px}
+.hint{color:#9aa3b2;font-size:13px;line-height:1.7;margin:0 0 10px}
+.in{width:100%;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:11px;font-size:15px;font-family:inherit;margin-bottom:8px}
+textarea.in{min-height:90px;resize:vertical}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:bold;background:#f5c542;color:#111;font-family:inherit;cursor:pointer;margin:0 0 8px}
+.btn.g{background:#a5d6a7}
+.btn.s{background:#2b2f3a;color:#eee}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.out{margin-top:10px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.out img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.out svg{max-width:320px;width:100%;height:auto;background:#fff;border-radius:10px;display:block;margin-top:8px}
+.err{color:#ff8a80}
+.ok{color:#a5d6a7}
+video,canvas.preview{max-width:100%;border-radius:12px;display:block;margin:8px 0;background:#000}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:8px}
+.frames img{width:100%;border-radius:8px;display:block}
+.cvbox{background:#fff;color:#111;border-radius:12px;padding:18px;margin-top:10px;font-size:14px;line-height:1.8}
+.cvbox h3{margin:0 0 2px;font-size:20px}
+.cvbox .sub{color:#555;margin-bottom:10px}
+.cvbox h4{margin:14px 0 4px;color:#111;border-bottom:2px solid #f5c542;padding-bottom:2px;font-size:14px}
+.gridwrap{overflow-x:auto;margin-top:10px}
+table.cw{border-collapse:collapse;direction:ltr;margin:auto}
+table.cw td{width:26px;height:26px;text-align:center;font-size:13px;font-weight:bold;border:1px solid #2a2f3a;position:relative;color:#111;background:#fff}
+table.cw td.blk{background:#151920;border-color:#151920}
+table.cw td span.num{position:absolute;top:0;left:1px;font-size:8px;color:#c0392b;font-weight:normal}
+ul.clues{list-style:none;padding:0;margin:10px 0;font-size:13px;line-height:1.9}
+ul.clues li b{color:#f5c542}
+.badge{display:flex;gap:10px;align-items:center;background:#0d1016;border:1px solid #232a35;border-radius:12px;padding:10px;margin-bottom:8px}
+.badge .bic{font-size:24px}
+.badge.off{opacity:.45}
+.bar{height:6px;background:#232a35;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#f5c542}
+#back{margin-bottom:10px}
+</style></head><body>
+<header><h1>🛠️ أدوات الريان</h1><a href="/">← الشات</a></header>
+<main id="grid" class="grid"></main>
+<section id="panel" hidden><button id="back" class="btn s">← كل الأدوات</button><div id="panelBody"></div></section>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+function el(tag,attrs,...kids){
+  const n=document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v=attrs[k];
+    if(k==="class")n.className=v;
+    else if(k==="html")n.innerHTML=v;
+    else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);
+    else if(v===true)n.setAttribute(k,"");
+    else if(v!==false&&v!=null)n.setAttribute(k,v);
+  }
+  for(const kid of kids){
+    if(kid==null||kid===false)continue;
+    n.appendChild(typeof kid==="string"?document.createTextNode(kid):kid);
+  }
+  return n;
+}
+function say(node,txt,cls){node.className="out"+(cls?" "+cls:"");node.textContent=txt;return node;}
+const libs={};
+function loadLib(name,url){
+  if(libs[name])return libs[name];
+  libs[name]=new Promise((res,rej)=>{
+    const s=document.createElement("script");
+    s.src=url;
+    s.onload=()=>res(true);
+    s.onerror=()=>{delete libs[name];rej(new Error("مش قادر أحمّل مكتبة مساعدة، اتأكد من النت وجرب تاني"));};
+    document.head.appendChild(s);
+  });
+  return libs[name];
+}
+async function ai(prompt,sys){
+  const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({history:[{role:"user",text:(sys?sys+"\n\n":"")+prompt}]})});
+  let j={};
+  try{j=await r.json();}catch(e){throw new Error("السيرفر مش بيرد، جرب تاني");}
+  if(j.error){
+    if(j.login)throw new Error("الأداة دي محتاجة تسجيل دخول — سجّل من الصفحة الرئيسية الأول");
+    throw new Error(j.error);
+  }
+  return String(j.reply||"").trim();
+}
+function dl(blob,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+}
+function dlText(txt,name,type){dl(new Blob([txt],{type:type||"text/plain;charset=utf-8"}),name);}
+function b64bytes(dataUrl){
+  const i=dataUrl.indexOf(",");
+  const bin=atob(dataUrl.slice(i+1));
+  const u=new Uint8Array(bin.length);
+  for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+  return u;
+}
+function imgFromFile(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>res(img);
+    img.onerror=()=>rej(new Error("الصورة مش مقروءة، جرب صورة تانية"));
+    img.src=URL.createObjectURL(file);
+  });
+}
+function canvasBlob(c,type,q){
+  return new Promise(r=>c.toBlob(r,type||"image/png",q));
+}
+function wrapText(ctx,text,maxW){
+  const words=String(text).split(/\s+/);
+  const lines=[];
+  let line="";
+  for(const w of words){
+    const test=line?line+" "+w:w;
+    if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w;}
+    else line=test;
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+function todayKey(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function bump(key,n){
+  let o={};
+  try{o=JSON.parse(localStorage.getItem("alr_stats")||"{}");}catch(e){o={};}
+  o[key]=(o[key]||0)+(n==null?1:n);
+  if(!o.firstDay)o.firstDay=todayKey();
+  const days=o.days||[];
+  if(days.indexOf(todayKey())<0){days.push(todayKey());o.days=days;}
+  try{localStorage.setItem("alr_stats",JSON.stringify(o));}catch(e){}
+  return o;
+}
+function stats(){
+  let o={};
+  try{o=JSON.parse(localStorage.getItem("alr_stats")||"{}");}catch(e){o={};}
+  return o;
+}
+const TOOLS=[
+  {id:"qr",ic:"🔳",t:"مولّد QR",d:"اعمل كود QR لأي لينك أو نص",run:qrTool},
+  {id:"scan",ic:"📷",t:"قارئ QR",d:"امسح كود بكاميرا موبايلك",run:scanTool},
+  {id:"img2pdf",ic:"🖼️",t:"صور إلى PDF",d:"حوّل صورك لملف PDF واحد",run:imgPdfTool},
+  {id:"frame",ic:"🖌️",t:"إطار الوكالة",d:"اسم الوكالة على صورتك بضغطة",run:frameTool},
+  {id:"vframes",ic:"🎞️",t:"فيديو إلى صور",d:"استخرج فريمات أو GIF من فيديو",run:vframesTool},
+  {id:"sum",ic:"📄",t:"تلخيص مستند",d:"الصق نص أو ارفع PDF وخلّيه يلخصه",run:sumTool},
+  {id:"cv",ic:"📋",t:"سيرة ذاتية",d:"اعمل CV من بياناتك واطبعه",run:cvTool},
+  {id:"stt",ic:"🎙️",t:"كلام إلى نص",d:"اتكلم والكلام يتحول نص",run:sttTool},
+  {id:"exam",ic:"📝",t:"أسئلة امتحان",d:"حوّل أي درس لأسئلة مراجعة",run:examTool},
+  {id:"cap",ic:"✍️",t:"كابشن بوست",d:"كابشن بالمصري لبوستك",run:capTool},
+  {id:"tags",ic:"#️⃣",t:"هاشتاجات",d:"اقتراح هاشتاجات لبوستك",run:tagsTool},
+  {id:"quote",ic:"💬",t:"كارت اقتباس",d:"كارت صورة من جملة",run:quoteTool},
+  {id:"cross",ic:"🧩",t:"كلمات متقاطعة",d:"ولّد شبكة كلمات متقاطعة",run:crossTool},
+  {id:"wod",ic:"🇬🇧",t:"كلمة اليوم",d:"كلمة إنجليزي جديدة واختبار",run:wodTool},
+  {id:"math",ic:"➗",t:"حل مسألة",d:"شرح خطوة بخطوة لأي مسألة",run:mathTool},
+  {id:"badges",ic:"🏅",t:"شاراتك",d:"شارات إنجاز مع استخدامك",run:badgesTool}
+];
+const grid=$("#grid");
+const panel=$("#panel");
+const body=$("#panelBody");
+function openTool(t){
+  panel.hidden=false;
+  grid.hidden=true;
+  body.innerHTML="";
+  body.appendChild(el("h2",{},""+t.ic+" "+t.t));
+  bump("tool_"+t.id);
+  try{t.run(body);}catch(e){body.appendChild(el("div",{class:"out err"},"حصل خطأ: "+e.message));}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#back").onclick=()=>{panel.hidden=true;grid.hidden=false;body.innerHTML="";};
+TOOLS.forEach(t=>{
+  const c=el("button",{class:"card",onclick:()=>openTool(t)},
+    el("div",{class:"ic"},t.ic),el("b",{},t.t),el("small",{},t.d));
+  grid.appendChild(c);
+});
+bump("visit_tools");
+async function qrTool(box){
+  box.appendChild(el("p",{class:"hint"},"اكتب اللينك أو النص اللي عايز كود QR ليه:"));
+  const inp=el("input",{type:"text",class:"in",placeholder:"https://example.com أو أي نص"});
+  const go=el("button",{class:"btn"},"🔳 اعمل الكود");
+  const out=el("div",{class:"out"});
+  box.appendChild(inp);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const v=inp.value.trim();
+    if(!v){say(out,"اكتب حاجة الأول","err");return;}
+    say(out,"بجهّز الكود...");
+    try{
+      await loadLib("qr","https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
+      const q=window.qrcode(0,"M");
+      q.addData(v);
+      q.make();
+      out.innerHTML=q.createSvgTag({cellSize:8,margin:2});
+      const dlb=el("button",{class:"btn g"},"⬇️ نزّل PNG");
+      dlb.onclick=()=>{
+        const svg=out.querySelector("svg");
+        const str=new XMLSerializer().serializeToString(svg);
+        const img=new Image();
+        img.onload=()=>{
+          const c=document.createElement("canvas");
+          c.width=640;c.height=640;
+          const x=c.getContext("2d");
+          x.fillStyle="#fff";x.fillRect(0,0,640,640);
+          x.drawImage(img,0,0,640,640);
+          canvasBlob(c,"image/png").then(b=>dl(b,"qr.png"));
+        };
+        img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(str)));
+      };
+      out.appendChild(el("div",{},dlb));
+      bump("qr_made");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+async function scanTool(box){
+  box.appendChild(el("p",{class:"hint"},"امسح كود QR بالكاميرا مباشرة، أو ارفع صورة فيها الكود."));
+  const out=el("div",{class:"out"});
+  const vid=el("video",{playsinline:true,muted:true});
+  vid.style.cssText="display:none;width:100%;border-radius:12px;background:#000;margin:8px 0";
+  const start=el("button",{class:"btn"},"📷 ابدأ الكاميرا");
+  const stop=el("button",{class:"btn s"},"⏹ وقف");
+  const file=el("input",{type:"file",accept:"image/*",class:"in"});
+  box.appendChild(el("div",{class:"row"},start,stop));
+  box.appendChild(file);box.appendChild(vid);box.appendChild(out);
+  let stream=null,raf=0,det=null;
+  function stopCam(){
+    if(raf){cancelAnimationFrame(raf);raf=0;}
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+    vid.style.display="none";
+    vid.srcObject=null;
+  }
+  function finish(txt){
+    stopCam();
+    out.className="out ok";
+    out.textContent="الكود: "+txt;
+    if(/^https?:\/\//i.test(txt)){
+      const a=el("a",{href:txt,target:"_blank",rel:"noopener"},"افتح اللينك");
+      out.appendChild(el("div",{style:"margin-top:6px"},a));
+    }
+    bump("scan_ok");
+  }
+  stop.onclick=stopCam;
+  start.onclick=async()=>{
+    try{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح مش بيدعم الكاميرا");
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+      vid.srcObject=stream;
+      vid.style.display="block";
+      await vid.play();
+      if("BarcodeDetector" in window){
+        det=new window.BarcodeDetector({formats:["qr_code"]});
+        const loop=async()=>{
+          try{
+            const codes=await det.detect(vid);
+            if(codes&&codes.length&&codes[0].rawValue){finish(codes[0].rawValue);return;}
+          }catch(e){}
+          raf=requestAnimationFrame(loop);
+        };
+        loop();
+      }else{
+        say(out,"الكاميرا شغالة، بس المتصفح مش بيدعم القراءة المباشرة — صوّر الكود وارفعه من الزرار تحت.");
+      }
+    }catch(e){
+      say(out,"مش قادر أفتح الكاميرا: "+(e.message||e)+". تقدر ترفع صورة الكود بدل الكاميرا.","err");
+    }
+  };
+  file.onchange=async()=>{
+    const f=file.files&&file.files[0];
+    if(!f)return;
+    try{
+      say(out,"بقرا الصورة...");
+      await loadLib("jsqr","https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js");
+      const img=await imgFromFile(f);
+      const c=document.createElement("canvas");
+      const sc=Math.min(1,1200/Math.max(img.width,img.height));
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      const x=c.getContext("2d");
+      x.drawImage(img,0,0,c.width,c.height);
+      const d=x.getImageData(0,0,c.width,c.height);
+      const res=window.jsQR(d.data,c.width,c.height);
+      if(res&&res.data)finish(res.data);
+      else say(out,"مفيش كود واضح في الصورة، جرب صورة أوضح وأقرب.","err");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+async function imgPdfTool(box){
+  box.appendChild(el("p",{class:"hint"},"اختار صورة أو أكتر — هتتجمع في ملف PDF واحد بالترتيب اللي تختاره."));
+  const file=el("input",{type:"file",accept:"image/*",multiple:true,class:"in"});
+  const go=el("button",{class:"btn"},"📄 اعمل PDF");
+  const out=el("div",{class:"out"});
+  box.appendChild(file);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const fs=file.files?Array.prototype.slice.call(file.files):[];
+    if(!fs.length){say(out,"اختار صور الأول","err");return;}
+    say(out,"بجهّز الملف...");
+    try{
+      await loadLib("jspdf","https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
+      const jsPDF=window.jspdf.jsPDF;
+      let doc=null;
+      for(let i=0;i<fs.length;i++){
+        const img=await imgFromFile(fs[i]);
+        const c=document.createElement("canvas");
+        const sc=Math.min(1,1600/Math.max(img.width,img.height));
+        c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+        const x=c.getContext("2d");
+        x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+        x.drawImage(img,0,0,c.width,c.height);
+        const jpg=c.toDataURL("image/jpeg",0.85);
+        const wPt=Math.round(c.width*0.75),hPt=Math.round(c.height*0.75);
+        const orient=wPt>hPt?"l":"p";
+        if(!doc)doc=new jsPDF({unit:"pt",format:[wPt,hPt],orientation:orient});
+        else doc.addPage([wPt,hPt],orient);
+        doc.addImage(jpg,"JPEG",0,0,wPt,hPt);
+      }
+      dl(doc.output("blob"),"صور-الريان.pdf");
+      say(out,"تم ✅ اتجهز PDF فيه "+fs.length+" صفحة واتنزل.","ok");
+      bump("pdf_made");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+async function frameTool(box){
+  box.appendChild(el("p",{class:"hint"},"ارفع صورة، وهنحط عليها شريط باسم «وكالة الريان جولد بلس» وتنزلها جاهزة."));
+  const file=el("input",{type:"file",accept:"image/*",class:"in"});
+  const pos=el("select",{class:"in"});
+  [["bottom","تحت (افتراضي)"],["top","فوق"]].forEach(p=>pos.appendChild(el("option",{value:p[0]},p[1])));
+  const go=el("button",{class:"btn"},"🖌️ حط الاسم");
+  const out=el("div",{class:"out"});
+  box.appendChild(file);box.appendChild(pos);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const f=file.files&&file.files[0];
+    if(!f){say(out,"اختار صورة الأول","err");return;}
+    try{
+      const img=await imgFromFile(f);
+      const c=document.createElement("canvas");
+      c.width=img.width;c.height=img.height;
+      const x=c.getContext("2d");
+      x.drawImage(img,0,0);
+      const barH=Math.max(44,Math.round(c.height*0.075));
+      const y=pos.value==="top"?0:c.height-barH;
+      x.fillStyle="rgba(10,10,12,.72)";
+      x.fillRect(0,y,c.width,barH);
+      x.textBaseline="middle";
+      x.textAlign="right";
+      x.fillStyle="#f5c542";
+      x.font="bold "+Math.round(barH*0.42)+'px Cairo,sans-serif';
+      x.fillText("وكالة الريان جولد بلس",c.width-barH*0.3,y+barH/2);
+      x.textAlign="left";
+      x.fillStyle="#e8e8e8";
+      x.font=Math.round(barH*0.3)+'px Cairo,sans-serif';
+      x.fillText("ALRAYAN GOLD PLUS",barH*0.3,y+barH/2);
+      const b=await canvasBlob(c,"image/png");
+      dl(b,"صورة-بالاسم.png");
+      out.innerHTML="";
+      out.className="out ok";
+      out.appendChild(el("div",{},"تم ✅ الصورة نزلت."));
+      const prev=el("img");
+      prev.src=URL.createObjectURL(b);
+      out.appendChild(prev);
+      bump("frame_made");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+async function vframesTool(box){
+  box.appendChild(el("p",{class:"hint"},"ارفع فيديو قصير، وهنطلع منه صور (فريمات) أو GIF."));
+  const file=el("input",{type:"file",accept:"video/*",class:"in"});
+  const nSel=el("select",{class:"in"});
+  [6,9,12].forEach(n=>nSel.appendChild(el("option",{value:String(n)},n+" فريم")));
+  const go=el("button",{class:"btn"},"🎞️ استخرج الفريمات");
+  const gifBtn=el("button",{class:"btn g"},"🎬 اعمل GIF");
+  const out=el("div",{class:"out"});
+  const holder=el("div",{class:"frames"});
+  box.appendChild(file);box.appendChild(nSel);
+  box.appendChild(el("div",{class:"row"},go,gifBtn));
+  box.appendChild(out);box.appendChild(holder);
+  let video=null;
+  async function load(){
+    const f=file.files&&file.files[0];
+    if(!f)throw new Error("اختار فيديو الأول");
+    if(video&&video.src)URL.revokeObjectURL(video.src);
+    video=document.createElement("video");
+    video.muted=true;video.playsInline=true;video.preload="auto";
+    video.src=URL.createObjectURL(f);
+    await new Promise((res,rej)=>{
+      video.onloadedmetadata=()=>res();
+      video.onerror=()=>rej(new Error("الفيديو مش مقروء، جرب mp4"));
+    });
+    return video;
+  }
+  function grab(t){
+    return new Promise(res=>{
+      const on=()=>{
+        video.removeEventListener("seeked",on);
+        const c=document.createElement("canvas");
+        const sc=Math.min(1,900/Math.max(video.videoWidth||320,video.videoHeight||240));
+        c.width=Math.round((video.videoWidth||320)*sc);
+        c.height=Math.round((video.videoHeight||240)*sc);
+        c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+        res(c);
+      };
+      video.addEventListener("seeked",on);
+      video.currentTime=Math.max(0,Math.min(t,(video.duration||0.1)-0.05));
+    });
+  }
+  go.onclick=async()=>{
+    try{
+      say(out,"بستخرج الفريمات...");
+      await load();
+      const n=Number(nSel.value);
+      holder.innerHTML="";
+      const dur=video.duration||1;
+      for(let i=0;i<n;i++){
+        const c=await grab(dur*i/n+0.05);
+        const b=await canvasBlob(c,"image/png");
+        const im=el("img");
+        im.src=URL.createObjectURL(b);
+        im.title="دوس تنزّل";
+        im.onclick=()=>dl(b,"frame-"+(i+1)+".png");
+        holder.appendChild(im);
+      }
+      say(out,"تم ✅ "+n+" فريم — دوس على أي صورة تنزلها.","ok");
+      bump("vframes");
+    }catch(e){say(out,e.message,"err");}
+  };
+  gifBtn.onclick=async()=>{
+    try{
+      say(out,"بجهّز الـ GIF...");
+      await load();
+      await loadLib("gifenc","https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.umd.js");
+      const g=window.gifenc;
+      const enc=g.GIFEncoder();
+      const n=10;
+      const dur=video.duration||1;
+      const delay=Math.round(1000*Math.min(0.5,Math.max(0.1,dur/n)));
+      for(let i=0;i<n;i++){
+        const c=await grab(dur*i/n+0.05);
+        const small=document.createElement("canvas");
+        const sc=Math.min(1,360/Math.max(c.width,c.height));
+        small.width=Math.round(c.width*sc);
+        small.height=Math.round(c.height*sc);
+        const sx=small.getContext("2d");
+        sx.drawImage(c,0,0,small.width,small.height);
+        const data=sx.getImageData(0,0,small.width,small.height).data;
+        const palette=g.quantize(data,256);
+        const index=g.applyPalette(data,palette);
+        enc.writeFrame(index,small.width,small.height,{palette:palette,delay:delay});
+      }
+      enc.finish();
+      dl(new Blob([enc.bytes()],{type:"image/gif"}),"animation.gif");
+      say(out,"تم ✅ الـ GIF نزل.","ok");
+      bump("gif_made");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+async function pdfText(file){
+  await loadLib("pdfjs","https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  const pdfjs=window.pdfjsLib;
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const buf=await file.arrayBuffer();
+  const doc=await pdfjs.getDocument({data:buf}).promise;
+  let txt="";
+  const lim=Math.min(doc.numPages,25);
+  for(let i=1;i<=lim;i++){
+    const p=await doc.getPage(i);
+    const c=await p.getTextContent();
+    txt+=c.items.map(x=>x.str).join(" ")+"\n";
+  }
+  return txt.trim();
+}
+async function sumTool(box){
+  box.appendChild(el("p",{class:"hint"},"الصق نص المستند، أو ارفع PDF / ملف نصي، وهتلاقي ملخص وأهم النقاط."));
+  const ta=el("textarea",{class:"in",placeholder:"الصق النص هنا..."});
+  const file=el("input",{type:"file",accept:".pdf,.txt,.md,text/plain,application/pdf",class:"in"});
+  const go=el("button",{class:"btn"},"📄 لخّص");
+  const out=el("div",{class:"out"});
+  box.appendChild(ta);box.appendChild(file);box.appendChild(go);box.appendChild(out);
+  file.onchange=async()=>{
+    const f=file.files&&file.files[0];
+    if(!f)return;
+    try{
+      say(out,"بقرا الملف...");
+      let t="";
+      if(/\.pdf$/i.test(f.name)||f.type==="application/pdf")t=await pdfText(f);
+      else t=await f.text();
+      if(!t){say(out,"الملف مفيهوش نص مقروء (يمكن سكانر صور) — جرّب تلزق النص.","err");return;}
+      ta.value=t.slice(0,20000);
+      say(out,"تم قراءة "+t.split(/\s+/).length+" كلمة. دوس «لخّص».","ok");
+    }catch(e){say(out,"مش قادر أقرا الملف: "+e.message,"err");}
+  };
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(t.length<80){say(out,"النص قصير أوي — الصق نص أطول (80 حرف على الأقل)","err");return;}
+    go.disabled=true;
+    say(out,"بلخّص...");
+    try{
+      const r=await ai("لخّص النص ده بالعربي المصري المبسط. اعمل: 3 سطور ملخص، وبعدهم أهم 5 نقاط بشكل نقاط قصيرة.\n\nالنص:\n"+t.slice(0,14000),
+        "انت مساعد بيلخص مستندات بدقة. متألفش حاجة مش موجودة في النص.");
+      out.className="out ok";
+      out.textContent=r;
+      const b=el("button",{class:"btn g"},"⬇️ نزّل الملخص");
+      b.onclick=()=>dlText(r,"ملخص.txt");
+      out.appendChild(el("div",{style:"margin-top:8px"},b));
+      bump("sum_done");
+    }catch(e){say(out,e.message,"err");}
+    go.disabled=false;
+  };
+}
+async function cvTool(box){
+  box.appendChild(el("p",{class:"hint"},"املأ بياناتك مرة واحدة، وهنطلع سيرة ذاتية منسقة جاهزة للطباعة أو PDF."));
+  const mk=(ph,id,tag)=>{const i=el(tag||"input",{class:"in",placeholder:ph});i.id=id;return i;};
+  const name=el("input",{class:"in",placeholder:"الاسم بالكامل"});
+  const job=el("input",{class:"in",placeholder:"المسمى الوظيفي (مثال: مصمم جرافيك)"});
+  const phone=el("input",{class:"in",placeholder:"رقم الموبايل",type:"tel"});
+  const mail=el("input",{class:"in",placeholder:"الإيميل",type:"email"});
+  const skills=el("textarea",{class:"in",placeholder:"المهارات (افصل بفاصلة)"});
+  const exp=el("textarea",{class:"in",placeholder:"الخبرات: كل خبرة في سطر — الشركة | الوظيفة | السنة"});
+  const edu=el("textarea",{class:"in",placeholder:"التعليم: المدرسة/الجامعة | التخصص | السنة"});
+  const go=el("button",{class:"btn"},"📋 اعمل السيرة");
+  const out=el("div",{class:"out"});
+  [name,job,phone,mail,skills,exp,edu,go].forEach(n=>box.appendChild(n));
+  box.appendChild(out);
+  const KEY="alr_cv";
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY)||"{}");
+    if(s.name)name.value=s.name;if(s.job)job.value=s.job;if(s.phone)phone.value=s.phone;
+    if(s.mail)mail.value=s.mail;if(s.skills)skills.value=s.skills;if(s.exp)exp.value=s.exp;if(s.edu)edu.value=s.edu;
+  }catch(e){}
+  function html(){
+    const lines=(v)=>String(v||"").split(/\n+/).filter(Boolean);
+    const li=(v)=>lines(v).map(x=>"<li>"+x.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</li>").join("");
+    return '<h3>'+(name.value||"اسمك")+'</h3>'+
+      '<div class="sub">'+(job.value||"")+'</div>'+
+      '<div>'+(phone.value?"📞 "+phone.value+" ":"")+(mail.value?"✉️ "+mail.value:"")+'</div>'+
+      (skills.value?'<h4>المهارات</h4><div>'+String(skills.value).split(/[,،\n]+/).filter(Boolean).map(s=>"• "+s.trim()).join(" &nbsp; ")+'</div>':"")+
+      (exp.value?'<h4>الخبرات</h4><ul>'+li(exp.value)+'</ul>':"")+
+      (edu.value?'<h4>التعليم</h4><ul>'+li(edu.value)+'</ul>':"");
+  }
+  go.onclick=()=>{
+    if(!name.value.trim()){say(out,"اكتب اسمك الأول","err");return;}
+    try{localStorage.setItem(KEY,JSON.stringify({name:name.value,job:job.value,phone:phone.value,mail:mail.value,skills:skills.value,exp:exp.value,edu:edu.value}));}catch(e){}
+    out.className="out";
+    out.innerHTML="";
+    const c=el("div",{class:"cvbox",html:html()});
+    out.appendChild(c);
+    const pr=el("button",{class:"btn g"},"🖨️ اطبع / احفظ PDF");
+    pr.onclick=()=>{
+      const w=window.open("","_blank");
+      if(!w){say(out,"المتصفح منع فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة","err");return;}
+      w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>السيرة الذاتية</title><style>body{font-family:Cairo,system-ui,sans-serif;padding:26px;line-height:1.8;color:#111}h3{margin:0 0 2px;font-size:22px}.sub{color:#555;margin-bottom:8px}h4{margin:16px 0 4px;border-bottom:2px solid #f5c542;padding-bottom:2px;font-size:15px}ul{padding-right:18px;margin:4px 0}</style></head><body>'+html()+'</body></html>');
+      w.document.close();
+      setTimeout(()=>{try{w.focus();w.print();}catch(e){}},400);
+    };
+    const tx=el("button",{class:"btn s"},"⬇️ نزّل نص");
+    tx.onclick=()=>{
+      const plain=[name.value,job.value,phone.value,mail.value,"","المهارات: "+skills.value,"","الخبرات:",exp.value,"","التعليم:",edu.value].join("\n");
+      dlText(plain,"السيرة-الذاتية.txt");
+    };
+    out.appendChild(el("div",{class:"row",style:"margin-top:10px"},pr,tx));
+    bump("cv_made");
+  };
+}
+async function sttTool(box){
+  box.appendChild(el("p",{class:"hint"},"دوس «ابدأ» واتكلم — الكلام بيتحول نص بالعربي، وتقدر تنزله."));
+  const out=el("div",{class:"out"});
+  const ta=el("textarea",{class:"in",placeholder:"النص هيظهر هنا..."});
+  const go=el("button",{class:"btn"},"🎙️ ابدأ التسجيل");
+  const stop=el("button",{class:"btn s"},"⏹ وقف");
+  const clr=el("button",{class:"btn s"},"🧹 امسح");
+  const dlb=el("button",{class:"btn g"},"⬇️ نزّل النص");
+  box.appendChild(el("div",{class:"row"},go,stop,clr,dlb));
+  box.appendChild(ta);box.appendChild(out);
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    say(out,"المتصفح ده مش بيدعم تحويل الكلام لنص. استخدم Chrome على أندرويد أو على الكمبيوتر.","err");
+    go.disabled=true;stop.disabled=true;
+    return;
+  }
+  let rec=null,on=false;
+  go.onclick=()=>{
+    try{
+      rec=new SR();
+      rec.lang="ar-EG";
+      rec.continuous=true;
+      rec.interimResults=true;
+      rec.onstart=()=>{on=true;say(out,"بسمع... اتكلم براحتك","ok");};
+      rec.onresult=(e)=>{
+        let fin="",mid="";
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          const r=e.results[i];
+          if(r.isFinal)fin+=r[0].transcript;
+          else mid+=r[0].transcript;
+        }
+        if(fin)ta.value=(ta.value?ta.value+" ":"")+fin.trim();
+        out.className="out ok";
+        out.textContent=mid?("بسمع: "+mid):"بسمع...";
+        if(fin)bump("stt_done");
+      };
+      rec.onerror=(e)=>{
+        say(out,e.error==="not-allowed"?"لازم تسمح للمتصفح باستخدام المايك":"حصل خطأ في التسجيل: "+e.error,"err");
+        on=false;
+      };
+      rec.onend=()=>{on=false;if(ta.value.trim())say(out,"تم ✅ النص جاهز، تقدر تعدله أو تنزله","ok");};
+      rec.start();
+    }catch(e){say(out,e.message,"err");}
+  };
+  stop.onclick=()=>{if(rec&&on){try{rec.stop();}catch(e){}}};
+  clr.onclick=()=>{ta.value="";say(out,"");};
+  dlb.onclick=()=>{
+    if(!ta.value.trim()){say(out,"مفيش نص تنزله","err");return;}
+    dlText(ta.value,"كلام-مكتوب.txt");
+  };
+}
+function outBox(box,label){
+  box.appendChild(el("p",{class:"hint"},label||""));
+  const ta=el("textarea",{class:"in"});
+  const out=el("div",{class:"out"});
+  return {ta,out};
+}
+function copyBtn(txt){
+  const b=el("button",{class:"btn s"},"📋 انسخ");
+  b.onclick=()=>{
+    const t=typeof txt==="function"?txt():txt;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(()=>{b.textContent="✅ اتنسخ";setTimeout(()=>b.textContent="📋 انسخ",1500);});
+    }else{
+      const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();
+      try{document.execCommand("copy");b.textContent="✅ اتنسخ";}catch(e){}
+      x.remove();setTimeout(()=>b.textContent="📋 انسخ",1500);
+    }
+  };
+  return b;
+}
+async function examTool(box){
+  const {ta,out}=outBox(box,"الصق نص الدرس أو الفصل، وهنطلع منه أسئلة مراجعة بالإجابات.");
+  const nSel=el("select",{class:"in"});
+  [5,10,15].forEach(n=>nSel.appendChild(el("option",{value:String(n)},n+" سؤال")));
+  const go=el("button",{class:"btn"},"📝 اعمل الأسئلة");
+  box.appendChild(ta);box.appendChild(nSel);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(t.length<80){say(out,"الصق نص الدرس الأول (80 حرف على الأقل)","err");return;}
+    go.disabled=true;say(out,"بجهّز الأسئلة...");
+    try{
+      const n=nSel.value;
+      const r=await ai("من نص الدرس ده، اعمل "+n+" سؤال مراجعة بالعربي. نوّع بين اختيار من متعدد وسؤال مقالي قصير. حط الإجابات في الآخر تحت عنوان «الإجابات».\n\nالدرس:\n"+t.slice(0,12000),
+        "انت مدرس بيعمل أسئلة مراجعة دقيقة من النص بس، من غير أي معلومة من بره النص.");
+      out.className="out ok";
+      out.textContent=r;
+      out.appendChild(el("div",{class:"row",style:"margin-top:8px"},copyBtn(()=>r),el("button",{class:"btn g",onclick:()=>dlText(r,"أسئلة-المراجعة.txt")},"⬇️ نزّل")));
+      bump("exam_made");
+    }catch(e){say(out,e.message,"err");}
+    go.disabled=false;
+  };
+}
+async function capTool(box){
+  const {ta,out}=outBox(box,"اكتب فكرة البوست أو الصورة اللي هتنشرها، وهنجهز كابشن بالمصري.");
+  const kind=el("select",{class:"in"});
+  [["منتج","بوست منتج"],["خدمة","بوست خدمة"],["مناسبة","مناسبة/عيد"],["يومي","بوست يومي"],["إعلان","إعلان مدفوع"]].forEach(k=>kind.appendChild(el("option",{value:k[0]},k[1])));
+  const go=el("button",{class:"btn"},"✍️ اكتب الكابشن");
+  box.appendChild(ta);box.appendChild(kind);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(!t){say(out,"اكتب فكرة البوست الأول","err");return;}
+    go.disabled=true;say(out,"بكتب...");
+    try{
+      const r=await ai("اكتب 3 كابشنات مختلفة لبوست على السوشيال ميديا عن: "+t+"\nنوع البوست: "+kind.value+"\nاللغة: عربي مصري بسيط وقريب من الناس. كل كابشن قصير (سطرين للـ3)، وحط إيموجي مناسب. رقّمهم 1 و2 و3.",
+        "انت كاتب محتوى سوشيال ميديا مصري شاطر، بتكتب بلغة طبيعية مش رسمية.");
+      out.className="out ok";
+      out.textContent=r;
+      out.appendChild(el("div",{class:"row",style:"margin-top:8px"},copyBtn(()=>r),el("button",{class:"btn g",onclick:()=>dlText(r,"كابشنات.txt")},"⬇️ نزّل")));
+      bump("cap_made");
+    }catch(e){say(out,e.message,"err");}
+    go.disabled=false;
+  };
+}
+async function tagsTool(box){
+  const {ta,out}=outBox(box,"اكتب موضوع البوست أو الصق الكابشن، وهنقترح هاشتاجات مناسبة.");
+  const go=el("button",{class:"btn"},"#️⃣ اقترح هاشتاجات");
+  box.appendChild(ta);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(!t){say(out,"اكتب موضوع البوست الأول","err");return;}
+    go.disabled=true;say(out,"بفكر...");
+    try{
+      const r=await ai("اقترح 15 هاشتاج مناسب للبوست ده. 5 منهم بالعربي و10 بالإنجليزي، وكلهم شائعين فعلاً على انستجرام وتيك توك. اكتبهم في سطر واحد مفصولين بمسافة، وبعدهم سطر قصير يقول أنهي 5 أفضل استخدام.\n\nالبوست:\n"+t.slice(0,3000),
+        "انت خبير سوشيال ميديا، بتقترح هاشتاجات حقيقية مستخدمة مش هاشتاجات مخترعة.");
+      out.className="out ok";
+      out.textContent=r;
+      out.appendChild(el("div",{class:"row",style:"margin-top:8px"},copyBtn(()=>r),el("button",{class:"btn g",onclick:()=>dlText(r,"هاشتاجات.txt")},"⬇️ نزّل")));
+      bump("tags_made");
+    }catch(e){say(out,e.message,"err");}
+    go.disabled=false;
+  };
+}
+async function mathTool(box){
+  const {ta,out}=outBox(box,"اكتب المسألة (رياضيات/فيزياء/كيمياء) وهنحلها خطوة بخطوة.");
+  const go=el("button",{class:"btn"},"➗ اشرحلي");
+  box.appendChild(ta);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(!t){say(out,"اكتب المسألة الأول","err");return;}
+    go.disabled=true;say(out,"بحل...");
+    try{
+      const r=await ai("حل المسألة دي خطوة بخطوة بالعربي المصري المبسط. اكتب كل خطوة في سطر، واشرح ليه عملنا الخطوة دي. وفي الآخر اكتب «الإجابة النهائية:» وبعدها الناتج بس.\n\nالمسألة:\n"+t,
+        "انت مدرس رياضيات صبور. اشرح بخطوات واضحة ومتتخطاش خطوة.");
+      out.className="out ok";
+      out.textContent=r;
+      out.appendChild(el("div",{class:"row",style:"margin-top:8px"},copyBtn(()=>r)));
+      bump("math_done");
+    }catch(e){say(out,e.message,"err");}
+    go.disabled=false;
+  };
+}
+async function quoteTool(box){
+  box.appendChild(el("p",{class:"hint"},"اكتب جملة أو اقتباس، وهنعمله كارت صورة أنيق جاهز للنشر."));
+  const ta=el("textarea",{class:"in",placeholder:"الجملة اللي عايزها على الكارت..."});
+  const who=el("input",{class:"in",placeholder:"اسم صاحب الجملة (اختياري)"});
+  const th=el("select",{class:"in"});
+  [["dark","غامق"],["gold","ذهبي"],["light","فاتح"]].forEach(o=>th.appendChild(el("option",{value:o[0]},o[1])));
+  const go=el("button",{class:"btn"},"💬 اعمل الكارت");
+  const out=el("div",{class:"out"});
+  box.appendChild(ta);box.appendChild(who);box.appendChild(th);box.appendChild(go);box.appendChild(out);
+  go.onclick=async()=>{
+    const t=ta.value.trim();
+    if(!t){say(out,"اكتب الجملة الأول","err");return;}
+    const W=1080,H=1080;
+    const c=document.createElement("canvas");
+    c.width=W;c.height=H;
+    const x=c.getContext("2d");
+    const dark=th.value!=="light";
+    const bg=x.createLinearGradient(0,0,W,H);
+    if(th.value==="gold"){bg.addColorStop(0,"#1a1408");bg.addColorStop(1,"#3d2f0a");}
+    else if(th.value==="light"){bg.addColorStop(0,"#fdfaf1");bg.addColorStop(1,"#f3ecdc");}
+    else{bg.addColorStop(0,"#11141a");bg.addColorStop(1,"#1d2430");}
+    x.fillStyle=bg;x.fillRect(0,0,W,H);
+    x.strokeStyle=th.value==="gold"?"#f5c542":(dark?"#2c3444":"#d8cdb0");
+    x.lineWidth=6;
+    x.strokeRect(40,40,W-80,H-80);
+    x.textAlign="center";
+    x.textBaseline="middle";
+    x.fillStyle=th.value==="gold"?"#f5c542":(dark?"#ffffff":"#14161a");
+    let size=64;
+    let lines;
+    do{
+      x.font="bold "+size+'px Cairo,sans-serif';
+      lines=wrapText(x,t,W-220);
+      if(lines.length*size*1.45<=H-380)break;
+      size-=4;
+    }while(size>26);
+    const totalH=lines.length*size*1.45;
+    let y=H/2-totalH/2+(who.value?0:0);
+    x.font="bold "+size+'px Cairo,sans-serif';
+    lines.forEach(l=>{x.fillText(l,W/2,y);y+=size*1.45;});
+    x.fillStyle=th.value==="gold"?"#c9a227":(dark?"#8f98a8":"#6b7280");
+    x.font="34px Cairo,sans-serif";
+    if(who.value)x.fillText("— "+who.value,W/2,y+40);
+    x.fillStyle=th.value==="gold"?"#f5c542":(dark?"#5c6678":"#9a9184");
+    x.font="26px Cairo,sans-serif";
+    x.fillText("وكالة الريان جولد بلس",W/2,H-110);
+    try{
+      const b=await canvasBlob(c,"image/png");
+      out.className="out ok";
+      out.innerHTML="";
+      out.appendChild(el("div",{},"تم ✅ الكارت جاهز."));
+      const im=el("img");im.src=URL.createObjectURL(b);
+      out.appendChild(im);
+      out.appendChild(el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"btn g",onclick:()=>dl(b,"كارت-اقتباس.png")},"⬇️ نزّل الصورة")));
+      bump("quote_made");
+    }catch(e){say(out,e.message,"err");}
+  };
+}
+const CROSS_BANK=[
+  ["القاهرة","عاصمة مصر"],["النيل","أطول أنهار العالم ويمر بمصر"],["الأهرامات","أشهر أثر فرعوني في الجيزة"],
+  ["الإسكندرية","مدينة على البحر المتوسط"],["الصحراء","أرض واسعة قليلة المطر"],["الفلاحة","مهنة زراعة الأرض"],
+  ["المدرسة","مكان التعليم"],["الكتاب","مصدر المعرفة"],["الشمس","نجم يضيء النهار"],
+  ["القمر","يضيء الليل"],["المطر","ينزل من السحاب"],["البحر","ماء مالح واسع"],
+  ["الطبيب","يعالج المرضى"],["المهندس","يصمم المباني"],["الحاسوب","آلة تعالج البيانات"],
+  ["الإنترنت","شبكة تربط العالم"],["الهاتف","جهاز للتواصل"],["السفر","الانتقال من مكان لمكان"],
+  ["السيارة","وسيلة نقل بأربع عجلات"],["الطائرة","وسيلة نقل في الجو"],["الحديقة","مكان فيه أشجار وزهور"],
+  ["المطبخ","مكان طهي الطعام"],["الملعب","مكان ممارسة الرياضة"],["النجاح","الوصول للهدف"],
+  ["الصبر","تحمّل بدون شكوى"],["الأمانة","حفظ ما اؤتمنت عليه"],["العلم","نور يهدي صاحبه"]
+];
+function normAr(s){
+  return String(s).replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").toUpperCase();
+}
+function buildCross(words,N){
+  const grid=[];
+  for(let i=0;i<N;i++){grid.push(new Array(N).fill(""));}
+  const placed=[];
+  function canPut(w,r,c,dir){
+    const len=w.length;
+    if(dir==="h"&&c+len>N)return false;
+    if(dir==="v"&&r+len>N)return false;
+    const dr=dir==="v"?1:0, dc=dir==="h"?1:0;
+    const br=r-dr, bc=c-dc;
+    if(br>=0&&bc>=0&&grid[br][bc])return false;
+    const ar2=r+dr*len, ac2=c+dc*len;
+    if(ar2<N&&ac2<N&&grid[ar2][ac2])return false;
+    for(let i=0;i<len;i++){
+      const rr=r+dr*i, cc=c+dc*i;
+      const cell=grid[rr][cc];
+      if(cell){
+        if(cell!==w[i])return false;
+      }else{
+        if(dir==="h"){
+          if((rr>0&&grid[rr-1][cc])||(rr<N-1&&grid[rr+1][cc]))return false;
+        }else{
+          if((cc>0&&grid[rr][cc-1])||(cc<N-1&&grid[rr][cc+1]))return false;
+        }
+      }
+    }
+    return true;
+  }
+  function put(w,r,c,dir,clue){
+    const dr=dir==="v"?1:0, dc=dir==="h"?1:0;
+    for(let i=0;i<w.length;i++)grid[r+dr*i][c+dc*i]=w[i];
+    placed.push({word:w,clue:clue,r:r,c:c,dir:dir});
+  }
+  const list=words.slice().sort((a,b)=>b[0].length-a[0].length);
+  const first=list.shift();
+  put(normAr(first[0]),Math.floor(N/2),Math.floor((N-normAr(first[0]).length)/2),"h",first[1]);
+  for(const item of list){
+    const w=normAr(item[0]);
+    let done=false;
+    for(let pi=0;pi<placed.length&&!done;pi++){
+      const p=placed[pi];
+      for(let i=0;i<p.word.length&&!done;i++){
+        for(let j=0;j<w.length&&!done;j++){
+          if(p.word[i]!==w[j])continue;
+          if(p.dir==="h"){
+            const r=p.r-j, c=p.c+i;
+            if(r<0)continue;
+            if(canPut(w,r,c,"v")){put(w,r,c,"v",item[1]);done=true;}
+          }else{
+            const r=p.r+i, c=p.c-j;
+            if(c<0)continue;
+            if(canPut(w,r,c,"h")){put(w,r,c,"h",item[1]);done=true;}
+          }
+        }
+      }
+    }
+  }
+  return {grid,placed};
+}
+async function crossTool(box){
+  box.appendChild(el("p",{class:"hint"},"شبكة كلمات متقاطعة بالعربي — دوس «شبكة جديدة» كل مرة تطلع شبكة مختلفة."));
+  const go=el("button",{class:"btn"},"🧩 شبكة جديدة");
+  const ans=el("button",{class:"btn s"},"👁️ الإجابات");
+  const out=el("div",{class:"out"});
+  box.appendChild(el("div",{class:"row"},go,ans));
+  box.appendChild(out);
+  let state=null;
+  go.onclick=()=>{
+    const bank=CROSS_BANK.slice().sort(()=>Math.random()-0.5).slice(0,10);
+    state=buildCross(bank,15);
+    render(false);
+    bump("cross_made");
+  };
+  ans.onclick=()=>{if(!state){say(out,"اعمل شبكة الأول","err");return;}render(true);};
+  function render(show){
+    const {grid,placed}=state;
+    let minR=99,maxR=-1,minC=99,maxC=-1;
+    for(let r=0;r<grid.length;r++)for(let c=0;c<grid[r].length;c++){
+      if(grid[r][c]){if(r<minR)minR=r;if(r>maxR)maxR=r;if(c<minC)minC=c;if(c>maxC)maxC=c;}
+    }
+    const nums={};
+    let n=1;
+    const starts=placed.slice().sort((a,b)=>a.r-b.r||a.c-b.c);
+    for(const p of starts){
+      const k=p.r+","+p.c;
+      if(!nums[k])nums[k]=n++;
+      p.num=nums[k];
+    }
+    const tbl=el("table",{class:"cw"});
+    for(let r=minR;r<=maxR;r++){
+      const tr=el("tr");
+      for(let c=minC;c<=maxC;c++){
+        const ch=grid[r][c];
+        const td=el("td",{class:ch?"":"blk"});
+        if(ch){
+          if(nums[r+","+c])td.appendChild(el("span",{class:"num"},String(nums[r+","+c])));
+          if(show)td.appendChild(document.createTextNode(ch));
+        }
+        tr.appendChild(td);
+      }
+      tbl.appendChild(tr);
+    }
+    out.innerHTML="";
+    out.appendChild(el("div",{class:"gridwrap"},tbl));
+    const across=starts.filter(p=>p.dir==="h").sort((a,b)=>a.num-b.num);
+    const down=starts.filter(p=>p.dir==="v").sort((a,b)=>a.num-b.num);
+    const ul=(title,arr)=>{
+      const u=el("ul",{class:"clues"});
+      u.appendChild(el("li",{},el("b",{},title)));
+      arr.forEach(p=>{
+        u.appendChild(el("li",{},""+p.num+". "+(show?p.word+" — "+p.clue:p.clue)));
+      });
+      return u;
+    };
+    if(across.length)out.appendChild(ul("أفقي:",across));
+    if(down.length)out.appendChild(ul("رأسي:",down));
+    out.appendChild(el("div",{class:"row"},el("button",{class:"btn g",onclick:()=>{
+      const txt="أفقي:\n"+across.map(p=>p.num+". "+p.word+" = "+p.clue).join("\n")+"\n\nرأسي:\n"+down.map(p=>p.num+". "+p.word+" = "+p.clue).join("\n");
+      dlText(txt,"كلمات-متقاطعة.txt");
+    }},"⬇️ نزّل الحل")));
+  }
+}
+const WOD=[
+  ["resilient","قادر على التعافي والصمود","She stayed resilient after every setback."],
+  ["grasp","يستوعب ويفهم تمامًا","I finally grasped how the system works."],
+  ["thrive","ينجح ويزدهر","Small shops can thrive online."],
+  ["genuine","حقيقي وصادق","He gave a genuine answer."],
+  ["efficient","فعّال بدون هدر وقت أو مجهود","This method is more efficient."],
+  ["curious","فضولي بيحب المعرفة","Stay curious about new tools."],
+  ["reliable","يُعتمد عليه","We need a reliable internet connection."],
+  ["convince","يقنع","He convinced me to try it."],
+  ["improve","يحسّن ويطوّر","Practice improves your skills daily."],
+  ["challenge","تحدٍّ","Learning a language is a real challenge."],
+  ["patient","صبور","Be patient with slow progress."],
+  ["effort","مجهود","Every effort counts."],
+  ["confident","واثق من نفسه","She feels confident speaking English."],
+  ["opportunity","فرصة","This job is a big opportunity."],
+  ["achieve","يحقق ويصل لهدف","You can achieve more with planning."]
+];
+async function wodTool(box){
+  const day=new Date();
+  const idx=(day.getFullYear()*372+day.getMonth()*31+day.getDate())%WOD.length;
+  const w=WOD[idx];
+  const out=el("div",{class:"out"});
+  box.appendChild(out);
+  const seen=(stats().wod_days||[]);
+  if(seen.indexOf(todayKey())<0){seen.push(todayKey());bump("wod_days",1);const o=stats();o.wod_days=seen;localStorage.setItem("alr_stats",JSON.stringify(o));}
+  out.className="out";
+  out.appendChild(el("div",{style:"font-size:26px;font-weight:bold;color:#f5c542"},w[0]));
+  out.appendChild(el("div",{style:"margin:6px 0"},w[1]));
+  out.appendChild(el("div",{style:"color:#9aa3b2;font-style:italic"},w[2]));
+  const quiz=el("div",{style:"margin-top:14px"});
+  quiz.appendChild(el("b",{},"اختبر نفسك: إيه معنى الكلمة؟"));
+  const opts=[w[1]];
+  const others=WOD.filter(x=>x[1]!==w[1]).sort(()=>Math.random()-0.5).slice(0,2).map(x=>x[1]);
+  const all=opts.concat(others).sort(()=>Math.random()-0.5);
+  const res=el("div",{class:"out"});
+  all.forEach(o=>{
+    const b=el("button",{class:"btn s",style:"display:block;width:100%;text-align:right;margin-bottom:6px"},o);
+    b.onclick=()=>{
+      if(o===w[1]){say(res,"صح ✅ برافو","ok");bump("wod_correct");}
+      else say(res,"غلط ❌ المعنى الصح: "+w[1],"err");
+    };
+    quiz.appendChild(b);
+  });
+  quiz.appendChild(res);
+  out.appendChild(quiz);
+  out.appendChild(el("div",{class:"row",style:"margin-top:10px"},el("button",{class:"btn g",onclick:()=>dlText(w[0]+" = "+w[1]+"\n"+w[2],"word-of-day.txt")},"⬇️ نزّل")));
+  bump("wod_open");
+}
+const BADGES=[
+  {ic:"🌱",t:"أول خطوة",d:"افتح الأدوات مرة",need:()=>1,have:()=>1},
+  {ic:"🔳",t:"صانع أكواد",d:"اعمل 3 أكواد QR",need:()=>3,have:s=>s.qr_made||0},
+  {ic:"🖼️",t:"جامع الصور",d:"اعمل 2 ملف PDF من صور",need:()=>2,have:s=>s.pdf_made||0},
+  {ic:"🎞️",t:"مخرج",d:"استخرج فريمات من فيديو",need:()=>1,have:s=>s.vframes||0},
+  {ic:"📄",t:"ملخّص",d:"لخّص مستندين",need:()=>2,have:s=>s.sum_done||0},
+  {ic:"✍️",t:"كاتب محتوى",d:"اعمل 5 كابشنات",need:()=>5,have:s=>s.cap_made||0},
+  {ic:"💬",t:"صاحب الكارت",d:"اعمل 3 كروت اقتباس",need:()=>3,have:s=>s.quote_made||0},
+  {ic:"🧩",t:"حلّال شبكات",d:"اعمل 3 شبكات كلمات",need:()=>3,have:s=>s.cross_made||0},
+  {ic:"🇬🇧",t:"متعلّم إنجليزي",d:"جاوب 5 كلمات صح",need:()=>5,have:s=>s.wod_correct||0},
+  {ic:"➗",t:"حلّال مسائل",d:"اشرح 3 مسائل",need:()=>3,have:s=>s.math_done||0},
+  {ic:"📋",t:"سيرة جاهزة",d:"اعمل سيرتك الذاتية",need:()=>1,have:s=>s.cv_made||0},
+  {ic:"🔥",t:"مداوم",d:"استخدم الأدوات 7 أيام",need:()=>7,have:s=>(s.days||[]).length}
+];
+async function badgesTool(box){
+  box.appendChild(el("p",{class:"hint"},"شارات بتتفتح كل ما تستخدم أدوات أكتر. كل شارة ليها هدف واضح."));
+  const s=stats();
+  const out=el("div",{class:"out"});
+  let got=0;
+  BADGES.forEach(b=>{
+    const have=Math.min(b.have(s),b.need());
+    const on=have>=b.need();
+    if(on)got++;
+    const row=el("div",{class:"badge"+(on?"":" off")},
+      el("div",{class:"bic"},b.ic),
+      el("div",{style:"flex:1"},
+        el("div",{style:"font-weight:bold"},b.t+(on?" ✅":"")),
+        el("div",{style:"font-size:12px;color:#9aa3b2"},b.d),
+        el("div",{class:"bar"},el("i",{style:"width:"+Math.round(have/b.need()*100)+"%"}))
+      ),
+      el("div",{style:"font-size:12px;color:#9aa3b2"},have+"/"+b.need())
+    );
+    out.appendChild(row);
+  });
+  const head=el("div",{style:"margin-bottom:10px;font-size:15px"},el("b",{},"فتحت "+got+" من "+BADGES.length+" شارة"));
+  box.appendChild(head);
+  box.appendChild(out);
+  if(got>=6)bump("badge6");
+  bump("badges_open");
+}
+
+</script>
+</main></body></html>
