@@ -87,28 +87,43 @@ function boot(){
 }
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",boot);}else{boot();}
 })();
-/* عداد المستخدمين الحقيقي على شاشة الدخول — بيقرأ /account?pub=users (رقم بس، من غير أي بيانات) */
+/* عداد المستخدمين الحقيقي — دايرة بتلف والرقم جواها (بيقرأ /account?pub=users: رقم بس) */
 (function(){
   "use strict";
-  var last=0;
+  var lastN=0,last=0;
+  function css(){
+    if(document.getElementById("ucount-css")) return;
+    var st=document.createElement("style");
+    st.id="ucount-css";
+    st.textContent="#ucount{display:inline-flex;flex-direction:column;align-items:center;gap:10px;margin:22px auto 8px}"+
+      "#ucount .ucr{position:relative;width:158px;height:158px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from 0deg,#f5c542,rgba(245,197,66,.10) 45%,#f5c542);animation:ucspin 5.5s linear infinite;box-shadow:0 0 34px rgba(245,197,66,.28)}"+
+      "#ucount .uci{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#1b1e26,#12141a 70%);display:grid;place-items:center;animation:ucspinr 5.5s linear infinite}"+
+      "#ucount .ucn{font-size:44px;font-weight:900;color:#ffdf8e;line-height:1;font-family:inherit;text-shadow:0 0 18px rgba(245,197,66,.35)}"+
+      "#ucount .ucl{font-size:14px;color:#ffdf8e;font-weight:700}"+
+      "@keyframes ucspin{to{transform:rotate(360deg)}}"+
+      "@keyframes ucspinr{to{transform:rotate(-360deg)}}"+
+      "@media (prefers-reduced-motion:reduce){#ucount .ucr,#ucount .uci{animation:none}}";
+    document.head.appendChild(st);
+  }
   function paint(n){
     var hero=document.getElementById("hero");
     if(!hero) return;
+    css();
     var el=document.getElementById("ucount");
     if(!el){
-      el=document.createElement("div");
-      el.id="ucount";
-      el.style.cssText="display:inline-block;margin:10px auto 0;padding:8px 16px;border-radius:999px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.45);color:#ffdf8e;font-size:14px;font-weight:700;max-width:100%";
+      el=document.createElement("div"); el.id="ucount";
+      el.setAttribute("role","img");
       var anchor=hero.querySelector(".chips")||document.getElementById("hbtn");
       if(anchor&&anchor.parentNode===hero){hero.insertBefore(el,anchor);}else{hero.appendChild(el);}
     }
-    el.textContent="👥 انضم لـ "+n.toLocaleString("ar-EG")+" مستخدم";
+    var txt=n.toLocaleString("ar-EG");
+    el.setAttribute("aria-label","انضم لـ "+txt+" مستخدم");
+    el.innerHTML='<div class="ucr"><div class="uci"><span class="ucn">'+txt+'</span></div></div><span class="ucl">مستخدم انضم للريان</span>';
   }
-  var lastN=0;
   function load(){
     if(!document.getElementById("hero")) return;
     var now=Date.now(), el=document.getElementById("ucount");
-    if(el&&el.textContent&&now-last<20000) return;
+    if(el&&el.innerHTML&&now-last<20000) return;
     if(!el&&lastN>0){paint(lastN);}
     last=now;
     fetch("/account?pub=users",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){
@@ -119,8 +134,6 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
   var t=null;
   function schedule(){ if(t) return; t=setTimeout(function(){ t=null; load(); },600); }
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",load);}else{load();}
-  try{
-    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-  }catch(e){}
+  try{ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   setInterval(load,120000);
 })();
