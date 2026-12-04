@@ -2132,6 +2132,43 @@ loop()}catch(e){}})();
   setTimeout(wireReport, 1200);
 })();
 </script>
+<script>
+/* ===== تنبيه قبل انتهاء الباقة ===== */
+(function(){
+  const LSg = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function dayKey(){ const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function banner(days, expired) {
+    if (document.getElementById("planBanner")) return;
+    const b = document.createElement("div");
+    b.id = "planBanner";
+    b.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:35;background:linear-gradient(90deg,#3a2f0a,#5a4a10);border:1px solid #f5c542;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.4)";
+    const txt = document.createElement("div");
+    txt.style.cssText = "flex:1;font-size:13px;line-height:1.6;color:#fff";
+    txt.textContent = expired
+      ? "⚠️ باقتك خلصت. الميزات المدفوعة اتقفلت — جدد من صفحة الحساب عشان ترجعها."
+      : "⏳ باقتك بتخلص " + (days <= 0 ? "النهاردة" : "بعد " + days + (days === 1 ? " يوم" : " أيام")) + ". جدد من صفحة الحساب عشان ماتخسرش الميزات.";
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "✕";
+    x.style.cssText = "background:none;border:0;color:#f5c542;font-size:18px;cursor:pointer;padding:0 4px";
+    x.onclick = function(){ LSs("alr_plan_dismiss", dayKey()); b.remove(); };
+    b.appendChild(txt); b.appendChild(x);
+    document.body.appendChild(b);
+  }
+  function check() {
+    if (LSg("alr_plan_dismiss", "") === dayKey()) return;
+    fetch("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) })
+      .then(function(r){ return r.json(); })
+      .then(function(d) {
+        if (!d || d.plan !== "paid" || !d.until) return;
+        const left = Math.ceil((Number(d.until) * 1000 - Date.now()) / 86400000);
+        if (left <= 3) banner(left, left < 0);
+      })
+      .catch(function(){});
+  }
+  setTimeout(check, 2500);
+})();
+</script>
 <script src="/tour.js" defer></script>
 </body>
 </html>
