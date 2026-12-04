@@ -610,7 +610,10 @@ function addTypeMode(a,wrap){
   var ta=el("textarea");ta.placeholder="اكتب الآية من حفظك هنا...";
   ta.style.cssText="width:100%;min-height:90px;border-radius:12px;background:var(--p2);border:1px solid var(--bd);color:var(--tx);padding:10px;font-family:inherit;font-size:15px;margin-top:8px";
   var b=el("button","btn gold sm","قارن");b.style.marginTop="8px";
-  b.onclick=function(){if(!ta.value.trim()){toast("اكتب حاجة الأول");return;}showDiffInto(a,wrap,ta.value);};
+  b.onclick=function(){
+    if(!ta.value.trim()){toast("اكتب حاجة الأول");return;}
+    if(REP.on&&REP.wrap===wrap){finishRepeat(a,wrap,ta.value);}else{showDiffInto(a,wrap,ta.value);}
+  };
   wrap.appendChild(ta);wrap.appendChild(b);
 }
 function showDiffInto(a,wrap,said){
