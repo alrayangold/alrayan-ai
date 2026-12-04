@@ -109,6 +109,23 @@ def get_cfg():
             "limits": {p: {**DEFAULT_CFG["limits"][p], **((c.get("limits") or {}).get(p) or {})} for p in ("free", "paid")}}
 
 
+READ_ACTS = {"stats", "users", "adslist", "toplist", "topbuyers", "getcfg", "codes", "soclist",
+             "mailtplget", "remtplget", "actlog"}
+
+
+def _brief(body):
+    for k in ("id", "site", "user", "username", "sub", "name", "code", "plan", "phone", "sid"):
+        v = body.get(k)
+        if isinstance(v, (str, int)) and str(v).strip():
+            return "%s=%s" % (k, str(v)[:80])
+    return ""
+
+
+def alog(user, act, body):
+    item = json.dumps({"t": int(time.time()), "u": str(user)[:40], "a": str(act)[:40], "d": _brief(body)}, ensure_ascii=False)
+    kv(["LPUSH", "adminlog", item], ["LTRIM", "adminlog", "0", "499"])
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -142,6 +159,20 @@ class handler(BaseHTTPRequestHandler):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
         act = body.get("action", "stats")
+        if act == "actlog":
+            raw = (kv(["LRANGE", "adminlog", "0", "199"]) or [{}])[0].get("result") or []
+            items = []
+            for x in raw:
+                try:
+                    items.append(json.loads(x))
+                except Exception:
+                    pass
+            return self._send({"items": items})
+        if act not in READ_ACTS:
+            try:
+                alog(user, act, body)
+            except Exception:
+                pass
         try:
             if act == "users":
                 return self._send(self.users())
