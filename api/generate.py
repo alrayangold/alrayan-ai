@@ -18,6 +18,8 @@ SYSTEM = ("You are an expert front-end developer. Given a description (usually A
 
 
 
+SYSTEM = SYSTEM + (" GALLERY/PORTFOLIO (REQUIRED for business, agency, shop, restaurant, salon, clinic, real-estate, freelancer and portfolio sites): include a gallery section with a responsive CSS grid of 6-9 items; each item is a real https://images.unsplash.com photo (with ?auto=format&fit=crop&w=800&q=70) that fits the topic, with alt text, a short title and a one-line caption, rounded corners and a subtle zoom on hover. Clicking an item opens a pure-JS lightbox overlay (no libraries) showing the large image, the caption, a close button, closes on backdrop click and on Escape, and locks body scroll while open. The grid must stay clean at 360px width (2 columns on phones, 3 on desktop).")
+
 GAME_SYSTEM = ("You are an expert game developer. Given a description (usually Arabic), produce ONE complete, "
                "self-contained HTML file implementing a playable browser game (inline CSS and JavaScript only, NO external "
                "libraries, NO external images or fonts, NO network calls). Everything drawn with Canvas 2D or DOM/CSS. "
