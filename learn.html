@@ -61,6 +61,7 @@ button:disabled{opacity:.55}
     <div class="row">
       <button id="run">▶️ شغّل واختبر</button>
       <button class="s" id="reset">↩️ رجّع الكود الأصلي</button>
+      <button class="s" id="rst">🔄 ابدأ من الأول</button>
       <button class="g" id="next" style="display:none">الدرس اللي بعده ←</button>
     </div>
     <div id="term">🖥️ مخرجات الكود هتظهر هنا.</div>
@@ -247,6 +248,19 @@ button:disabled{opacity:.55}
     $("verdict").className="verdict";
     $("term").textContent="⏳ بشغّل...";
     sb.contentWindow.postMessage({t:"run",code:c,answers:[]},"*");
+  };
+  var _rstWait=false,_rstT=0;
+  $("rst").onclick=function(){
+    var b=$("rst");
+    if(!_rstWait){
+      _rstWait=true;
+      b.textContent="متأكد؟ اضغط تاني";
+      setTimeout(function(){_rstWait=false;b.textContent="🔄 ابدأ من الأول";},4000);
+      return;
+    }
+    _rstWait=false;b.textContent="🔄 ابدأ من الأول";
+    done={};idx=0;save();renderList();render();
+    $("term").textContent="🔄 بدأت من الأول — بالتوفيق!";
   };
   $("reset").onclick=function(){$("code").value=LESSONS[idx].start;$("term").textContent="🖥️ رجّعت الكود الأصلي.";$("verdict").className="verdict";};
   $("next").onclick=function(){if(idx<LESSONS.length-1){idx++;render();window.scrollTo({top:0,behavior:"smooth"});}};
