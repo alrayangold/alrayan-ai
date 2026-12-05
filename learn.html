@@ -420,7 +420,8 @@ function checkUpdate(){
     }).catch(function(){});
   }catch(e){}
 }
-$("updbtn").onclick = function(){ location.replace("/learn.html?v=" + Date.now()); };
+var _ub = $("updbtn");
+if(_ub) _ub.onclick = function(){ location.replace("/learn.html?v=" + Date.now()); };
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) checkUpdate(); });
 if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("controllerchange", function(){ if(!running) location.reload(); });
