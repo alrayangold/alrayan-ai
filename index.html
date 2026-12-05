@@ -275,7 +275,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
     <h2>الريان AI</h2>
     <p class="sub" id="asub">أهلاً بيك! سجّل دخولك علشان تكمّل</p>
     <div class="tabs"><button type="button" id="tlogin" class="on">دخول</button><button type="button" id="tsign">حساب جديد</button></div>
-    <div class="fld"><label for="au">📱 رقم الموبايل أو الإيميل</label><input id="au" placeholder="01012345678 أو you@mail.com" autocomplete="username" dir="ltr" style="text-align:right"></div>
+    <div class="fld"><label for="au">📱 رقم الموبايل</label><input id="au" placeholder="01012345678" autocomplete="tel" inputmode="tel" dir="ltr" style="text-align:right"></div>
     <div class="fld"><label for="ap">🔒 كلمة السر</label><input id="ap" type="password" placeholder="8 حروف على الأقل" autocomplete="current-password" dir="ltr" style="text-align:right;padding-left:48px"><button type="button" class="eye" id="eye" aria-label="إظهار كلمة السر">👁️</button></div>
     <div class="fld" id="emw" style="display:none"><label for="aem">✉️ الإيميل (هيوصله كود التحقق)</label><input id="aem" type="email" placeholder="name@example.com" autocomplete="email" dir="ltr" style="text-align:right"></div>
     <div id="vbox" style="display:none">
@@ -704,17 +704,6 @@ function updateUI() {
 function showLogin() { me = null; $("auth").style.display = "flex"; updateUI(); $("convs").innerHTML = ""; }
 async function acct(action) {
   $("ae").textContent = "";
-  const _uv = $("au").value.trim();
-  if (action === "login" && _uv.indexOf("@") > -1) {
-    try {
-      const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "magic_send", email: _uv }) });
-      const d = await r.json();
-      if (!r.ok || !d.sent) { $("ae").textContent = d.error || "حصل خطأ"; return; }
-      $("asub").textContent = "بعتنا لينك دخول على " + d.email + ". افتح الإيميل ودوس على اللينك — صالح مرة واحدة و30 دقيقة." + (d.mode === "queued" ? " ممكن يتأخر 5 لـ 10 دقايق، بص في الـ Spam." : "");
-      return;
-    } catch (e) { $("ae").textContent = "مفيش اتصال بالسيرفر"; return; }
-  }
   try {
     const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, username: $("au").value, password: $("ap").value, email: $("aem").value }) });
