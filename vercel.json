@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/python-runtime/:path*",
+      "destination": "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/:path*"
+    },
+    {
       "source": "/py",
       "destination": "/py.html"
     },
@@ -254,6 +258,19 @@
         {
           "key": "CDN-Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/python-runtime/:path*",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     }
