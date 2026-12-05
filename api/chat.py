@@ -30,8 +30,11 @@ def asst_finish(reply, asst, sub, mem, hist, last_txt):
             if memos:
                 new = (str(mem) + "\n" + "\n".join(m.strip() for m in memos)).strip()[-1600:]
                 kv(["SET", "asst:mem:" + sub, json.dumps(new, ensure_ascii=False)])
-            h = (hist + [{"role": "user", "text": str(last_txt)[:800]},
-                         {"role": "assistant", "text": str(reply)[:800]}])[-16:]
+            h = list(hist)
+            if not h or str(h[-1].get("text", ""))[:800] != str(last_txt)[:800]:
+                h.append({"role": "user", "text": str(last_txt)[:800]})
+            h.append({"role": "assistant", "text": str(reply)[:800]})
+            h = h[-16:]
             kv(["SET", "asst:hist:" + sub, json.dumps(h, ensure_ascii=False), "EX", "2592000"])
     except Exception:
         pass
