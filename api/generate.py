@@ -740,6 +740,77 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
             return
+        if act in ("pytools", "pytool_get", "pytool_save", "pytool_del"):
+            sess = session_user(self.headers)
+            if not sess or not sess.get("sub"):
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            sub = sess["sub"]
+            import time as _t2, uuid as _u2
+            if act == "pytools":
+                ids = self._kv(["LRANGE", "mytools:" + sub, "0", "199"])[0].get("result") or []
+                out = []
+                for tid in ids[:200]:
+                    raw = self._kv(["GET", "tool:" + tid])[0].get("result")
+                    if not raw:
+                        continue
+                    try:
+                        d = json.loads(raw)
+                    except Exception:
+                        continue
+                    if d.get("sub") != sub:
+                        continue
+                    out.append({"id": tid, "name": d.get("name") or "أداة", "updated": int(d.get("t") or 0)})
+                return self._send({"tools": out})
+            if act == "pytool_get":
+                tid = str(body.get("id") or "")
+                raw = self._kv(["GET", "tool:" + tid])[0].get("result") if tid else None
+                if not raw:
+                    return self._send({"error": "الأداة مش موجودة"}, 404)
+                d = json.loads(raw)
+                if d.get("sub") != sub:
+                    return self._send({"error": "الأداة مش موجودة"}, 404)
+                return self._send({"id": tid, "name": d.get("name"), "code": d.get("code"), "updated": int(d.get("t") or 0)})
+            if act == "pytool_del":
+                tid = str(body.get("id") or "")
+                raw = self._kv(["GET", "tool:" + tid])[0].get("result") if tid else None
+                if raw:
+                    try:
+                        if json.loads(raw).get("sub") == sub:
+                            self._kv(["DEL", "tool:" + tid], ["LREM", "mytools:" + sub, "0", tid])
+                            return self._send({"ok": True})
+                    except Exception:
+                        pass
+                return self._send({"error": "الأداة مش موجودة"}, 404)
+            tcode = str(body.get("code") or "")
+            if not tcode.strip():
+                return self._send({"error": "الكود فاضي"}, 400)
+            if len(tcode) > 80000:
+                return self._send({"error": "الكود كبير قوي، قصّره شوية"}, 413)
+            try:
+                compile(tcode, "<tool>", "exec")
+            except SyntaxError as e:
+                return self._send({"error": "في خطأ في الكود (سطر %s): %s" % (getattr(e, "lineno", "?"), getattr(e, "msg", ""))}, 400)
+            tname = str(body.get("name") or "").strip()[:60] or "أداة من غير اسم"
+            tid = str(body.get("id") or "").strip()
+            if tid:
+                raw = self._kv(["GET", "tool:" + tid])[0].get("result")
+                ok = False
+                if raw:
+                    try:
+                        ok = json.loads(raw).get("sub") == sub
+                    except Exception:
+                        ok = False
+                if not ok:
+                    return self._send({"error": "الأداة مش موجودة"}, 404)
+            else:
+                tid = _u2.uuid4().hex[:12]
+                self._kv(["LPUSH", "mytools:" + sub, tid])
+            self._kv(["SET", "tool:" + tid, json.dumps({"sub": sub, "name": tname, "code": tcode, "t": int(_t2.time())}, ensure_ascii=False)])
+            try:
+                log_event("pytool_save", tname)
+            except Exception:
+                pass
+            return self._send({"id": tid, "name": tname, "ok": True})
         if act == "pytool":
             _c, _m = gate(self.headers, "builder")
             if _c:
