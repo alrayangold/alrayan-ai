@@ -20,7 +20,7 @@ c.save();c.translate(W/2,1990);c.strokeStyle=g;c.lineWidth=4;for(let rad of [125
 c.fillStyle='#d9d3c6';wrap(c,cfg.seal||'وكالة الريان جولد بلس | التقني محمد ياسر محمد',2183,42);
 c.direction='ltr';c.font='35px Arial';c.fillText((r.date||'YYYY-MM-DD')+'   |   '+(r.id||'نسخة معاينة غير صالحة للتحقق'),W/2,2273);
 c.direction='rtl';c.font='29px Tahoma';c.fillStyle='#a8a99f';c.fillText('شهادة إتمام تعليمية صادرة من الوكالة، غير معتمدة أكاديميًا',W/2,2345);
-if(preview){c.save();c.translate(W/2,H/2);c.rotate(-.25);c.globalAlpha=.16;c.fillStyle='#fff';c.font='bold 190px Tahoma';c.fillText('نموذج للمعاينة',0,0);c.restore();}
+if(preview){c.save();c.translate(W/2,H*0.70);c.rotate(-.22);c.globalAlpha=.09;c.fillStyle='#fff';c.font='bold 150px Tahoma';c.fillText('نموذج للمعاينة',0,0);c.restore();}
 return canvas;
 };
 window.downloadCertPNG=async function(canvas){let blob=await new Promise(res=>canvas.toBlob(res,'image/png'));let arr=new Uint8Array(await blob.arrayBuffer());let chunk=new Uint8Array(21),dv=new DataView(chunk.buffer);dv.setUint32(0,9);chunk.set([112,72,89,115],4);dv.setUint32(8,11811);dv.setUint32(12,11811);chunk[16]=1;let crc=-1;for(let b of chunk.slice(4,17)){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}dv.setUint32(17,(crc^-1)>>>0);let png=new Blob([arr.slice(0,33),chunk,arr.slice(33)],{type:'image/png'});saveBlob(png,'alrayan-certificate-300dpi.png');};
