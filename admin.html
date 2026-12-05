@@ -67,8 +67,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:20px 16px 30px;
 <div id="app" style="display:none">
   <h1>👑 لوحة التحكم</h1>
   <p>إدارة المستخدمين والأكواد والإعلانات والباقات ونت كونكت من مكان واحد.</p>
-  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 نت كونكت</button><button class="s" data-t="mail">✉️ رسالة الكود</button><button class="s" data-t="cert">🏅 الشهادات</button><button class="s" data-t="emp">🧑‍💼 الموظف</button><button class="s" data-t="log">📜 سجل العمليات</button></div>
-  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div><div id="log" style="display:none"></div><div id="cert" style="display:none"></div><div id="emp" style="display:none"></div>
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 نت كونكت</button><button class="s" data-t="mail">✉️ رسالة الكود</button><button class="s" data-t="cert">🏅 الشهادات</button><button class="s" data-t="emp">🧑‍💼 الموظف</button><button class="s" data-t="inv">🚪 الدخول بالدعوة</button><button class="s" data-t="log">📜 سجل العمليات</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div><div id="log" style="display:none"></div><div id="cert" style="display:none"></div><div id="emp" style="display:none"></div><div id="inv" style="display:none"></div>
 </div>
 </main>
 <footer><div>تم إنشاؤه بواسطة وكالة الريان جولد بلس</div><div><a href="/">الرئيسية</a><a href="/topup">💳 نت كونكت</a><a href="/status">📡 حالة الشبكة</a></div></footer>
@@ -146,6 +146,46 @@ async function empapi(action,extra){
   const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
   const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
 }
+
+async function loadInv(){
+  $("inv").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await empapi("inv_get");
+  if(!ok){$("inv").innerHTML='<div class="card">خطأ: '+esc(d.error||"")+'</div>';return;}
+  let h='<div class="card"><b>🚪 الدخول بالدعوة</b><div style="margin:8px 0">الحالة دلوقتي: '+(d.on?'<b style="color:#f5c542">مفتوح بالدعوة بس</b>':'<b style="color:#7ee787">التسجيل مفتوح للجميع (عادي)</b>')+'</div>'
+   +'<div class="row"><button id="inv_toggle" class="'+(d.on?"r":"g")+'">'+(d.on?"إلغاء — رجّع التسجيل للجميع":"تشغيل — التسجيل بالدعوة بس")+'</button></div>'
+   +'<small>لما يكون شغال: أي حد عنده حساب قديم بيدخل عادي، وكل مستخدم عنده 3 دعوات يبعتها لأصحابه من الموقع (زر «🎟️ دعوة أصدقاء» في قائمة ⋯). المدعو بيفتح اللينك اللي في الإيميل ويسجّل بنفس الإيميل. أي حد جديد من غير دعوة مش هيعرف يسجّل.</small>'
+   +'<div id="inv_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card"><b>الأرقام:</b> دعوات اتعملت: '+(d.created||0)+' | دعوات استُخدمت: '+(d.used||0)+'</div>';
+  const w = await empapi("wl_get");
+  const rows = (w.ok && w.d && w.d.waiting) ? w.d.waiting : [];
+  let wh = '<div class="card"><b>⏳ قائمة الانتظار (' + ((w.d && w.d.count) || 0) + ')</b>';
+  if (!rows.length) wh += '<div style="margin-top:8px;color:#7d8696">مفيش حد مستني دلوقتي.</div>';
+  rows.forEach(function (r) {
+    wh += '<div class="row" style="margin-top:8px"><span dir="ltr" style="flex:1">' + esc(r.email) + '</span>'
+      + '<button class="g" data-wl="ok" data-em="' + esc(r.email) + '">موافقة وإرسال دعوة</button>'
+      + '<button class="r" data-wl="del" data-em="' + esc(r.email) + '">حذف</button></div>';
+  });
+  wh += '<div id="wl_msg" style="margin-top:8px"></div></div>';
+  h += wh;
+  $("inv").innerHTML=h;
+}
+$("inv").addEventListener("click",async e=>{
+  const wb=e.target.closest("button[data-wl]");
+  if(wb){
+    const em=wb.dataset.em,m=$("wl_msg");
+    wb.disabled=true;m.textContent="⏳ جاري التنفيذ...";
+    const r=await empapi(wb.dataset.wl==="ok"?"wl_approve":"wl_del",{email:em});
+    m.textContent=r.ok?(wb.dataset.wl==="ok"?"✅ اتبعتت الدعوة على "+em:"🗑️ اتحذف"):("❌ "+(r.d.error||"حصل خطأ"));
+    setTimeout(()=>loadInv(),1200);
+    return;
+  }
+  if(e.target.id!=="inv_toggle")return;
+  const m=$("inv_msg");m.textContent="⏳ جاري التغيير...";
+  const cur=($("inv_toggle").textContent.indexOf("إلغاء")===0);
+  const r=await empapi("inv_set",{on:!cur});
+  if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+  loadInv();
+});
 async function loadEmp(){
   $("emp").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
   const {ok,d}=await empapi("emp_get");
@@ -342,8 +382,8 @@ async function loadCert(){
 document.querySelector(".tabs").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
-  ["stats","users","codes","ads","cfg","mail","top","log","cert","emp"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
-  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();if(b.dataset.t==="log")loadLog();if(b.dataset.t==="cert")loadCert();if(b.dataset.t==="emp")loadEmp();
+  ["stats","users","codes","ads","cfg","mail","top","log","cert","emp","inv"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();if(b.dataset.t==="log")loadLog();if(b.dataset.t==="cert")loadCert();if(b.dataset.t==="emp")loadEmp();if(b.dataset.t==="inv")loadInv();
   if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
 };
 $("go").onclick=login;
