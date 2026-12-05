@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الريان AI — مساعدك الشخصي</title>
+<meta name="description" content="مساعد ذكي بالمصري بيفتكرك، وبيفتح لك أدوات الموقع: صور، بحث، قرآن، مكتبة، ألعاب، بايثون، صانع مواقع.">
+<meta name="theme-color" content="#0d0f14">
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#0d0f14;--p2:#151922;--p3:#1d2230;--bd:#2a3140;--tx:#eef1f6;--mut:#98a1b3;--gold:#e8c47a;--gold2:#c79b45;--ok:#57d38c;--bad:#e05252}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:"Cairo","Segoe UI",system-ui,-apple-system,sans-serif}
+a{color:var(--gold);text-decoration:none}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:rgba(13,15,20,.94);backdrop-filter:blur(8px);z-index:5}
+.top img{width:30px;height:30px;border-radius:8px}
+.top b{font-size:15px}
+.sp{flex:1}
+.pill{font-size:12px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;color:var(--mut)}
+.wrap{max-width:820px;margin:0 auto;padding:18px 14px 120px}
+.hero{text-align:center;padding:22px 6px 8px}
+.hero h1{font-size:clamp(22px,6vw,34px);line-height:1.45;margin:0 0 10px;color:var(--gold)}
+.hero p{color:var(--mut);margin:0;font-size:14.5px;line-height:1.9}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 6px}
+.chip{background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:8px 14px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.chip.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1a1408;border-color:transparent;font-weight:700}
+.card{background:var(--p2);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-top:16px}
+#log{min-height:180px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.95;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{align-self:flex-start;background:var(--p3);border:1px solid var(--bd)}
+.msg.a{align-self:flex-end;background:linear-gradient(180deg,#221d12,#1a1710);border:1px solid #3a3120}
+.msg.s{align-self:center;color:var(--mut);font-size:12.5px;background:none;border:none}
+.msg img{max-width:100%;border-radius:12px;display:block;margin-top:6px}
+.bar{position:fixed;inset-inline:0;bottom:0;background:rgba(13,15,20,.97);border-top:1px solid var(--bd);padding:10px 12px;backdrop-filter:blur(8px)}
+.barin{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:46px;max-height:130px;background:var(--p2);border:1px solid var(--bd);border-radius:14px;color:var(--tx);padding:12px;font-family:inherit;font-size:15px}
+button.send{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1a1408;border:0;border-radius:14px;padding:0 18px;height:46px;font-weight:800;font-family:inherit;font-size:15px;cursor:pointer}
+button.send[disabled]{opacity:.55}
+.hint{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+.err{color:var(--bad)}
+.btn{display:inline-block;background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:9px 14px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1a1408;border:0;font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.tools a{background:var(--p2);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;color:var(--tx);font-size:13.5px;display:block}
+.tools a span{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="/"><img src="/icon.png" alt=""></a>
+  <b>الريان AI</b>
+  <span class="pill" id="memPill">الذاكرة: بجهّز…</span>
+  <span class="sp"></span>
+  <a class="btn" href="/">الرئيسية</a>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>أكبر نسخة من الأدوات المدفوعة مجاناً</h1>
+    <p>مساعد شخصي بالمصري بيفتكرك بين الزيارات، وبيعرف أدوات الموقع كلها ويوديك عليها: صور، بحث، قرآن، مكتبة، ألعاب، بايثون، صانع مواقع.</p>
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chip on" data-mode="chat">💬 دردشة</button>
+    <button class="chip" data-mode="image">🎨 صورة</button>
+    <button class="chip" data-mode="search">🔎 بحث ويب</button>
+  </div>
+
+  <div class="card">
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:14px">أدوات الموقع</b>
+    <div class="tools">
+      <a href="/image">🎨 صور <span>توليد صور من وصف</span></a>
+      <a href="/quran.html">📖 صاحب القرآن <span>تلاوة وحفظ وتسميع</span></a>
+      <a href="/library">📚 المكتبة <span>كتب ومراجع</span></a>
+      <a href="/games">🎮 ألعاب <span>لعب سريع</span></a>
+      <a href="/py">🐍 بايثون <span>تشغيل كود</span></a>
+      <a href="/builder.html">🛠️ صانع المواقع <span>موقع من وصف</span></a>
+    </div>
+  </div>
+
+  <div class="hint">المساعد بيستخدم حسابك المجاني على الموقع، والذاكرة بتتخزن على السيرفر مربوطة بحسابك. تقدر تمسحها في أي وقت من فوق.</div>
+</div>
+
+<div class="bar">
+  <div class="barin">
+    <textarea id="ta" rows="1" placeholder="اكتب طلبك… (مثلاً: عايز صورة قطة مصرية على القمر)"></textarea>
+    <button class="send" id="send">ابعت</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var log=document.getElementById('log'), ta=document.getElementById('ta'), sendBtn=document.getElementById('send'),
+      memPill=document.getElementById('memPill'), chips=document.getElementById('chips');
+  var mode='chat', hist=[], mem='', busy=false, lastUser='';
+
+  function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;}
+  function add(role,text,imgUrl){
+    var m=el('div','msg '+(role==='user'?'u':role==='assistant'?'a':'s'));
+    m.textContent=text||'';
+    if(imgUrl){var i=document.createElement('img');i.src=imgUrl;i.alt='';m.appendChild(i);}
+    log.appendChild(m);m.scrollIntoView({block:'end',behavior:'smooth'});
+    return m;
+  }
+  function api(body){
+    return fetch('/api/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){j.__code=r.status;return j;});});
+  }
+  function pill(){
+    if(mem&&mem.trim()){memPill.textContent='الذاكرة: بيفتكرك ✓';memPill.style.color='var(--ok)';}
+    else{memPill.textContent='الذاكرة: فاضية';memPill.style.color='';}
+  }
+  function load(){
+    api({assistant:true,action:'load',history:[{role:'user',text:'..'}]}).then(function(j){
+      if(j.__code===401){
+        memPill.textContent='الذاكرة: محتاجة حساب';
+        add('sys','عشان المساعد يفتكرك ويشتغل، سجّل دخول بحسابك المجاني على الموقع.');
+        var b=el('div','msg s');
+        var a=document.createElement('a');a.href='/account';a.className='btn gold';a.textContent='تسجيل الدخول / حساب جديد';
+        b.appendChild(a);log.appendChild(b);
+        return;
+      }
+      mem=j.mem||'';hist=(j.history||[]).filter(function(x){return x&&x.text;});
+      hist.forEach(function(x){add(x.role==='user'?'user':'assistant',x.text);});
+      if(!hist.length)add('sys','أهلاً بيك 👋 أنا مساعد الريان AI. قولي إنت مين وبتشتغل في إيه وأنا هفتكرها في الزيارات الجاية.');
+      pill();
+    }).catch(function(){memPill.textContent='الذاكرة: مش متاحة';});
+  }
+  function forget(){
+    api({assistant:true,action:'forget',history:[{role:'user',text:'..'}]}).then(function(){mem='';hist=[];log.innerHTML='';add('sys','مسحت الذاكرة. ابدأ من جديد.');pill();});
+  }
+  memPill.style.cursor='pointer';memPill.title='دوس لمسح الذاكرة';
+  memPill.onclick=function(){if(confirm('أمسح كل اللي المساعد فاكره عنك؟'))forget();};
+
+  chips.addEventListener('click',function(e){
+    var b=e.target.closest('.chip');if(!b)return;
+    [].forEach.call(chips.querySelectorAll('.chip'),function(c){c.classList.remove('on');});
+    b.classList.add('on');mode=b.dataset.mode;
+    ta.placeholder = mode==='image' ? 'اكتب وصف الصورة… (مثلاً: أسد مصري بألوان ذهبية)' : mode==='search' ? 'اكتب اللي عايز تبحث عنه…' : 'اكتب طلبك…';
+  });
+
+  function send(){
+    var text=ta.value.trim(); if(!text||busy)return;
+    busy=true;sendBtn.disabled=true;ta.value='';ta.style.height='46px';
+    add('user',text);
+    lastUser=text;
+    if(mode==='image'){
+      var w=add('sys','بصوّر…');
+      fetch('/api/image',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:text,n:1})})
+        .then(function(r){return r.json();})
+        .then(function(j){
+          w.remove();
+          if(j.url){add('assistant','الصورة جاهزة 👇',j.url);}
+          else if(j.images&&j.images.length){add('assistant','الصور جاهزة 👇',j.images[0]);}
+          else{add('assistant','مش قادر أعمل الصورة دلوقتي: '+((j.error)||'جرّب تاني'),null);}
+        }).catch(function(){w.remove();add('assistant','حصل خطأ في توليد الصورة، جرّب تاني.');})
+        .then(function(){busy=false;sendBtn.disabled=false;});
+      return;
+    }
+    var thinking=add('sys','بيفكر…');
+    hist.push({role:'user',text:text});
+    var payloadText = (mode==='search' ? 'ابحث: ' : '') + text;
+    var sendHist = hist.slice(-16); sendHist[sendHist.length-1]={role:'user',text:payloadText};
+    api({assistant:true,history:sendHist,hist:hist.slice(-16)}).then(function(j){
+      thinking.remove();
+      if(j.reply){add('assistant',j.reply);hist.push({role:'assistant',text:j.reply});if(hist.length>16)hist=hist.slice(-16);}
+      else if(j.__code===401){
+        add('assistant','محتاج تسجّل دخول الأول عشان المساعد يشتغل ويفتكرك.');
+        var b=el('div','msg s');var a=document.createElement('a');a.href='/account';a.className='btn gold';a.textContent='تسجيل الدخول';b.appendChild(a);log.appendChild(b);
+      }
+      else{add('assistant','مشكلة: '+(j.error||'جرّب تاني'));}
+    }).catch(function(){thinking.remove();add('assistant','النت قطع، جرّب تاني.');})
+    .then(function(){busy=false;sendBtn.disabled=false;
+      api({assistant:true,action:'load',history:[{role:'user',text:'..'}]}).then(function(k){if(k&&k.mem){mem=k.mem;pill();}}).catch(function(){});
+    });
+  }
+  sendBtn.onclick=send;
+  ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  ta.addEventListener('input',function(){ta.style.height='46px';ta.style.height=Math.min(130,ta.scrollHeight)+'px';});
+  load();
+})();
+</script>
+</body>
+</html>
