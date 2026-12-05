@@ -245,19 +245,33 @@ function finish(){
 }
 window.addEventListener("message", function(ev){
   var d = ev.data || {};
+  clearTimeout(runTimer);
   if(d.t === "out"){ buf += d.s || ""; }
   else if(d.t === "err"){ errbuf += d.s || ""; }
   else if(d.t === "sys"){ if(/جاهز|بيحمّل/.test(d.s||"")) $("term").textContent = "⏳ بجهّز محرك بايثون..."; }
   else if(d.t === "done"){ finish(); }
 });
+var runTries = 0, runTimer = null;
+function postRun(code){
+  try{ $("sb").contentWindow.postMessage({t:"run", code:code, answers:[]}, "*"); }catch(e){}
+  clearTimeout(runTimer);
+  runTimer = setTimeout(function(){
+    if(!running) return;
+    if(buf.length === 0 && errbuf.length === 0 && runTries < 6){
+      runTries++;
+      $("term").textContent = "⏳ بجهّز محرك بايثون... (" + runTries + ")";
+      postRun(code);
+    }
+  }, 9000);
+}
 $("run").onclick = function(){
   if(running) return;
   var c = $("code").value;
   if(!c.trim()){ $("term").textContent = "اكتب الكود الأول 🙂"; return; }
-  buf = ""; errbuf = ""; running = true; $("run").disabled = true;
+  buf = ""; errbuf = ""; running = true; runTries = 0; $("run").disabled = true;
   $("verdict").className = "verdict"; $("verdict").innerHTML = "";
   $("term").textContent = "⏳ بشغّل...";
-  $("sb").contentWindow.postMessage({t:"run", code:c, answers:[]}, "*");
+  postRun(c);
 };
 $("reset").onclick = function(){ $("code").value = LESSONS[idx].exs[ex].start; $("term").textContent = "🖥️ رجّعت الكود الأصلي."; $("verdict").className = "verdict"; };
 $("copy").onclick = function(){
