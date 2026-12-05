@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تعلّم بايثون | الريان AI</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#0f1115;--p2:#171a21;--p3:#1d2230;--bd:#2a2f3a;--tx:#eee;--mut:#9aa4b2;--gold:#f5c542;--ok:#57d38b;--bad:#ff8a80}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Cairo",system-ui,sans-serif}
+a{color:#8ab4f8;text-decoration:none}
+.top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:rgba(15,17,21,.96);z-index:5}
+.top b{font-size:15px}
+.sp{flex:1}
+.pill{font-size:12px;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:4px 10px}
+.wrap{max-width:900px;margin:0 auto;padding:14px 12px 60px}
+h1{font-size:20px;color:var(--gold);text-align:center;margin:10px 0 4px}
+.sub{text-align:center;color:var(--mut);font-size:13.5px;margin:0 0 14px;line-height:1.9}
+.lessons{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.lbtn{flex:0 0 auto;background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.lbtn.on{background:var(--gold);color:#1a1408;border-color:transparent;font-weight:700}
+.lbtn.done{border-color:#2e6b45;color:var(--ok)}
+.card{background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16.5px;margin:0 0 8px;color:var(--gold)}
+.explain{font-size:14.5px;line-height:2;color:#dfe4ec}
+.explain code,.task code{background:#0b0d10;border:1px solid var(--bd);border-radius:6px;padding:1px 5px;font-size:13px;direction:ltr;display:inline-block}
+pre.sample{direction:ltr;text-align:left;background:#0b0d10;border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:13px;overflow:auto;margin:8px 0}
+.task{background:#131722;border:1px dashed #3a4152;border-radius:12px;padding:12px;margin-top:10px;font-size:14.5px;line-height:1.95}
+textarea{width:100%;min-height:150px;direction:ltr;text-align:left;font-family:monospace;font-size:13.5px;background:#0b0d10;border:1px solid var(--bd);border-radius:10px;color:#eee;padding:10px;color-scheme:dark}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font-family:inherit;font-size:14px;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;background:var(--gold);color:#1a1408;font-weight:700}
+button.s{background:#8ab4f8;color:#0b0d10}
+button.g{background:#57d38b;color:#08210f}
+button:disabled{opacity:.55}
+#term{background:#0b0d10;border:1px solid var(--bd);border-radius:10px;padding:10px;font-family:monospace;font-size:13px;white-space:pre-wrap;min-height:60px;max-height:40vh;overflow:auto;direction:ltr;text-align:left;margin-top:10px}
+.verdict{margin-top:10px;font-size:14.5px;line-height:1.95;padding:12px;border-radius:12px;display:none}
+.verdict.ok{display:block;background:#0f2419;border:1px solid #2e6b45;color:#bff0d2}
+.verdict.bad{display:block;background:#2a1414;border:1px solid #6b2e2e;color:#ffd9d4}
+.verdict .hint{color:#ffe9a8;margin-top:6px}
+.tip{color:var(--mut);font-size:12.5px;line-height:1.8;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="/">← الرئيسية</a>
+  <b>تعلّم بايثون</b>
+  <span class="sp"></span>
+  <span class="pill" id="prog">0 / 0</span>
+</div>
+<div class="wrap">
+  <h1>🐍 تعلّم بايثون من الصفر</h1>
+  <p class="sub">كل درس: شرح قصير بالمصري، وبعدين تمرين تكتبه وتشغّله. الكود بيتشغّل فعلاً في المتصفح، والتصحيح على النتيجة الحقيقية — مش رأي ذكاء اصطناعي. لو غلط هقولك غلط فين، ولو صح هتكمّل.</p>
+  <div class="lessons" id="lessons"></div>
+
+  <div class="card">
+    <h2 id="lTitle"></h2>
+    <div class="explain" id="lExplain"></div>
+    <div class="task" id="lTask"></div>
+    <textarea id="code" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="run">▶️ شغّل واختبر</button>
+      <button class="s" id="reset">↩️ رجّع الكود الأصلي</button>
+      <button class="g" id="next" style="display:none">الدرس اللي بعده ←</button>
+    </div>
+    <div id="term">🖥️ مخرجات الكود هتظهر هنا.</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="tip">التشغيل في بيئة معزولة جوّه المتصفح (مفيش نت ولا ملفات على جهازك). أول تشغيل في كل جلسة بيحمّل محرك بايثون مرة واحدة — استنى ثواني.</div>
+  </div>
+</div>
+<iframe id="sb" sandbox="allow-scripts" src="/py-runner.html" style="display:none" title="بيئة التشغيل"></iframe>
+<script>
+(function(){
+  var LESSONS=[
+    {t:"١) الطباعة والكلام على الشاشة",
+     ex:"أول حاجة في أي لغة: إنك تخلّي البرنامج يتكلم. في بايثون بنستخدم <code>print()</code>، واللي بين القوسين هو اللي هيطلع على الشاشة. النص بيتكتب بين علامتين تنصيص <code>\"...\"</code> زي ما هو.",
+     sm:'print("أهلاً")',
+     task:"اطبع على الشاشة بالظبط: <code>أهلاً يا ريان</code>",
+     start:'# اكتب تحت السطر ده\nprint("...")',
+     exp:"أهلاً يا ريان",
+     hint:"اتأكد إنك كتبت النص بين علامتين تنصيص، والمسافات والكلمة زي ما هي بالظبط."},
+
+    {t:"٢) المتغيرات",
+     ex:"المتغير صندوق بنحط فيه قيمة ونسميه باسم. بعد كده نستخدم الاسم بدل القيمة. مثال: <code>name = \"ريان\"</code> بعدها <code>print(name)</code> بيطبع ريان.",
+     sm:'x = 5\nprint(x + 1)',
+     task:"اعمل متغير اسمه <code>name</code> فيه <code>ريان</code>، واطبع: <code>اسمي ريان</code> (يعني استخدم المتغير مش تكتب الاسم بإيدك).",
+     start:'name = "ريان"\n# اطبع «اسمي » وبعدها المتغير\n',
+     exp:"اسمي ريان",
+     hint:"تكتب: print(\"اسمي \" + name) — علامة + بتلزق النصين."},
+
+    {t:"٣) الأرقام والحساب",
+     ex:"بايثون بيحسب لوحده: <code>+</code> جمع، <code>-</code> طرح، <code>*</code> ضرب، <code>/</code> قسمة. الأرقام من غير علامات تنصيص.",
+     sm:'a = 10\nb = 3\nprint(a * b)',
+     task:"حط <code>a = 7</code> و <code>b = 5</code>، واطبع سطر فيه مجموعهما، وسطر تاني فيه الفرق بينهما (a - b).",
+     start:'a = 7\nb = 5\n# اطبع المجموع بعدين الفرق\n',
+     exp:"12\n2",
+     hint:"اطبع سطرين: print(a + b) وبعده print(a - b)." },
+
+    {t:"٤) الشروط (if)",
+     ex:"الشرط بيخلي البرنامج ياخد قرار. <code>if</code> معناها «لو»، و<code>else</code> معناها «غير كده». السطر اللي جوه الشرط بيتزحزح لليمين (مسافة بادئة) — ده مهم جدًا في بايثون.",
+     sm:'x = 20\nif x > 10:\n    print("كبير")\nelse:\n    print("صغير")',
+     task:"خلي <code>num = 15</code>، واطبع <code>كبير</code> لو الرقم أكبر من ١٠، وغير كده اطبع <code>صغير</code>.",
+     start:'num = 15\nif num > 10:\n    pass\nelse:\n    pass\n',
+     exp:"كبير",
+     hint:"متفوتش النقطتين : بعد الشرط، والسطر اللي تحته لازم يكون مزحزح لليمين ٤ مسافات."},
+
+    {t:"٥) اللوبات (for)",
+     ex:"اللوب بيكرر شغل. <code>for i in range(1, 6):</code> بيعد من ١ لحد ٥ (الـ ٦ مش داخلة). كل لفة بيطبع سطر.",
+     sm:'for i in range(1, 4):\n    print(i)',
+     task:"اطبع الأرقام من ١ لـ ٥، كل رقم في سطر لوحده.",
+     start:'for i in range(1, 6):\n    pass  # اكتب الطباعة هنا',
+     exp:"1\n2\n3\n4\n5",
+     hint:"range(1, 6) بيطلع ١،٢،٣،٤،٥ — جرب تبدأ من 1 وتقف عند 6."},
+
+    {t:"٦) القوائم (list)",
+     ex:"القائمة بتشيل كذا قيمة بالترتيب: <code>fruits = [\"تفاح\", \"موز\"]</code>. بنلف عليها بـ <code>for f in fruits</code>، وعدد العناصر <code>len(fruits)</code>.",
+     sm:'nums = [3, 8, 2]\nfor n in nums:\n    print(n)\nprint(len(nums))',
+     task:"اعمل قائمة اسمها <code>fruits</code> فيها <code>تفاح</code> و<code>موز</code> و<code>عنب</code>، اطبع كل واحدة في سطر، وبعدهم اطبع عددهم (٣).",
+     start:'fruits = ["تفاح", "موز", "عنب"]\nfor f in fruits:\n    print(f)\n# اطبع العدد\n',
+     exp:"تفاح\nموز\nعنب\n3",
+     hint:"اطبع العدد بـ print(len(fruits)) — وده بره اللوب (من غير مسافات قبله)." },
+
+    {t:"٧) القواميس (dict)",
+     ex:"القاموس بيشيل بيانات ليها اسم (مفتاح) وقيمة: <code>{\"name\": \"ريان\", \"age\": 28}</code>. بتوصل للقيمة بالمفتاح: <code>d[\"name\"]</code>.",
+     sm:'d = {"city": "القاهرة"}\nprint(d["city"])',
+     task:"اعمل قاموس <code>student</code> فيه <code>name</code> = <code>ريان</code> و<code>age</code> = <code>28</code>، واطبع: <code>ريان عنده 28 سنة</code>",
+     start:'student = {"name": "ريان", "age": 28}\n# اطبع الجملة\n',
+     exp:"ريان عنده 28 سنة",
+     hint:"اجمع النصوص: print(student[\"name\"] + \" عنده \" + str(student[\"age\"]) + \" سنة\") — str بتحوّل الرقم لنص."},
+
+    {t:"٨) الدوال (def)",
+     ex:"الدالة كود بيعمل حاجة وبتقدر تناديها كذا مرة. <code>def greet(name):</code> بتاخد مدخل، و<code>return</code> بترجّع النتيجة.",
+     sm:'def add(a, b):\n    return a + b\nprint(add(2, 3))',
+     task:"اعمل دالة اسمها <code>greet</code> بتاخد اسم وبترجّع <code>أهلاً </code> + الاسم، واطبع <code>greet(\"ريان\")</code>.",
+     start:'def greet(name):\n    return "..."\n\nprint(greet("ريان"))',
+     exp:"أهلاً ريان",
+     hint:"خلي بالك من المسافة بعد «أهلاً» جوه علامات التنصيص."},
+
+    {t:"٩) الأخطاء (try / except)",
+     ex:"لو الكود عمل حاجة مستحيلة (زي القسمة على صفر) البرنامج بيقف بخطأ. <code>try/except</code> بيخليك تمسك الخطأ وتكمّل بدل ما تقف.",
+     sm:'try:\n    print(10 / 0)\nexcept:\n    print("مش ينفع")',
+     task:"جوه <code>try</code> اقسم <code>10 / 0</code>، وفي <code>except</code> اطبع: <code>مش ينفع القسمة على صفر</code>",
+     start:'try:\n    print(10 / 0)\nexcept:\n    print("...")',
+     exp:"مش ينفع القسمة على صفر",
+     hint:"النص اللي في except لازم يكون بالظبط زي المطلوب."},
+
+    {t:"١٠) مشروع صغير: جدول ضرب",
+     ex:"هنستخدم اللوب والطباعة مع بعض. لو عايز تطبع جدول ضرب ٣: من ٣×١ لـ ٣×٣، كل سطر شكله <code>3 × 1 = 3</code>.",
+     sm:'for i in range(1, 3):\n    print("2 ×", i, "=", 2 * i)',
+     task:"اطبع جدول ضرب ٣ من ١ لـ ٣، كل سطر بالشكل: <code>3 × 1 = 3</code> (وبعده 3 × 2 = 6، وبعده 3 × 3 = 9)",
+     start:'for i in range(1, 4):\n    # اطبع السطر\n',
+     exp:"3 × 1 = 3\n3 × 2 = 6\n3 × 3 = 9",
+     hint:"print(\"3 ×\", i, \"=\", 3 * i) — الفاصلة بين print بتفصل بين الأجزاء بمسافة واحدة."},
+
+    {t:"١١) مشروع: عدد الكلمات",
+     ex:"هنعدّ كلمات جملة: <code>split()</code> بتقسّم النص لكلمات، و<code>len()</code> بتعدهم.",
+     sm:'s = "أنا بحب بايثون"\nprint(len(s.split()))',
+     task:"الجملة موجودة في المتغير <code>sentence</code>. اطبع عدد كلماتها.",
+     start:'sentence = "الريان بيعلّم بايثون بالمصري وببلاش"\n# اطبع عدد الكلمات\n',
+     exp:"5",
+     hint:"print(len(sentence.split())) — split() من غير حاجة جواها بتقسم على المسافات."}
+  ];
+
+  var $=function(i){return document.getElementById(i);};
+  var idx=0, done={}, running=false, buf="", errbuf="", sb=$("sb"), curExp="";
+
+  function norm(t){
+    return String(t||"").replace(/\r/g,"").split("\n").map(function(l){return l.replace(/[ \t]+$/,"");}).join("\n").replace(/\n+$/,"");
+  }
+  function renderList(){
+    var box=$("lessons");box.innerHTML="";
+    LESSONS.forEach(function(l,i){
+      var b=document.createElement("button");
+      b.className="lbtn"+(i===idx?" on":"")+(done[i]?" done":"");
+      b.textContent=(done[i]?"✓ ":"")+l.t;
+      b.onclick=function(){idx=i;render();};
+      box.appendChild(b);
+    });
+    var n=Object.keys(done).length;
+    $("prog").textContent=n+" / "+LESSONS.length;
+  }
+  function render(){
+    var l=LESSONS[idx];
+    $("lTitle").textContent=l.t;
+    $("lExplain").innerHTML=l.ex+"<pre class='sample'>"+l.sm.replace(/</g,"&lt;")+"</pre>";
+    $("lTask").innerHTML="<b>التمرين:</b> "+l.task;
+    $("code").value=l.start;
+    $("term").textContent="🖥️ مخرجات الكود هتظهر هنا.";
+    $("verdict").className="verdict";$("verdict").innerHTML="";
+    $("next").style.display="none";
+    renderList();
+  }
+  function save(){
+    try{
+      fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_put",done:done,idx:idx})}).catch(function(){});
+    }catch(e){}
+  }
+  function load(){
+    fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_get"})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(j&&j.done&&typeof j.done==="object"){done=j.done;}
+        if(j&&typeof j.idx==="number"&&j.idx>=0&&j.idx<LESSONS.length)idx=j.idx;
+        render();
+      }).catch(function(){render();});
+  }
+  sb.addEventListener("message",function(e){
+    var d=e.data||{};
+    if(d.t==="out"){buf+=d.s||"";}
+    else if(d.t==="err"){errbuf+=d.s||"";}
+    else if(d.t==="sys"){
+      if(/جاهز|بيحمّل/.test(d.s||""))$("term").textContent="⏳ بجهّز محرك بايثون...";
+    }else if(d.t==="done"){finish();}
+  });
+  function finish(){
+    if(!running)return;
+    running=false;$("run").disabled=false;
+    var got=norm(buf), exp=norm(LESSONS[idx].exp);
+    $("term").textContent=buf?buf:(errbuf||"(مفيش مخرجات)");
+    var v=$("verdict");
+    if(errbuf.trim()){
+      v.className="verdict bad";
+      v.innerHTML="<b>❌ الكود وقف بخطأ.</b><div style='direction:ltr;text-align:left;font-family:monospace;font-size:12.5px;margin-top:6px;white-space:pre-wrap'>"+
+        errbuf.trim().split("\n").slice(-4).join("\n").replace(/</g,"&lt;")+"</div><div class='hint'>"+LESSONS[idx].hint+"</div>";
+      return;
+    }
+    if(got===exp){
+      done[idx]=1;save();renderList();
+      v.className="verdict ok";
+      v.innerHTML="<b>✅ صح كده بالظبط! مخرجاتك زي المتوقع.</b><div class='hint'>الدرس اللي بعده مستنيك 👇</div>";
+      $("next").style.display=(idx<LESSONS.length-1)?"inline-block":"none";
+      if(idx===LESSONS.length-1)v.innerHTML="<b>✅ صح! وده آخر درس — خلّصت السلسلة كلها 👏</b>";
+    }else{
+      v.className="verdict bad";
+      var g=got?got.replace(/</g,"&lt;"):"(فاضي)";
+      v.innerHTML="<b>❌ مش مطابق للمطلوب.</b>"+
+        "<div style='margin-top:6px'>المفروض يطلع:<pre class='sample' style='margin:6px 0'>"+exp.replace(/</g,"&lt;")+"</pre>"+
+        "وإنت طلّعت:<pre class='sample' style='margin:6px 0'>"+g+"</pre></div>"+
+        "<div class='hint'>تلميح: "+LESSONS[idx].hint+"</div>";
+    }
+  }
+  $("run").onclick=function(){
+    if(running)return;
+    var c=$("code").value;
+    if(!c.trim()){$("term").textContent="اكتب الكود الأول 🙂";return;}
+    buf="";errbuf="";running=true;$("run").disabled=true;
+    $("verdict").className="verdict";
+    $("term").textContent="⏳ بشغّل...";
+    sb.contentWindow.postMessage({t:"run",code:c,answers:[]},"*");
+  };
+  $("reset").onclick=function(){$("code").value=LESSONS[idx].start;$("term").textContent="🖥️ رجّعت الكود الأصلي.";$("verdict").className="verdict";};
+  $("next").onclick=function(){if(idx<LESSONS.length-1){idx++;render();window.scrollTo({top:0,behavior:"smooth"});}};
+  load();
+})();
+</script>
+</body>
+</html>
