@@ -57,6 +57,10 @@ button:disabled{opacity:.55}
 .walk li{margin:6px 0;line-height:1.9;font-size:14px}
 .walk code{display:block;direction:ltr;text-align:left;background:#12151c;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin-top:4px;font-size:12.5px;white-space:pre-wrap}
 .walk .why{color:#9aa4b2;font-size:12.5px}
+.authbar{display:none;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#1a1620;border:1px solid #6b5a2e;color:#ffe9a8;font-size:13.5px;line-height:1.85}
+.authbar a{color:#f5c542;font-weight:700;text-decoration:underline}
+#updbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;align-items:center;gap:10px;justify-content:center;padding:10px 14px;background:#f5c542;color:#1a1408;font-size:14px;font-weight:700;box-shadow:0 -6px 20px rgba(0,0,0,.45)}
+#updbar button{background:#1a1408;color:#f5c542;padding:9px 16px;border-radius:9px}
 </style>
 </head>
 <body>
@@ -67,6 +71,7 @@ button:disabled{opacity:.55}
   <span class="pill" id="prog">تم 0 من 66 تمرين</span>
 </div>
 <div class="wrap">
+  <div class="authbar" id="authbar"></div>
   <h1>🐍 تعلّم بايثون من المبتدئ للمحترف</h1>
   <p class="sub">كل درس: شرح قصير بالمصري + تمارين تكتبها وتشغّلها بنفسك. الكود بيتشغّل فعلاً في المتصفح، والتصحيح على النتيجة الحقيقية — مش رأي ذكاء اصطناعي. الدرس الجديد بيقفل لحد ما تخلّص كل تمارين اللي قبله.</p>
 
@@ -111,7 +116,9 @@ const LESSONS = [{"lv": 1, "t": "١) الطباعة والكلام على الش
 const LVNAMES = {"1": "المستوى ١ — أساسيات", "2": "المستوى ٢ — متوسط", "3": "المستوى ٣ — متقدم", "4": "المستوى ٤ — أدوات وواجهات", "5": "المستوى ٥ — مشاريع"};
 const TOTAL_EX = 66;
 const $ = function(id){return document.getElementById(id);};
-let done = {}, idx = 0, ex = 0, running = false, buf = "", errbuf = "";
+const BUILD = "2026-12-05q1";
+const LKEY = "learn_local_v1";
+let done = {}, idx = 0, ex = 0, running = false, buf = "", errbuf = "", drafts = {}, signedIn = null, draftT = null;
 
 function key(li, ei){return li + ":" + ei;}
 function isPhone(e){return e && e.kind === "phone";}
@@ -131,10 +138,30 @@ function norm(s){
   return String(s||"").replace(/\r/g,"").split("\n").map(function(x){return x.replace(/[ \t]+$/,"");}).join("\n").replace(/\n+$/,"").trim();
 }
 function esc(s){ return String(s||"").replace(/</g,"&lt;"); }
+function saveLocal(){
+  try{ localStorage.setItem(LKEY, JSON.stringify({done:done, idx:idx, drafts:drafts, t:Date.now()})); }catch(e){}
+}
+var LOGIN_MSG = '💾 تقدمك محفوظ على الجهاز ده. <a href="/">سجّل دخول</a> عشان يتحفظ في حسابك وتطلع شهادتك.';
+var OFFLINE_MSG = '⚠️ مش قادر أوصل لحسابك دلوقتي. تقدمك محفوظ على الجهاز وهنرفعه أول ما الاتصال يرجع. <a href="#" id="authRetry">جرّب تاني</a>';
+function showAuthBar(msg){
+  var b = $("authbar");
+  if(!b) return;
+  if(!msg){ b.style.display = "none"; b.innerHTML = ""; return; }
+  b.style.display = "block"; b.innerHTML = msg;
+  var r = b.querySelector("#authRetry");
+  if(r) r.onclick = function(ev){ ev.preventDefault(); load(); };
+}
 function save(){
+  saveLocal();
   try{
     fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"learn_put",done:done,idx:idx})}).catch(function(){});
+      body:JSON.stringify({action:"learn_put",done:done,idx:idx})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(x){
+        if(x.ok){ signedIn = true; showAuthBar(""); }
+        else if(x.j && x.j.login){ signedIn = false; showAuthBar(LOGIN_MSG); }
+        else { showAuthBar(OFFLINE_MSG); }
+      }).catch(function(){ showAuthBar(OFFLINE_MSG); });
   }catch(e){}
 }
 function renderTrack(){
@@ -164,6 +191,8 @@ function renderTrack(){
     };
   }
   $("prog").textContent = "تم " + doneCount() + " من " + TOTAL_EX + " تمرين";
+  var act = host.querySelector(".lbtn.on");
+  if(act && act.scrollIntoView){ try{ act.scrollIntoView({inline:"center", block:"nearest"}); }catch(e){} }
 }
 function showLocked(i){
   var prev = i-1, l = LESSONS[prev], dn = 0;
@@ -212,7 +241,8 @@ function render(){
   } else {
     $("lTask").innerHTML = head + e.q;
   }
-  $("code").value = ph ? e.code : "";
+  var dk = key(idx,ex);
+  $("code").value = (drafts[dk] !== undefined && drafts[dk] !== "") ? drafts[dk] : (ph ? e.code : (e.start || ""));
   $("term").textContent = ph ? "📱 الكود ده بيتشغّل على الموبايل في Pydroid 3." : "🖥️ مخرجات الكود هتظهر هنا.";
   $("verdict").className = "verdict"; $("verdict").innerHTML = "";
   $("next").style.display = "none";
@@ -243,7 +273,8 @@ function finish(){
     v.className = "verdict ok";
     if(allDone){
       v.innerHTML = "<b>✅ صح! خلّصت كل تمارين الدرس ده 🎉</b>" +
-        '<div class="hint">' + (idx < LESSONS.length-1 ? "الدرس اللي بعده اتفتح — تقدر تكمّل." : "وصلت لآخر درس متاح دلوقتي — المستويات الجاية جاية قريب.") + '</div>';
+        '<div class="hint">' + (idx < LESSONS.length-1 ? "الدرس اللي بعده اتفتح — تقدر تكمل." : "وصلت لآخر درس متاح دلوقتي — المستويات الجاية جاية قريب.") + '</div>' +
+        '<div class="row"><a class="ebtn" href="/certificate.html?lesson=' + idx + '" style="text-decoration:none">🏅 اطلع شهادة الدرس ده</a></div>';
       if(idx < LESSONS.length-1){ $("next").style.display = "inline-block"; }
     } else {
       var remain = 0;
@@ -283,10 +314,17 @@ function postRun(code){
       runTries++;
       $("term").textContent = "⏳ بجهّز محرك بايثون... (" + runTries + ")";
       postRun(code);
+    } else if(buf.length === 0 && errbuf.length === 0){
+      $("term").textContent = "⏳ المحرك لسه بيحمّل — النت ممكن يكون بطيء. استنى دقيقة كمان، ولو مفيش نتيجة اضغط «إعادة تحميل المحرك».";
     }
   }, 9000);
 }
 $("engineRetry").onclick=function(){clearTimeout(runTimer);running=false;$("run").disabled=false;$("sb").contentWindow.postMessage({t:"reset"},"*");$("verdict").className="verdict";$("term").textContent="جاهز للمحاولة من جديد، اضغط شغّل واختبر. كودك محفوظ في الخانة.";};
+$("code").addEventListener("input", function(){
+  var dk = key(idx,ex), v = this.value;
+  if(v){ drafts[dk] = v; } else { delete drafts[dk]; }
+  clearTimeout(draftT); draftT = setTimeout(saveLocal, 350);
+});
 $("run").onclick = function(){
   if(running) return;
   var c = $("code").value;
@@ -296,7 +334,7 @@ $("run").onclick = function(){
   $("term").textContent = "⏳ بشغّل...";
   postRun(c);
 };
-$("reset").onclick = function(){ $("code").value = isPhone(LESSONS[idx].exs[ex]) ? LESSONS[idx].exs[ex].code : ""; $("term").textContent = "🖥️ اكتب الحل بنفسك من البداية."; $("verdict").className = "verdict"; };
+$("reset").onclick = function(){ delete drafts[key(idx,ex)]; saveLocal(); var _e = LESSONS[idx].exs[ex]; $("code").value = isPhone(_e) ? _e.code : (_e.start || ""); $("term").textContent = "↩️ رجّعنا لك بداية التمرين — كمّل عليه أو امسحه واكتب من الأول."; $("verdict").className = "verdict"; };
 $("copy").onclick = function(){
   var t = $("code").value;
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); }
@@ -330,22 +368,66 @@ $("rst").onclick = function(){
     return;
   }
   _rstWait = false; b.textContent = "🔄 ابدأ من الأول";
-  done = {}; idx = 0; ex = 0; save(); render(); $("term").textContent = "🔄 بدأت من الأول — بالتوفيق!";
+  done = {}; idx = 0; ex = 0; drafts = {}; save(); render(); $("term").textContent = "🔄 بدأت من الأول — بالتوفيق!";
 };
+function mergeLocal(){
+  var ls = null;
+  try{ ls = JSON.parse(localStorage.getItem(LKEY) || "null"); }catch(e){ ls = null; }
+  if(!ls || typeof ls !== "object") return null;
+  if(ls.done && typeof ls.done === "object"){ for(var k in ls.done){ if(ls.done[k]) done[k] = 1; } }
+  if(ls.drafts && typeof ls.drafts === "object"){ drafts = ls.drafts; }
+  if(typeof ls.idx === "number"){ idx = ls.idx; }
+  return ls;
+}
 function load(){
+  var ls = mergeLocal();
   fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_get"})})
-    .then(function(r){ return r.json(); })
-    .then(function(j){
-      if(j && j.done && typeof j.done === "object"){
-        for(var k in j.done){ if(j.done[k]) done[k] = 1; }
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+    .then(function(x){
+      var j = (x && x.j) || {};
+      if(x && x.ok){
+        signedIn = true; showAuthBar("");
+        var srv = j.done || {}, extra = false, k;
+        for(k in srv){ if(srv[k] && !done[k]) done[k] = 1; }
+        for(k in done){ if(done[k] && !srv[k]) extra = true; }
+        if(typeof j.idx === "number" && j.idx >= 0 && j.idx < LESSONS.length && !(ls && typeof ls.idx === "number")) idx = j.idx;
+        if(extra) save();
+      } else if(j.login){
+        signedIn = false; showAuthBar(LOGIN_MSG);
+      } else {
+        showAuthBar(OFFLINE_MSG);
       }
-      if(j && typeof j.idx === "number" && j.idx >= 0 && j.idx < LESSONS.length) idx = j.idx;
       if(!lessonUnlocked(idx)) idx = 0;
       ex = firstUndone(idx);
       render();
-    }).catch(function(){ render(); });
+    })
+    .catch(function(){
+      showAuthBar(OFFLINE_MSG);
+      if(!lessonUnlocked(idx)) idx = 0;
+      ex = firstUndone(idx);
+      render();
+    });
+}
+function checkUpdate(){
+  try{
+    if(document.hidden) return;
+    var last = +(sessionStorage.getItem("updchk") || 0);
+    if(Date.now() - last < 240000) return;
+    sessionStorage.setItem("updchk", String(Date.now()));
+    fetch("/learn.html?u=" + Date.now(), {cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
+      var m = /const BUILD = "([^"]+)"/.exec(t);
+      if(m && m[1] !== BUILD){ $("updbar").style.display = "flex"; }
+    }).catch(function(){});
+  }catch(e){}
+}
+$("updbtn").onclick = function(){ location.replace("/learn.html?v=" + Date.now()); };
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) checkUpdate(); });
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("controllerchange", function(){ if(!running) location.reload(); });
 }
 load();
+setTimeout(checkUpdate, 5000);
 </script>
+<div id="updbar"><span>فيه نسخة أحدث من الصفحة</span><button type="button" id="updbtn">تحديث الآن</button></div>
 <script src="/tour.js" defer></script>
 </body></html>
