@@ -768,18 +768,30 @@ class handler(BaseHTTPRequestHandler):
             if not isinstance(dn, dict):
                 dn = {}
             clean = {}
-            for k, v in list(dn.items())[:60]:
-                try:
-                    kk = int(k)
-                except Exception:
-                    continue
-                if 0 <= kk < 40 and v:
-                    clean[str(kk)] = 1
+            for k, v in list(dn.items())[:600]:
+                ks = str(k)
+                good = False
+                if ":" in ks:
+                    a, _, b = ks.partition(":")
+                    try:
+                        a, b = int(a), int(b)
+                        good = 0 <= a < 80 and 0 <= b < 12
+                    except Exception:
+                        good = False
+                else:
+                    try:
+                        kk = int(ks)
+                        good = 0 <= kk < 400
+                        ks = str(kk)
+                    except Exception:
+                        good = False
+                if good and v:
+                    clean[ks] = 1
             try:
                 ix = int(body.get("idx") or 0)
             except Exception:
                 ix = 0
-            self._kv(["SET", "learn:" + sub, json.dumps({"done": clean, "idx": max(0, min(40, ix)), "t": int(__import__("time").time())}, ensure_ascii=False)])
+            self._kv(["SET", "learn:" + sub, json.dumps({"done": clean, "idx": max(0, min(80, ix)), "t": int(__import__("time").time())}, ensure_ascii=False)])
             return self._send({"ok": True, "done": clean})
         if act == "pytool_explain":
             _c, _m = gate(self.headers, "chat")
