@@ -214,7 +214,7 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
       var b=document.createElement("button");b.type="button";b.id="learnbar";
       b.innerHTML='<span class="ic">🎓</span><span class="tx"><b>تعلّم بايثون</b><small>ابدأ من الصفر، شرح خطوة بخطوة وتدريبات وشهادات</small></span><span class="chev">‹</span>';
       b.onclick=function(){location.href="/learn.html";};
-      bars.insertBefore(b,bars.firstChild);
+      b.style.cssText="width:100%!important;min-height:44px!important;margin:8px 0!important;background:#f5c542!important;color:#17130b!important;border:0!important;border-radius:12px!important;cursor:pointer!important";bars.parentNode.insertBefore(b,bars);
     }
     [["tools","learntool"],["more","learnmore"]].forEach(function(pair){
       var host=document.getElementById(pair[0]);if(!host||document.getElementById(pair[1]))return;
