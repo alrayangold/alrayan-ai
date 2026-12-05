@@ -18,7 +18,7 @@ pre#code{direction:ltr;text-align:left;background:#171a21;padding:10px;border-ra
 #st{color:#f5c542;min-height:22px}
 .tip{font-size:13px;color:#999;text-align:center;margin:2px 0 8px}
 </style></head><body>
-<h1>🐍 أدوات بايثون 3</h1>
+<h1>🐍 أدوات بايثون 3</h1><a href="/learn.html?v=20261205b" style="display:block;text-align:center;background:#f5c542;color:#17130b;border-radius:12px;padding:12px;font-weight:bold;text-decoration:none;margin:12px 0">🎓 تعلّم بايثون، ابدأ خطوة بخطوة</a>
 <p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
 <p class="tip">اوصف الأداة اللي في دماغك — الريان يكتبهالك بايثون 3 وتشتغل هنا في المتصفح على طول، من غير ما تنزّل أي حاجة. وتقدر تنزّل ملف .py وتشغّله في أي حتة. التشغيل هنا بيتم في بيئة معزولة آمنة، والكود متولّد بالذكاء الاصطناعي — راجعه قبل ما تشغّله بره الموقع.</p>
 <textarea id="d" placeholder="مثال: أداة تحسبلي قسط القرض بالشهر، تسألني عن المبلغ والمدة والفايدة وتطلعلي جدول الأقساط"></textarea>
@@ -46,22 +46,24 @@ pre#code{direction:ltr;text-align:left;background:#171a21;padding:10px;border-ra
 <div id="term"><span class="sys">🖥️ الشاشة دي هتشتغل فيها الأداة. اعمل أداة الأول وبعدين اضغط «شغّل».</span>
 </div>
 <textarea id="ans" style="min-height:44px;font-size:14px" placeholder="لو الأداة هتسألك أسئلة: اكتب الإجابات هنا بالترتيب قبل التشغيل، كل إجابة في سطر"></textarea>
-<div class="row"><button id="rn" class="g">▶️ شغّل الأداة</button><button id="newb" class="g">🆕 أداة جديدة</button></div>
+<div class="row"><button id="rn" class="g">▶️ شغّل الأداة</button><button id="retryEngine" class="s">🔄 إعادة تحميل المحرك</button><button id="newb" class="g">🆕 أداة جديدة</button></div>
 <div class="row"><button id="dl" class="g">⬇️ نزّل ملف .py</button><button id="cp" class="s">📋 نسخ الكود كامل</button><button id="sh" class="s">👁️ الكود</button></div>
 <pre id="code" style="display:none"></pre>
-<iframe id="sb" sandbox="allow-scripts" src="/py-runner.html" style="display:none" title="بيئة التشغيل الآمنة"></iframe>
+<iframe id="sb" sandbox="allow-scripts" src="/py-runner.html?v=20261205b" style="display:none" title="بيئة التشغيل الآمنة"></iframe>
 <script>
 // Generated code runs ONLY inside the sandboxed iframe above (opaque origin: no cookies,
 // no storage, no session, no authenticated requests to this site). We send code + answers
 // in, and stream terminal output back. Nothing else crosses.
 let code="";let ansQ=[];let running=false;const $=i=>document.getElementById(i);
 function tprint(t,cls){const s=document.createElement("span");if(cls)s.className=cls;s.textContent=t;$("term").appendChild(s);$("term").scrollTop=$("term").scrollHeight;}
+let runError=false;
 self.onmessage=e=>{
+  if(e.source!==$("sb").contentWindow)return;
   const d=e.data||{};
   if(d.t==="out")tprint(d.s);
-  else if(d.t==="err")tprint(d.s,"err");
+  else if(d.t==="err"||d.t==="engine_error"){runError=true;tprint(d.s,"err");}
   else if(d.t==="sys")tprint(d.s,"sys");
-  else if(d.t==="done"){tprint("\n⏹️ الأداة خلصت. اضغط شغّل تاني لو عايز تعيدها.\n","sys");$("st").textContent="الأداة خلصت ✅";$("rn").disabled=false;running=false;}
+  else if(d.t==="done"){tprint("\n⏹️ الأداة خلصت. اضغط شغّل تاني لو عايز تعيدها.\n","sys");$("st").textContent=runError?"التشغيل ماكملش، راجع الرسالة اللي فوق":"الأداة خلصت ✅";$("rn").disabled=false;running=false;}
 };
 async function gen(edit){
   const d=$("d").value.trim();if(!d){$("st").textContent="اكتب وصف الأداة الأول";return;}
@@ -80,7 +82,9 @@ async function gen(edit){
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
   $("go").disabled=$("ed").disabled=false;
 }
+$("retryEngine").onclick=()=>{$("sb").contentWindow.postMessage({t:"reset"},"*");running=false;$("rn").disabled=false;$("st").textContent="المحرك اتصفّر، اضغط شغّل الأداة للمحاولة. الكود مااتمسحش.";};
 function runPy(){
+  runError=false;
   code=$("tcode").value||code;
   if(!code){$("st").textContent="اعمل أداة الأول";return;}
   if(running)return;
