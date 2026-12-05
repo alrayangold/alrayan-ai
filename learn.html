@@ -96,6 +96,7 @@ button:disabled{opacity:.55}
     </div>
   </div>
 
+  <div class="card"><a id="lessonCert" href="/certificate.html">🏅 شهادة إتمام الدرس</a> · <a href="/certificate.html?lesson=all">🏆 شهادة المسار الكامل</a></div>
   <div class="road">
     <b>خريطة الطريق كاملة:</b><br>
     المستوى ١ أساسيات ✅ &nbsp;|&nbsp; المستوى ٢ متوسط ✅ &nbsp;|&nbsp; المستوى ٣ متقدم ✅<br>
@@ -174,6 +175,7 @@ function showLocked(i){
   renderTrack();
 }
 function render(){
+  if($("lessonCert")) $("lessonCert").href="/certificate.html?lesson="+idx;
   $("lockedBox").style.display = "none";
   $("lessonBox").style.display = "block";
   var l = LESSONS[idx], e = l.exs[ex], ph = isPhone(e);
