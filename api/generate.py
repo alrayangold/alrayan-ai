@@ -60,7 +60,10 @@ EXPLAIN_SYSTEM = ("إنت بتشرح كود بايثون لصاحبه اللي �
                   "مهم: متكتبش كود جديد ولا تعيد كتابة الكود ولا ترجع كود خالص — الشرح بس بالكلام. "
                   "الشكل: أول سطرين: الأداة بتعمل إيه. بعد كده نقاط قصيرة، كل نقطة تقول جزء من الكود "
                   "(اسم الدالة أو المتغير) بيعمل إيه. وآخر نقطة: أهم حاجة ياخد باله منها لو عايز يعدّل. "
-                  "من غير مصطلحات معقدة.")
+                  "وفي الآخر لازم تعمل قائمة مرقومة بأرقام السطور اللي يقدر يعدّلها، كل سطر بالشكل ده: "
+                  "«السطر ٣: ده اسم المطور — عدّله أو امسحه»، «السطر ٧: ده رابط قناة — شيله»، "
+                  "«السطر ١٢: ده مش خطر، سيبه زي ما هو». غطّي كل حاجة ممكن تتحوّل (اسم، رابط، إيميل، رقم، رسالة) "
+                  "وقول لكل واحدة آمنة تتغير ولا لأ، ومتكتبش أرقام سطور غلط.")
 
 
 PY_SYSTEM = ("You are an expert Python developer. Given a description (usually Arabic), produce ONE complete, "
@@ -747,6 +750,37 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
             return
+        if act in ("learn_get", "learn_put"):
+            sess = session_user(self.headers)
+            if not sess or not sess.get("sub"):
+                return self._send({"error": "لازم تسجّل دخول الأول", "login": True}, 401)
+            sub = sess["sub"]
+            if act == "learn_get":
+                raw = self._kv(["GET", "learn:" + sub])[0].get("result")
+                try:
+                    st = json.loads(raw) if raw else {}
+                except Exception:
+                    st = {}
+                if not isinstance(st, dict):
+                    st = {}
+                return self._send({"done": st.get("done") or {}, "idx": int(st.get("idx") or 0)})
+            dn = body.get("done") or {}
+            if not isinstance(dn, dict):
+                dn = {}
+            clean = {}
+            for k, v in list(dn.items())[:60]:
+                try:
+                    kk = int(k)
+                except Exception:
+                    continue
+                if 0 <= kk < 40 and v:
+                    clean[str(kk)] = 1
+            try:
+                ix = int(body.get("idx") or 0)
+            except Exception:
+                ix = 0
+            self._kv(["SET", "learn:" + sub, json.dumps({"done": clean, "idx": max(0, min(40, ix)), "t": int(__import__("time").time())}, ensure_ascii=False)])
+            return self._send({"ok": True, "done": clean})
         if act == "pytool_explain":
             _c, _m = gate(self.headers, "chat")
             if _c:
@@ -762,7 +796,7 @@ class handler(BaseHTTPRequestHandler):
                       "١) الأداة بتعمل إيه في سطرين. ٢) بعد كده كل جزء من الكود بيعمل إيه، جزء جزء بالترتيب، "
                       "واذكر اسم الدالة أو السطر اللي بتتكلم عنه. ٣) آخر حاجة: لو فيه حاجة لازم ياخد باله منها وهو بيعدّل "
                       "(زي مكان الاسم أو النص أو الأرقام). مفيش كلام فلسفة، نقاط قصيرة واضحة، من غير كود زيادة."
-                      % (en or "من غير اسم")) + "\n\n" + ec
+                      % (en or "من غير اسم")) + "\n\nالكود مرقّم بالسطور (الرقم قبل النقطتين):\n" + "\n".join("%d: %s" % (i + 1, ln) for i, ln in enumerate(ec.split("\n")[:600]))
                 txt = gengame(pr, "", max_out=1400, system=EXPLAIN_SYSTEM)
                 log_event("pytool_explain", en)
                 return self._send({"text": txt})
