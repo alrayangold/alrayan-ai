@@ -224,3 +224,11 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
   setTimeout(add,1400);
 })();
+
+/* Consistent RTL tool shortcut cards */
+(function(){
+ if(!document.getElementById("topbars"))return;
+ var st=document.createElement("style");
+ st.textContent="#topbars{display:flex!important;flex-wrap:nowrap!important;gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;direction:rtl!important;align-items:stretch!important;padding:8px 12px 12px!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;width:100%!important;max-width:100%!important}#topbars>button{flex:0 0 132px!important;width:132px!important;min-width:132px!important;max-width:132px!important;height:82px!important;padding:10px 6px!important;border-radius:14px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;background:#171a21!important;color:#f4e5b7!important;border:1px solid #52462c!important;scroll-snap-align:start;overflow:hidden!important}#topbars>button .ic{display:block!important;flex:none!important;width:auto!important;height:auto!important;font-size:24px!important;line-height:1!important}#topbars>button .tx{display:block!important;flex:none!important;width:100%!important;min-width:0!important;text-align:center!important}#topbars>button .tx b{display:block!important;font-size:13px!important;line-height:1.4!important;white-space:nowrap!important;color:#f4e5b7!important;overflow:hidden!important;text-overflow:ellipsis!important}#topbars>button .tx small,#topbars>button .chev{display:none!important}";
+ document.head.appendChild(st);
+})();
