@@ -161,6 +161,48 @@ class handler(BaseHTTPRequestHandler):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
         act = body.get("action", "stats")
+        if act == "adduser_email":
+            import secrets as _sec, hashlib as _hl, re as _re
+            em = str(body.get("email", "")).strip().lower()
+            if not _re.fullmatch(r"[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,200}\.[a-z]{2,24}", em):
+                return self._send({"error": "اكتب إيميل صحيح"}, 400)
+            u = {"sub": _sec.token_hex(8), "name": em, "name_raw": em, "email": em,
+                 "created": int(time.time()), "via": "admin"}
+            r = kv(["SET", "user:" + em, json.dumps(u, ensure_ascii=False), "NX"])
+            if not r or r[0].get("result") != "OK":
+                return self._send({"error": "الإيميل ده متضاف قبل كده"}, 409)
+            kv(["INCR", "stat:users"])
+            tok = _sec.token_urlsafe(32)
+            kv(["SET", "ml:" + _hl.sha256(tok.encode()).hexdigest(), em, "EX", "1800"],
+               ["SET", "mlx:" + em, "1", "EX", "2592000"])
+            link = "https://alrayan-ai.vercel.app/?ml=" + tok
+            subj = "دخول حسابك في وكالة الريان جولد بلس"
+            txt = ("أهلاً،\n\nالإدارة أضافت إيميلك. دوس على اللينك ده لدخول حسابك. "
+                   "اللينك صالح مرة واحدة ولمدة 30 دقيقة:\n\n" + link + "\n\nوكالة الريان جولد بلس")
+            mode = "queued"
+            try:
+                gmail_send(em, subj, txt)
+                mode = "sent"
+            except Exception:
+                key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+                if key and frm:
+                    try:
+                        payload = {"sender": {"email": frm, "name": "وكالة الريان جولد بلس"},
+                                   "to": [{"email": em}], "subject": subj, "textContent": txt}
+                        req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                                     {"api-key": key, "Content-Type": "application/json"})
+                        urllib.request.urlopen(req, timeout=6).read()
+                        mode = "sent"
+                    except Exception:
+                        mode = "queued"
+                if mode == "queued":
+                    kv(["LPUSH", "mailq", json.dumps({"i": _sec.token_hex(6), "to": em, "code": link,
+                                                      "t": int(time.time())})], ["LTRIM", "mailq", "0", "199"])
+            cnt = kv(["GET", "stat:users"])
+            alog(user, "adduser_email", {"email": em})
+            return self._send({"ok": True, "email": em, "mode": mode,
+                               "users": (cnt[0].get("result") if cnt else None)})
+
         if act in ("certcfg_get", "certcfg_set"):
             if act == "certcfg_get":
                 try:
