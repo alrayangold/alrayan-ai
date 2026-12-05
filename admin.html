@@ -106,7 +106,8 @@ async function loadUsers(){
   $("users").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
   const {ok,d}=await api("users");
   if(!ok){$("users").innerHTML='<div class="card">خطأ</div>';return;}
-  let h='<div class="card">عدد المستخدمين: <b>'+d.count+'</b> <small>(أحدث 300)</small></div>';
+  let h='<div class="card"><b>➕ إضافة شخص بالإيميل</b><div class="row"><input id="addu_em" type="email" placeholder="name@mail.com" dir="ltr" style="flex:1;min-width:170px"><button id="addu_go" class="g">إضافة وإرسال لينك</button></div><small>الحساب بيتعمل فورًا وبيتحسب في العداد، والشخص بيدخل بلينك على إيمه (صالح مرة واحدة و30 دقيقة) — من غير كود ولا باسورد.</small><div id="addu_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card">عدد المستخدمين: <b>'+d.count+'</b> <small>(أحدث 300)</small></div>';
   d.users.forEach(u=>{
     h+='<div class="card" data-sub="'+u.sub+'"><b dir="ltr">'+esc(u.name)+'</b> <span class="badge '+(u.plan==="paid"?"paid":"")+'">'+(u.plan==="paid"?"مدفوع"+(u.until?" لحد "+new Date(u.until*1000).toLocaleDateString("ar-EG"):""):"مجاني")+'</span>'+(u.banned?' <span class="badge ban">موقوف</span>':'')
      +'<br><small>سجّل: '+(u.created?new Date(u.created*1000).toLocaleDateString("ar-EG"):"-")+'</small>'
@@ -128,6 +129,18 @@ $("users").onclick=async e=>{
   if(a==="del")await api("delete",{sub});
   loadUsers();
 };
+$("users").addEventListener("click",async e=>{
+  const b=e.target.closest("#addu_go");if(!b)return;
+  const m=$("addu_msg"),em=$("addu_em").value.trim();
+  if(!em||em.indexOf("@")<0){m.textContent="❌ اكتب إيميل صحيح";return;}
+  b.disabled=true;m.textContent="⏳ جاري الإضافة والإرسال...";
+  const r=await api("adduser_email",{email:em});
+  b.disabled=false;
+  if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+  m.innerHTML="✅ اتضاف <b dir=\"ltr\">"+esc(r.d.email)+"</b> — "+(r.d.mode==="sent"?"اللينك اتبعت على إيمه دلوقتي":"اللينك في طابور الإرسال، ممكن يتأخر شوية")+(r.d.users?" | العداد بقى <b>"+r.d.users+"</b>":"");
+  $("addu_em").value="";
+  setTimeout(()=>loadUsers(),3000);
+});
 async function loadCodes(newList){
   const {ok,d}=await api("codes");if(!ok)return;
   const st={unused:"متاح",used:"مستخدم",expired:"منتهي"};
@@ -266,7 +279,7 @@ function pkform(p){
     if(r.ok)loadTop();else $("pk_m").textContent="❌ "+(r.d.error||"خطأ");};
   if(p.id)$("pk_cancel").onclick=()=>pkform();
 }
-const ACTAR={users:"فتح المستخدمين",clearrl:"فك حظر التسجيل",adsave:"حفظ إعلان",addel:"حذف إعلان",adcfgset:"إعدادات إعلان",topwallet:"تعديل محفظة",toptrial:"التجربة المجانية",topdays:"أيام التجربة",topmsgs:"رسائل التجربة",annset:"إعلان علوي",pkgsave:"حفظ باقة",pkgdel:"حذف باقة",topact:"عملية نت كونكت",socsave:"حفظ سوشيال",socdel:"حذف سوشيال",mailtplset:"حفظ قالب رسالة",remtplset:"حفظ قالب تذكير",mailtest:"إرسال رسالة تجريبية",remtest:"إرسال تذكير تجريبي",newcode:"إنشاء كود",setcfg:"حفظ إعدادات الخدمات",setplan:"تغيير باقة مستخدم",ban:"إيقاف/فك إيقاف مستخدم",delete:"حذف مستخدم",panel_save:"حفظ لوحة موقع",data_set:"حفظ بيانات موقع"};
+const ACTAR={users:"فتح المستخدمين",clearrl:"فك حظر التسجيل",adsave:"حفظ إعلان",addel:"حذف إعلان",adcfgset:"إعدادات إعلان",topwallet:"تعديل محفظة",toptrial:"التجربة المجانية",topdays:"أيام التجربة",topmsgs:"رسائل التجربة",annset:"إعلان علوي",pkgsave:"حفظ باقة",pkgdel:"حذف باقة",topact:"عملية نت كونكت",socsave:"حفظ سوشيال",socdel:"حذف سوشيال",mailtplset:"حفظ قالب رسالة",remtplset:"حفظ قالب تذكير",adduser_email:"إضافة مستخدم بالإيميل",mailtest:"إرسال رسالة تجريبية",remtest:"إرسال تذكير تجريبي",newcode:"إنشاء كود",setcfg:"حفظ إعدادات الخدمات",setplan:"تغيير باقة مستخدم",ban:"إيقاف/فك إيقاف مستخدم",delete:"حذف مستخدم",panel_save:"حفظ لوحة موقع",data_set:"حفظ بيانات موقع"};
 async function loadLog(){
   $("log").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
   const {ok,d}=await api("actlog");
