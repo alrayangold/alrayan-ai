@@ -245,6 +245,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
     <button type="button" id="adbtn">🎁 شوف إعلان واكسب صورة</button>
     <a href="/topup" id="topupbtn">💳 نت كونكت</a>
     <a href="/dashboard" id="dashbtn">📊 لوحتي</a>
+    <button type="button" id="invbtn" style="display:none">🎟️ دعوة أصدقاء (3)</button>
     <button type="button" id="redeem">🎟️ كود التفعيل</button>
     <hr>
     <a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a>
@@ -287,6 +288,12 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
     <button type="button" id="li" class="go">دخول</button>
     <button type="button" id="su" class="go" style="display:none">إنشاء الحساب</button>
     <p id="ae" class="err"></p>
+    <div id="wlbox" style="display:none;border-top:1px solid #2a2f3a;margin-top:12px;padding-top:12px">
+      <p class="note" style="margin:0 0 8px">الموقع مفتوح بالدعوة دلوقتي. لو معاكش دعوة، سيب إيميلك وهنبعتلك لينك أول ما يتم الموافقة.</p>
+      <div class="fld"><label for="wl_em">✉️ إيميلك</label><input id="wl_em" type="email" placeholder="name@example.com" dir="ltr" style="text-align:right"></div>
+      <button type="button" id="wl_go" class="go" style="background:#2a2f3a;color:#fff">سجّلني في قائمة الانتظار</button>
+      <p id="wl_msg" class="note" style="color:#f5c542"></p>
+    </div>
     <p class="note">بنحفظ رقمك ومحادثاتك، وكلمة السر مشفرة. التسجيل بيتأكد بكود على الإيميل، فاكتب إيميلك الصحيح، وافتكر رقمك وافتكر كلمة السر لأن مفيش استرجاع. <a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></p>
   </div>
 </div>
@@ -301,6 +308,15 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
 <div id="side" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6)">
   <div style="width:min(320px,85vw);height:100%;background:#171a21;padding:12px;overflow-y:auto;margin-right:0">
     <button type="button" id="newc" style="width:100%;margin-bottom:10px">➕ محادثة جديدة</button>
+    <div id="invbox" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px">
+      <div style="width:100%;max-width:380px;background:#171a21;border:1px solid #2a2f3a;border-radius:18px;padding:18px">
+        <b>🎟️ دعوة أصدقاء</b>
+        <p style="font-size:13px;color:#9aa3b2;line-height:1.8;margin:8px 0">اكتب إيميل صاحبك، وهو هيوصله لينك يدخل بيه الموقع. عندك <b id="inv_left">3</b> دعوات.</p>
+        <input id="inv_em" type="email" placeholder="friend@mail.com" dir="ltr" style="width:100%;padding:10px;border-radius:10px;border:1px solid #2a2f3a;background:#0f1115;color:#fff">
+        <div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="inv_go" style="flex:1">إرسال الدعوة</button><button type="button" id="inv_x">إلغاء</button></div>
+        <div id="inv_msg" style="font-size:13px;margin-top:10px;line-height:1.7"></div>
+      </div>
+    </div>
     <div id="hint" style="font-size:13px;color:#aaa;margin-bottom:8px"></div>
     <div id="convs"></div>
   </div>
@@ -693,6 +709,47 @@ let convId = newId();
 const _f = window.fetch.bind(window);
 window.fetch = async (...a) => { const r = await _f(...a); if (r.status === 401 && String(a[0]) !== "/account") showLogin(); return r; };
 async function hapi(body) { const r = await fetch("/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json(); }
+
+(async function () {
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inv_state" }) });
+    const d = await r.json();
+    if (r.ok && d.on) { $("wlbox").style.display = "block"; }
+  } catch (e) {}
+})();
+$("wl_go").onclick = async () => {
+  const em = $("wl_em").value.trim();
+  if (!em || em.indexOf("@") < 0) { $("wl_msg").textContent = "❌ اكتب إيميل صحيح"; return; }
+  $("wl_msg").textContent = "⏳ جاري التسجيل...";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wait_join", email: em }) });
+    const d = await r.json();
+    $("wl_msg").textContent = r.ok ? "✅ سجلناك (" + d.email + "). هنبعتلك لينك الدخول على إيميلك أول ما يتم القبول." : "❌ " + (d.error || "حصل خطأ");
+  } catch (e) { $("wl_msg").textContent = "مفيش اتصال بالسيرفر"; }
+};
+async function invStatus() {
+  try {
+    if (!me) { $("invbtn").style.display = "none"; return; }
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inv_info" }) });
+    const d = await r.json();
+    if (r.ok && d.on) { $("invbtn").style.display = "block"; $("invbtn").textContent = "🎟️ دعوة أصدقاء (" + d.left + ")"; $("inv_left").textContent = d.left; }
+    else { $("invbtn").style.display = "none"; }
+  } catch (e) { $("invbtn").style.display = "none"; }
+}
+$("invbtn").onclick = () => { $("invbox").style.display = "flex"; $("inv_msg").textContent = ""; invStatus(); };
+$("inv_x").onclick = () => { $("invbox").style.display = "none"; };
+$("inv_go").onclick = async () => {
+  const em = $("inv_em").value.trim();
+  if (!em || em.indexOf("@") < 0) { $("inv_msg").textContent = "❌ اكتب إيميل صحيح"; return; }
+  $("inv_msg").textContent = "⏳ جاري الإرسال...";
+  try {
+    const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "inv_send", email: em }) });
+    const d = await r.json();
+    if (!r.ok) { $("inv_msg").textContent = "❌ " + (d.error || "حصل خطأ"); return; }
+    $("inv_msg").textContent = "✅ الدعوة اتبعتت على " + d.email + " — فاضلك " + d.left + " دعوات.";
+    $("inv_em").value = ""; invStatus();
+  } catch (e) { $("inv_msg").textContent = "مفيش اتصال بالسيرفر"; }
+};
 function updateUI() {
   $("who").textContent = me ? "👤 " + me + ($("who").dataset.plan || "") : "";
   $("redeem").style.display = me ? "block" : "none";
@@ -700,13 +757,14 @@ function updateUI() {
   $("edlink").style.display = me ? "block" : "none";
   $("out").style.display = me ? "block" : "none";
   $("hint").textContent = me ? "محادثاتك محفوظة على حسابك." : "";
+  if (typeof invStatus === "function") invStatus();
 }
 function showLogin() { me = null; $("auth").style.display = "flex"; updateUI(); $("convs").innerHTML = ""; }
 async function acct(action) {
   $("ae").textContent = "";
   try {
     const r = await _f("/account", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value, email: $("aem").value }) });
+      body: JSON.stringify({ action, username: $("au").value, password: $("ap").value, email: $("aem").value, invite: (function(){try{return localStorage.getItem("alr_inv")||"";}catch(e){return "";}})() }) });
     const d = await r.json();
     if (d.pending) { showVerify(d); return; }
     if (!r.ok || !d.name) { $("ae").textContent = d.error || "حصل خطأ"; return; }
@@ -2193,6 +2251,19 @@ loop()}catch(e){}})();
     var a = document.getElementById("auth"); if (a) a.style.display = "flex";
     var e = document.getElementById("ae"); if (e) e.textContent = d.error || "اللينك مش صحيح";
     var s2 = document.getElementById("asub"); if (s2) s2.textContent = "دخول باللينك";
+  } catch (e) {}
+})();
+</script>
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), c = q.get("inv");
+    if (!c) return;
+    try { localStorage.setItem("alr_inv", c); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+    var sub = document.getElementById("asub");
+    if (sub) sub.textContent = "وصلتك دعوة 🎉 اعمل حساب جديد بنفس الإيميل اللي وصلك عليه اللينك";
+    setTimeout(function () { try { mode("sign"); } catch (e) {} }, 400);
   } catch (e) {}
 })();
 </script>
