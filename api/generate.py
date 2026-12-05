@@ -402,6 +402,9 @@ def notify_owner(kvf, sid, title, body, url):
 
 
 
+CERT_DEFAULTS = {'title': 'شهادة إتمام وتقدير', 'issuer': 'صادرة من الريان AI', 'tagline': 'يلا نتعلم', 'body': 'تقديرًا لاجتهاده وإتمامه التدريبات التعليمية في', 'seal': 'وكالة الريان جولد بلس | التقني محمد ياسر محمد', 'accent': '#d8b25c'}
+CERT_LESSONS = ['١) الطباعة والكلام على الشاشة', '٢) المتغيرات', '٣) الأرقام والحساب', '٤) النصوص وأدواتها', '٥) الشروط if', '٦) حلقة for', '٧) حلقة while', '٨) القوائم', '٩) القواميس', '١٠) الدوال', '١١) القيم المرجعة', '١٢) النصوص المتقدمة', '١٣) القوائم المتقدمة', '١٤) الأخطاء try/except', '١٥) المكاتب', '١٦) الصفوف والمجموعات', '١٧) أول أداة بواجهة (على الموبايل)', '١٨) الكلاسات', '١٩) الوراثة', '٢٠) الملفات', '٢١) JSON', '٢٢) الخوارزميات', '٢٣) lambda والترتيب الذكي', '٢٤) أول نافذة (tkinter)', '٢٥) أزرار وألوان', '٢٦) إدخال وعرض', '٢٧) الأتمتة', '٢٨) أدوات بيانات (CSV)', '٢٩) مشروع: آلة حاسبة', '٣٠) مشروع: برنامج مهام', '٣١) مشروع: بنك بالكلاسات', '٣٢) مشروع: محلل نصوص', '٣٣) المشروع الأخير: تطبيق مهام بواجهة']
+
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
@@ -750,6 +753,52 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
             return
+        if act in ("cert_config", "cert_issue", "cert_verify"):
+            defaults = CERT_DEFAULTS
+            try:
+                rr = self._kv(["GET", "cert:config"])
+                cfg = {**defaults, **json.loads(rr[0].get("result") or "{}")}
+                if act == "cert_config":
+                    return self._send({"config": cfg})
+                if act == "cert_verify":
+                    cid = str(body.get("id", "")).strip()
+                    if not re.fullmatch(r"RY-[a-f0-9]{32}", cid):
+                        return self._send({"valid": False})
+                    raw = self._kv(["GET", "cert:record:" + cid])[0].get("result")
+                    if not raw:
+                        return self._send({"valid": False})
+                    rec = json.loads(raw)
+                    # Public lookup deliberately omits name, account and personal sources.
+                    return self._send({"valid": True, "id": cid, "course": rec["course"],
+                                       "date": rec["date"], "issuer": rec["config"]["issuer"],
+                                       "agency": "وكالة الريان جولد بلس", "type": "شهادة إتمام تعليمية غير معتمدة أكاديميًا"})
+                sess = session_user(self.headers)
+                if not sess or not sess.get("sub"):
+                    return self._send({"error": "سجّل دخولك الأول", "login": True}, 401)
+                sub = str(sess["sub"])
+                lesson = str(body.get("lesson", ""))
+                if lesson != "all" and (not lesson.isdigit() or not 0 <= int(lesson) < len(CERT_LESSONS)):
+                    return self._send({"error": "درس غير صالح"}, 400)
+                raw = self._kv(["GET", "learn:" + sub])[0].get("result")
+                st = json.loads(raw or "{}")
+                done = st.get("done") or {}
+                indexes = range(len(CERT_LESSONS)) if lesson == "all" else [int(lesson)]
+                if not all(done.get(str(i) + ":" + str(j)) for i in indexes for j in range(2)):
+                    return self._send({"error": "كمّل تمريني الدرس الأول. شهادة المسار محتاجة كل التدريبات."}, 403)
+                name = re.sub(r"[\x00-\x1f<>]", "", str(body.get("name", ""))).strip()
+                if not 2 <= len(name) <= 80:
+                    return self._send({"error": "اكتب الاسم اللي عايزه على الشهادة (٢ إلى ٨٠ حرف)"}, 400)
+                from datetime import datetime, timezone, timedelta
+                rec = {"id": "RY-" + secrets.token_hex(16), "name": name,
+                       "course": "مسار تعلّم بايثون، ٣٣ درس" if lesson == "all" else CERT_LESSONS[int(lesson)],
+                       "date": datetime.now(timezone(timedelta(hours=2))).strftime("%Y-%m-%d"), "config": cfg}
+                # Only the signed-in requester receives the name-bearing record.
+                r = self._kv(["SET", "cert:record:" + rec["id"], json.dumps(rec, ensure_ascii=False)])
+                if not r or r[0].get("error") or r[0].get("result") != "OK":
+                    return self._send({"error": "تعذّر حفظ الشهادة، جرّب تاني"}, 503)
+                return self._send({"certificate": rec})
+            except Exception:
+                return self._send({"error": "خدمة الشهادات مش متاحة دلوقتي، جرّب تاني"}, 503)
         if act in ("learn_get", "learn_put"):
             sess = session_user(self.headers)
             if not sess or not sess.get("sub"):
