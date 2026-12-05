@@ -740,6 +740,27 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
             return
+        if act == "pytool_explain":
+            _c, _m = gate(self.headers, "chat")
+            if _c:
+                return self._send({"error": _m, "login": _c == 401}, _c)
+            if not os.environ.get("GEMINI_API_KEY"):
+                return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
+            try:
+                ec = str(body.get("code") or "")[:20000]
+                if not ec.strip():
+                    return self._send({"error": "مفيش كود أشرحه"}, 400)
+                en = str(body.get("name") or "").strip()[:60]
+                pr = ("دي أداة بايثون اسمها «%s». اشرحها لصاحبها بالعامية المصرية البسيطة، وهو مش مبرمج: "
+                      "١) الأداة بتعمل إيه في سطرين. ٢) بعد كده كل جزء من الكود بيعمل إيه، جزء جزء بالترتيب، "
+                      "واذكر اسم الدالة أو السطر اللي بتتكلم عنه. ٣) آخر حاجة: لو فيه حاجة لازم ياخد باله منها وهو بيعدّل "
+                      "(زي مكان الاسم أو النص أو الأرقام). مفيش كلام فلسفة، نقاط قصيرة واضحة، من غير كود زيادة."
+                      % (en or "من غير اسم")) + "\n\n" + ec
+                txt = gengame(pr, "", max_out=2200, system=PY_SYSTEM)
+                log_event("pytool_explain", en)
+                return self._send({"text": txt})
+            except Exception:
+                return self._send({"error": "مش قادر أشرحها دلوقتي، جرّب تاني"}, 500)
         if act in ("pytools", "pytool_get", "pytool_save", "pytool_del"):
             sess = session_user(self.headers)
             if not sess or not sess.get("sub"):
