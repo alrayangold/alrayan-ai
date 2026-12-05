@@ -1,4 +1,4 @@
-import json, os, re, hashlib, hmac, secrets, time, base64, binascii, urllib.request, urllib.parse
+import json, os, re, hashlib, hmac, secrets, time, base64, binascii, urllib.request, urllib.parse, urllib.error
 from http.server import BaseHTTPRequestHandler
 
 MAX_USERS = 2000
@@ -113,6 +113,135 @@ def deliver_link(to, link):
     item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": link, "t": int(time.time())})
     kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
     return "queued"
+
+
+# ================= الموظف: فحص الموقع دوريًا وإرسال تقرير =================
+EMP_SITE = "https://alrayan-ai.vercel.app"
+EMP_CHECKS = [("/", "الريان"), ("/learn.html", "learn"), ("/certificate.html", "شهادة"),
+              ("/py.html", "python"), ("/admin.html", "لوحة"), ("/topup.html", "نت كونكت"),
+              ("/account?pub=users", "users"), ("/api/account.py?pub=users", "users")]
+
+
+def _probe(path, marker=None):
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(EMP_SITE + path, headers={"User-Agent": "alrayan-employee/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = r.read(400000).decode("utf-8", "replace")
+            code = r.getcode()
+    except urllib.error.HTTPError as e:
+        return {"path": path, "ok": False, "code": e.code, "ms": int((time.time() - t0) * 1000), "why": "HTTP " + str(e.code)}
+    except Exception as e:
+        return {"path": path, "ok": False, "code": 0, "ms": int((time.time() - t0) * 1000), "why": "تعذر الوصول: " + str(e)[:80]}
+    ms = int((time.time() - t0) * 1000)
+    miss = bool(marker) and marker not in body
+    return {"path": path, "ok": (code == 200 and not miss), "code": code, "ms": ms,
+            "why": ("رجعت 200 بس مافيهاش العلامة المتوقعة" if miss else ""), "len": len(body)}
+
+
+def _mail(to, subject, text):
+    """Same sender as the daily report: Gmail API, then Brevo, then the relay queue."""
+    try:
+        gmail_send(to, subject, text)
+        return "sent"
+    except Exception:
+        pass
+    key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+    if key and frm:
+        try:
+            payload = {"sender": {"email": frm, "name": BRAND}, "to": [{"email": to}],
+                       "replyTo": {"email": frm, "name": BRAND}, "subject": subject, "textContent": text}
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                         {"api-key": key, "Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=8).read()
+            return "sent"
+        except Exception:
+            pass
+    item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": text[:1500], "t": int(time.time())})
+    kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
+    return "queued"
+
+
+def emp_review(bad):
+    """AI pass: real error or false alarm."""
+    if not bad:
+        return []
+    sysp = ("أنت مراجع تقني لموقع ويب. عندك نتائج فحص آلي لصفحات فشلت. "
+            "لكل عنصر قرر: خطأ حقيقي (real) ولا إنذار كاذب (false) - مثلاً الصفحة رجعت 200 "
+            "بس نص العلامة اللي بندور عليه اتغير، أو الفشل مؤقت. "
+            "رد بـ JSON فقط بالشكل: [{\"path\":\"...\",\"verdict\":\"real\"|\"false\",\"note\":\"سطر قصير\"}]")
+    try:
+        out = _gemini_text(sysp, json.dumps(bad, ensure_ascii=False), max_tokens=900, total=25)
+        m = re.search(r"\[.*\]", out or "", re.S)
+        return json.loads(m.group(0)) if m else []
+    except Exception:
+        return []
+
+
+def emp_report(now=None):
+    now = now or time.time()
+    res = [_probe(p, mk) for p, mk in EMP_CHECKS]
+    good = [r for r in res if r["ok"]]
+    bad = [r for r in res if not r["ok"]]
+    rev = {}
+    for x in emp_review(bad):
+        if isinstance(x, dict) and x.get("path"):
+            rev[str(x["path"])] = x
+    real = [r for r in bad if rev.get(r["path"], {}).get("verdict") != "false"]
+    false_alarms = [r for r in bad if rev.get(r["path"], {}).get("verdict") == "false"]
+    stamp = time.strftime("%Y-%m-%d %H:%M", time.gmtime(now + 7200))
+    lines = ["تقرير الموظف - " + BRAND, "الوقت: " + stamp + " (توقيت القاهرة)", "",
+             "فحصت " + str(len(res)) + " صفحة/خدمة على " + EMP_SITE, "",
+             "اللي شغال صح (" + str(len(good)) + "):"]
+    for r in good:
+        lines.append("- " + r["path"] + " - تمام (200 في " + str(r["ms"]) + " مللي)")
+    lines.append("")
+    lines.append("الأخطاء (" + str(len(real)) + "):")
+    if not real:
+        lines.append("- مفيش أخطاء حقيقية النهارده.")
+    for r in real:
+        note = rev.get(r["path"], {}).get("note") or r.get("why") or "فشل"
+        lines.append("- " + r["path"] + " - " + note + " (كود " + str(r["code"]) + "، " + str(r["ms"]) + " مللي)")
+    if false_alarms:
+        lines.append("")
+        lines.append("إنذارات كاذبة (" + str(len(false_alarms)) + ") - مش محتاجة تصليح:")
+        for r in false_alarms:
+            note = rev.get(r["path"], {}).get("note") or "الصفحة شغالة والعلامة اتغيرت"
+            lines.append("- " + r["path"] + " - " + note)
+    lines += ["", "ده فحص آلي + مراجعة AI، مش بديل عن تجربة بإيدك.", "", BRAND]
+    stats = {"pages": len(res), "ok": len(good), "bad": len(bad), "real": len(real), "false": len(false_alarms)}
+    return "تقرير الموظف - " + stamp, "\n".join(lines), stats
+
+
+def run_employee(now=None, force=False):
+    now = now or time.time()
+    try:
+        cfg = json.loads(kv(["GET", "emp:cfg"])[0].get("result") or "{}")
+    except Exception:
+        return {"skipped": "no-config"}
+    email = str(cfg.get("email") or "").strip().lower()
+    if not email or not EMAIL_RE.fullmatch(email):
+        return {"skipped": "no-email"}
+    if cfg.get("on") is False and not force:
+        return {"skipped": "off"}
+    lt = time.gmtime(now + 7200)
+    today = time.strftime("%Y-%m-%d", lt)
+    hm = time.strftime("%H:%M", lt)
+    want = str(cfg.get("time") or "09:00")
+    try:
+        last = kv(["GET", "emp:last"])[0].get("result")
+    except Exception:
+        last = None
+    if not force:
+        if last == today:
+            return {"skipped": "done-today"}
+        if hm < want:
+            return {"skipped": "not-yet"}
+    subject, text, stats = emp_report(now)
+    mode = _mail(email, subject, text)
+    kv(["SET", "emp:last", today, "EX", "172800"],
+       ["SET", "emp:lastres", json.dumps({"at": int(now), "stats": stats, "mode": mode}, ensure_ascii=False), "EX", "1209600"])
+    return {"ok": True, "mode": mode, "stats": stats, "subject": subject}
 
 
 def kv(*cmds):
@@ -304,6 +433,8 @@ class handler(BaseHTTPRequestHandler):
                     run_reminders(time.time())
                 if kv(["SET", "taskrun:last", "1", "NX", "EX", "60"])[0].get("result") == "OK":
                     run_due_tasks(time.time())
+                if kv(["SET", "emprun:last", "1", "NX", "EX", "300"])[0].get("result") == "OK":
+                    run_employee(time.time())
             except Exception:
                 pass
             ip = (self.headers.get("x-forwarded-for") or self.headers.get("x-real-ip") or "?").split(",")[0].strip()[:45]
@@ -475,6 +606,34 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "الإيميل ده مش متضاف"}, 404)
                 user = json.loads(su)
                 return self._send({"name": user.get("name") or mask(em)}, cookie=self._session(user, em))
+            if act in ("emp_get", "emp_set", "emp_run"):
+                apw = os.environ.get("ADMIN_PASSWORD") or ""
+                aus = os.environ.get("ADMIN_USER") or "mm"
+                okadm = bool(apw) and hmac.compare_digest(str(body.get("password", "")).encode(), apw.encode()) \
+                    and hmac.compare_digest(str(body.get("username", "")).encode(), aus.encode())
+                if not okadm:
+                    return self._send({"error": "unauthorized"}, 401)
+                if act == "emp_set":
+                    em = str(body.get("email", "")).strip().lower()
+                    if em and not EMAIL_RE.fullmatch(em):
+                        return self._send({"error": "اكتب إيميل صحيح"}, 400)
+                    tm = str(body.get("time", "09:00")).strip()
+                    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", tm):
+                        return self._send({"error": "اكتب الوقت بالشكل 09:00"}, 400)
+                    cfg = {"email": em, "time": tm, "on": bool(body.get("on", True))}
+                    kv(["SET", "emp:cfg", json.dumps(cfg, ensure_ascii=False)])
+                    return self._send({"ok": True, "cfg": cfg})
+                if act == "emp_run":
+                    return self._send(run_employee(time.time(), force=True))
+                try:
+                    cfg = json.loads(kv(["GET", "emp:cfg"])[0].get("result") or "{}")
+                except Exception:
+                    cfg = {}
+                last = kv(["GET", "emp:last"])
+                lres = kv(["GET", "emp:lastres"])
+                return self._send({"cfg": {"email": cfg.get("email", ""), "time": cfg.get("time", "09:00"), "on": cfg.get("on", True)},
+                                   "last": (last[0].get("result") if last else None),
+                                   "lastres": (json.loads(lres[0].get("result")) if lres and lres[0].get("result") else None)})
             raw = str(body.get("username", body.get("phone", ""))).strip()
             pw = str(body.get("password", ""))
             phone = norm_phone(raw)
