@@ -170,3 +170,36 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
   setTimeout(add,1200);
 })();
+
+/* ---- المساعد الشخصي: entry points ---- */
+(function(){
+  function add(){
+    try{
+      var bars=document.getElementById("topbars");
+      if(bars&&!document.getElementById("abar")){
+        var b=document.createElement("button");
+        b.type="button"; b.id="abar";
+        b.innerHTML='<span class="ic">🤖</span><span class="tx"><b>مساعدي الشخصي</b><small>شات بيفتكرك ويشغّل أدوات الموقع</small></span><span class="chev">‹</span>';
+        b.onclick=function(){location.href="/assistant.html";};
+        var q=document.getElementById("qbar");
+        if(q&&q.parentNode===bars){bars.insertBefore(b,q);}else{bars.appendChild(b);}
+      }
+      var tools=document.getElementById("tools");
+      if(tools&&!document.getElementById("atool")){
+        var a=document.createElement("a");
+        a.id="atool"; a.href="/assistant.html"; a.textContent="🤖 مساعدي الشخصي";
+        var qt=document.getElementById("qtool");
+        if(qt&&qt.parentNode===tools){tools.insertBefore(a,qt);}else{tools.appendChild(a);}
+      }
+      var more=document.getElementById("more");
+      if(more&&!document.getElementById("amore")){
+        var m=document.createElement("a");
+        m.id="amore"; m.href="/assistant.html"; m.textContent="🤖 مساعدي الشخصي";
+        var qm=document.getElementById("qmore");
+        if(qm&&qm.parentNode===more){more.insertBefore(m,qm);}else{more.appendChild(m);}
+      }
+    }catch(e){}
+  }
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
+  setTimeout(add,1300);
+})();
