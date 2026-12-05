@@ -204,7 +204,7 @@ button:disabled{opacity:.55}
         render();
       }).catch(function(){render();});
   }
-  sb.addEventListener("message",function(e){
+  window.addEventListener("message",function(e){
     var d=e.data||{};
     if(d.t==="out"){buf+=d.s||"";}
     else if(d.t==="err"){errbuf+=d.s||"";}
