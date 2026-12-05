@@ -86,6 +86,35 @@ def deliver_code(to, code):
 
 
 
+ML_TTL = 1800
+
+
+def deliver_link(to, link):
+    """Email a one-click login link. Returns 'sent' or 'queued'."""
+    subject = "دخول حسابك في " + BRAND
+    body = ("أهلاً،\n\nدوس على اللينك ده لدخول حسابك. اللينك صالح مرة واحدة ولمدة 30 دقيقة:\n\n"
+            + link + "\n\nلو مش إنت اللي طلبت الدخول، تجاهل الإيميل ده.\n\n" + BRAND)
+    try:
+        gmail_send(to, subject, body)
+        return "sent"
+    except Exception:
+        pass
+    key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+    if key and frm:
+        try:
+            payload = {"sender": {"email": frm, "name": BRAND}, "to": [{"email": to}],
+                       "replyTo": {"email": frm, "name": BRAND}, "subject": subject, "textContent": body}
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                                         {"api-key": key, "Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=6).read()
+            return "sent"
+        except Exception:
+            pass
+    item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": link, "t": int(time.time())})
+    kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
+    return "queued"
+
+
 def kv(*cmds):
     url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
     if not url or not tok:
@@ -418,13 +447,41 @@ class handler(BaseHTTPRequestHandler):
                 if isinstance(res, tuple):
                     return self._send(res[0], res[1])
                 return self._send(res)
+            if act == "magic_send":
+                em = str(body.get("email", body.get("username", ""))).strip().lower()
+                if not EMAIL_RE.fullmatch(em):
+                    return self._send({"error": "اكتب إيميل صحيح"}, 400)
+                if rate("rl:ml:ip:" + ip, 12, 900) or rate("rl:ml:e:" + em, 6, 900):
+                    return self._send({"error": "طلبت لينك كتير، جرّب بعد شوية"}, 429)
+                if not int(kv(["EXISTS", "user:" + em])[0].get("result") or 0) and not int(kv(["EXISTS", "mlx:" + em])[0].get("result") or 0):
+                    return self._send({"error": "الإيميل ده مش متضاف، كلّم الإدارة"}, 404)
+                tok = secrets.token_urlsafe(32)
+                kv(["SET", "ml:" + hashlib.sha256(tok.encode()).hexdigest(), em, "EX", str(ML_TTL)])
+                link = "https://alrayan-ai.vercel.app/?ml=" + tok
+                return self._send({"sent": True, "email": mask_email(em), "mode": deliver_link(em, link)})
+            if act == "magic_login":
+                tok = str(body.get("token", "")).strip()
+                if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", tok):
+                    return self._send({"error": "اللينك مش صحيح"}, 400)
+                if rate("rl:mlogin:ip:" + ip, 40, 900):
+                    return self._send({"error": "محاولات كتير، جرّب بعد شوية"}, 429)
+                mkey = "ml:" + hashlib.sha256(tok.encode()).hexdigest()
+                em = kv(["GET", mkey])[0].get("result")
+                if not em:
+                    return self._send({"error": "اللينك انتهى أو اتستخدم قبل كده، اطلب لينك جديد"}, 401)
+                kv(["DEL", mkey])
+                su = kv(["GET", "user:" + em])[0].get("result")
+                if not su:
+                    return self._send({"error": "الإيميل ده مش متضاف"}, 404)
+                user = json.loads(su)
+                return self._send({"name": user.get("name") or mask(em)}, cookie=self._session(user, em))
             raw = str(body.get("username", body.get("phone", ""))).strip()
             pw = str(body.get("password", ""))
             phone = norm_phone(raw)
             username = phone or raw.lower()
             if act == "signup" and not phone:
                 return self._send({"error": "اكتب رقم موبايل مصري صحيح (مثال 01012345678)"}, 400)
-            if not phone and not re.fullmatch(r"[a-z0-9_.-]{3,30}", username):
+            if not phone and not re.fullmatch(r"[a-z0-9_.-]{3,30}", username) and not EMAIL_RE.fullmatch(username):
                 return self._send({"error": "رقم الموبايل مش صحيح، اكتبه بالشكل ده: 01012345678"}, 400)
             if act == "signup":
                 email = str(body.get("email", "")).strip().lower()
