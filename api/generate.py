@@ -56,6 +56,13 @@ GAME3D_SYSTEM = ("You are an expert 3D game developer. Given a description (usua
 
 GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
 
+EXPLAIN_SYSTEM = ("إنت بتشرح كود بايثون لصاحبه اللي مش مبرمج، بالعامية المصرية البسيطة. "
+                  "مهم: متكتبش كود جديد ولا تعيد كتابة الكود ولا ترجع كود خالص — الشرح بس بالكلام. "
+                  "الشكل: أول سطرين: الأداة بتعمل إيه. بعد كده نقاط قصيرة، كل نقطة تقول جزء من الكود "
+                  "(اسم الدالة أو المتغير) بيعمل إيه. وآخر نقطة: أهم حاجة ياخد باله منها لو عايز يعدّل. "
+                  "من غير مصطلحات معقدة.")
+
+
 PY_SYSTEM = ("You are an expert Python developer. Given a description (usually Arabic), produce ONE complete, "
              "self-contained Python 3 script implementing a useful phone tool. STRICT RULES: prefer the Python standard "
              "library, but you MAY use popular libraries when they clearly help (numpy, pandas, matplotlib, Pillow, bs4): the "
@@ -756,7 +763,7 @@ class handler(BaseHTTPRequestHandler):
                       "واذكر اسم الدالة أو السطر اللي بتتكلم عنه. ٣) آخر حاجة: لو فيه حاجة لازم ياخد باله منها وهو بيعدّل "
                       "(زي مكان الاسم أو النص أو الأرقام). مفيش كلام فلسفة، نقاط قصيرة واضحة، من غير كود زيادة."
                       % (en or "من غير اسم")) + "\n\n" + ec
-                txt = gengame(pr, "", max_out=2200, system=PY_SYSTEM)
+                txt = gengame(pr, "", max_out=1400, system=EXPLAIN_SYSTEM)
                 log_event("pytool_explain", en)
                 return self._send({"text": txt})
             except Exception:
