@@ -229,11 +229,12 @@ function finish(){
     } else {
       var remain = 0;
       for(var i=0;i<LESSONS[idx].exs.length;i++){ if(!done[key(idx,i)]) remain++; }
-      v.innerHTML = "<b>✅ صح كده بالظبط!</b><div class='hint'>فاضل " + remain + " تمرين في الدرس ده عشان الدرس اللي بعده يتفتح.</div>";
+      var ne = firstUndone(idx);
+      v.innerHTML = "<b>✅ صح كده بالظبط!</b><div class='hint'>فاضل " + remain + " تمرين في الدرس ده عشان الدرس اللي بعده يتفتح.</div>" +
+        (ne !== ex ? '<div class="row"><button class="s" id="nextEx">التمرين اللي بعده ←</button></div>' : "");
+      if(ne !== ex){ $("nextEx").onclick = function(){ ex = ne; render(); }; }
       $("next").style.display = "none";
     }
-    var ne = firstUndone(idx);
-    if(ne !== ex && !allDone){ ex = ne; setTimeout(render, 1200); }
   } else {
     v.className = "verdict bad";
     var g = got ? esc(got) : "(فاضي)";
