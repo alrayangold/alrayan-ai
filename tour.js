@@ -210,6 +210,7 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
     if(location.pathname.replace(/\/$/, "")==="/topup") return;
     var bars=document.getElementById("topbars");
     if(bars&&!document.getElementById("learnbar")){
+      var style=document.createElement("style");style.textContent="#learnbar{flex:0 0 auto!important;min-width:146px!important;width:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:10px!important}#learnbar .tx{display:block!important}#learnbar .tx b{display:block!important;font-size:14px!important;white-space:nowrap!important}#learnbar .tx small,#learnbar .chev{display:none!important}";document.head.appendChild(style);
       var b=document.createElement("button");b.type="button";b.id="learnbar";
       b.innerHTML='<span class="ic">🎓</span><span class="tx"><b>تعلّم بايثون</b><small>ابدأ من الصفر، شرح خطوة بخطوة وتدريبات وشهادات</small></span><span class="chev">‹</span>';
       b.onclick=function(){location.href="/learn.html";};
