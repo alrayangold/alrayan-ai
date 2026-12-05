@@ -6,6 +6,38 @@ SYSTEM = ("أنت «الريان AI»، المساعد الذكي لوكالة �
           "ولا تخترع معلومات، وتقول بصراحة لو مش عارف. "
           "تساعد في البرمجة والتصميم والكتابة والدراسة وحل المشكلات.")
 
+ASST_NOTE = ("\n\nإنت كمان المساعد الشخصي على موقع الريان AI، وبتفتكر المستخدم بين الزيارات. "
+             "لو المستخدم قال معلومة ثابتة عنه (اسمه، شغله، مدينته، أسلوبه، تفضيلاته، مشاريعه، أدوات بيستخدمها) "
+             "اكتب في آخر ردك سطر واحد بالشكل: [[MEMO: المعلومة]] — السطر ده بيتشال قبل ما يظهر للمستخدم. "
+             "متكتبش السطر لو مفيش معلومة جديدة، ومتكررش معلومة قديمة، ومتكتبش أكتر من سطر واحد.")
+
+
+def asst_sys(mem):
+    s = SYSTEM + ASST_NOTE
+    if mem:
+        s += "\n\nاللي فاكره عنه لحد دلوقتي:\n" + str(mem)[:1500]
+    return s
+
+
+def asst_finish(reply, asst, sub, mem, hist, last_txt):
+    """Strip [[MEMO: ...]] markers, save memory + last turns per user. Never raises."""
+    if not asst:
+        return reply
+    try:
+        memos = re.findall(r"\[\[MEMO:\s*([^\]]{3,300})\]\]", reply)
+        reply = re.sub(r"\[\[MEMO:.*?\]\]", "", reply, flags=re.S).strip()
+        if sub:
+            if memos:
+                new = (str(mem) + "\n" + "\n".join(m.strip() for m in memos)).strip()[-1600:]
+                kv(["SET", "asst:mem:" + sub, json.dumps(new, ensure_ascii=False)])
+            h = (hist + [{"role": "user", "text": str(last_txt)[:800]},
+                         {"role": "assistant", "text": str(reply)[:800]}])[-16:]
+            kv(["SET", "asst:hist:" + sub, json.dumps(h, ensure_ascii=False), "EX", "2592000"])
+    except Exception:
+        pass
+    return reply
+
+
 def kv(*cmds):
     """Best-effort Redis REST pipeline; never raises."""
     url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
@@ -151,13 +183,13 @@ def ask_search(history, results):
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
-def ask(history, image=None):
+def ask(history, image=None, mem=None):
     contents = [{"role": "user" if m["role"] == "user" else "model",
                  "parts": [{"text": str(m["text"])[:4000]}]} for m in history[-20:]]
-    sysx = SYSTEM
+    sysx = SYSTEM if mem is None else asst_sys(mem)
     if image and contents and contents[-1]["role"] == "user":
         contents[-1]["parts"].insert(0, {"inline_data": {"mime_type": image[0], "data": image[1]}})
-        sysx = SYSTEM + VISION_NOTE
+        sysx = (SYSTEM if mem is None else asst_sys(mem)) + VISION_NOTE
     payload = {"system_instruction": {"parts": [{"text": sysx}]}, "contents": contents}
     data = gpost(payload, 20, 55)
     return data["candidates"][0]["content"]["parts"][0]["text"]
@@ -330,6 +362,32 @@ class handler(BaseHTTPRequestHandler):
             return self._send({"error": _m, "login": _c == 401}, _c)
         if not os.environ.get("GEMINI_API_KEY"):
             return self._send({"error": "مفتاح GEMINI_API_KEY مش متظبط على السيرفر"}, 500)
+        asst = bool(body.get("assistant"))
+        sub, mem, hist = "", "", []
+        if asst:
+            _s = session_user(self.headers) or {}
+            sub = str(_s.get("sub") or "")
+            if sub:
+                _r = kv(["GET", "asst:mem:" + sub], ["GET", "asst:hist:" + sub]) or [None, None]
+                try:
+                    mem = json.loads((_r[0] or {}).get("result") or '""') or ""
+                except Exception:
+                    mem = ""
+                try:
+                    hist = json.loads((_r[1] or {}).get("result") or "[]") or []
+                except Exception:
+                    hist = []
+            if body.get("action") == "load":
+                return self._send({"mem": mem, "history": hist})
+            if body.get("action") == "forget":
+                kv(["DEL", "asst:mem:" + sub, "asst:hist:" + sub])
+                return self._send({"mem": "", "history": []})
+            if isinstance(body.get("hist"), list):
+                try:
+                    hist = [{"role": "user" if str(x.get("role")) == "user" else "assistant",
+                             "text": str(x.get("text"))[:800]} for x in body["hist"] if isinstance(x, dict)][-16:]
+                except Exception:
+                    pass
         if image and body.get("edit"):
             try:
                 url, note = edit_image(image, str(history[-1]["text"]))
@@ -358,7 +416,7 @@ class handler(BaseHTTPRequestHandler):
             results = web_search(last_txt)
             if results:
                 try:
-                    reply = ask_search(history, results)
+                    reply = asst_finish(ask_search(history, results), asst, sub, mem, hist, last_txt)
                     try:
                         log_event("search", last_txt)
                     except Exception:
@@ -370,7 +428,7 @@ class handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
         try:
-            reply = ask(history, image)
+            reply = asst_finish(ask(history, image, mem if asst else None), asst, sub, mem, hist, last_txt)
             try:
                 log_event("vision" if image else "chat", str(history[-1]["text"]))
             except Exception:
