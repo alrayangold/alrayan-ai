@@ -57,9 +57,11 @@ pre#code{direction:ltr;text-align:left;background:#171a21;padding:10px;border-ra
 let code="";let ansQ=[];let running=false;const $=i=>document.getElementById(i);
 function tprint(t,cls){const s=document.createElement("span");if(cls)s.className=cls;s.textContent=t;$("term").appendChild(s);$("term").scrollTop=$("term").scrollHeight;}
 let runError=false;
+let runnerReady=false,pendingRun=null;
 self.onmessage=e=>{
   if(e.source!==$("sb").contentWindow)return;
   const d=e.data||{};
+  if(d.t==="ready"){runnerReady=true;if(pendingRun){$("sb").contentWindow.postMessage(pendingRun,"*");pendingRun=null;}return;}
   if(d.t==="out")tprint(d.s);
   else if(d.t==="err"||d.t==="engine_error"){runError=true;tprint(d.s,"err");}
   else if(d.t==="sys")tprint(d.s,"sys");
@@ -67,6 +69,7 @@ self.onmessage=e=>{
 };
 async function gen(edit){
   const d=$("d").value.trim();if(!d){$("st").textContent="اكتب وصف الأداة الأول";return;}
+  code=$("tcode").value||code;
   if(edit&&!code){$("st").textContent="اعمل أداة الأول وبعدين عدّلها";return;}
   $("st").textContent=edit?"⏳ بعدّل الأداة... ثواني":"⏳ بكتب كود الأداة... ثواني";$("go").disabled=$("ed").disabled=true;
   try{
@@ -91,7 +94,8 @@ function runPy(){
   ansQ=$("ans").value.split("\n").map(x=>x.trim()).filter(Boolean);
   $("st").textContent="⚙️ الأداة شغالة في البيئة المعزولة...";$("rn").disabled=true;running=true;
   $("term").innerHTML="";tprint("▶️ شغّال...\n","sys");
-  $("sb").contentWindow.postMessage({t:"run",code:code,answers:ansQ},"*");
+  pendingRun={t:"run",code:code,answers:ansQ};
+  if(runnerReady){$("sb").contentWindow.postMessage(pendingRun,"*");pendingRun=null;}else{setTimeout(()=>{if(pendingRun){$("sb").contentWindow.postMessage(pendingRun,"*");pendingRun=null;}},1500);}
 }
 let tid="";
 function setCode(c){code=c||"";$("tcode").value=code;$("code").textContent=code;}
