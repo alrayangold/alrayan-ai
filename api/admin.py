@@ -126,6 +126,8 @@ def alog(user, act, body):
     kv(["LPUSH", "adminlog", item], ["LTRIM", "adminlog", "0", "499"])
 
 
+CERT_DEFAULTS = {'title': 'شهادة إتمام وتقدير', 'issuer': 'صادرة من الريان AI', 'tagline': 'يلا نتعلم', 'body': 'تقديرًا لاجتهاده وإتمامه التدريبات التعليمية في', 'seal': 'وكالة الريان جولد بلس | التقني محمد ياسر محمد', 'accent': '#d8b25c'}
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
@@ -159,6 +161,30 @@ class handler(BaseHTTPRequestHandler):
             kv(["INCR", "admin:fail"], ["EXPIRE", "admin:fail", "900"])
             return self._send({"error": "wrong username or password"}, 401)
         act = body.get("action", "stats")
+        if act in ("certcfg_get", "certcfg_set"):
+            if act == "certcfg_get":
+                try:
+                    r = kv(["GET", "cert:config"])
+                    cfg = json.loads(r[0].get("result") or "{}")
+                    return self._send({"config": {**CERT_DEFAULTS, **cfg}})
+                except Exception:
+                    return self._send({"error": "تعذّر تحميل إعدادات الشهادة"}, 503)
+            cfg = body.get("config")
+            if not isinstance(cfg, dict):
+                return self._send({"error": "بيانات غير صالحة"}, 400)
+            import re as _re
+            clean = {k: str(cfg.get(k, v)).strip()[:(240 if k == "body" else 100)] for k, v in CERT_DEFAULTS.items()}
+            if not _re.fullmatch(r"#[a-fA-F0-9]{6}", clean["accent"]):
+                return self._send({"error": "لون غير صالح"}, 400)
+            text = " ".join(clean.values())
+            if any(word in text for word in ("مباحث", "شرطة", "حكوم", "معتمد", "وزار", "أكبر مؤسسة", "اكبر مؤسسة", "بالتعاون")):
+                return self._send({"error": "استخدم اسم الوكالة والريان AI فقط، من غير جهة رسمية أو اعتماد أو شريك غير موثق"}, 400)
+            r = kv(["SET", "cert:config", json.dumps(clean, ensure_ascii=False)])
+            if not r or r[0].get("result") != "OK":
+                return self._send({"error": "الحفظ فشل، جرّب تاني"}, 503)
+            alog(user, "certcfg_set", {"name": "certificate template"})
+            return self._send({"ok": True, "config": clean})
+
         if act in ("dailyrep", "dailyrep_send"):
             now = int(time.time())
             day = time.strftime("%Y-%m-%d", time.gmtime())
