@@ -24,6 +24,25 @@ pre#code{direction:ltr;text-align:left;background:#171a21;padding:10px;border-ra
 <textarea id="d" placeholder="مثال: أداة تحسبلي قسط القرض بالشهر، تسألني عن المبلغ والمدة والفايدة وتطلعلي جدول الأقساط"></textarea>
 <div class="row"><button id="go">✨ اعمل الأداة</button><button id="ed" class="s">✏️ عدّل بالكلام</button></div>
 <div id="st"></div>
+<div style="background:#171a21;border:1px solid #2a2f3a;border-radius:12px;padding:10px;margin:10px 0">
+  <div style="font-size:14px;color:#f5c542;margin-bottom:6px">📂 أدواتي المحفوظة</div>
+  <div class="row" style="margin:0 0 8px">
+    <select id="tlist" style="flex:2 1 0;min-width:0;padding:10px;border-radius:10px;background:#0f1115;color:#eee;border:1px solid #2a2f3a;font-family:inherit"><option value="">— اختار أداة —</option></select>
+    <button id="tload" class="s" style="flex:1 1 0">فتح</button>
+    <button id="tdel" class="s" style="flex:0 0 56px">🗑️</button>
+  </div>
+  <div class="row" style="margin:0 0 8px">
+    <input id="tname" placeholder="اسم الأداة" style="flex:2 1 0;min-width:0;padding:10px;border-radius:10px;background:#0f1115;color:#eee;border:1px solid #2a2f3a;font-family:inherit;font-size:14px">
+    <button id="tsave" class="g" style="flex:1 1 0">💾 احفظ</button>
+  </div>
+  <div class="row" style="margin:0 0 8px">
+    <button id="tup" class="s" style="flex:1 1 0">📤 ارفع ملف .py</button>
+    <button id="texp" style="flex:1 1 0">🧠 اشرح الأداة</button>
+  </div>
+  <input type="file" id="tfile" accept=".py,text/x-python,text/plain" style="display:none">
+  <div id="expl" style="display:none;background:#0b0d10;border:1px solid #2a2f3a;border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;line-height:1.9;white-space:pre-wrap"></div>
+  <textarea id="tcode" spellcheck="false" placeholder="كود الأداة — تقدر تعدّله بنفسك هنا وتضغط «احفظ»، والتعديل هو اللي هيشتغل." style="min-height:170px;direction:ltr;text-align:left;font-family:monospace;font-size:13px"></textarea>
+</div>
 <div id="term"><span class="sys">🖥️ الشاشة دي هتشتغل فيها الأداة. اعمل أداة الأول وبعدين اضغط «شغّل».</span>
 </div>
 <textarea id="ans" style="min-height:44px;font-size:14px" placeholder="لو الأداة هتسألك أسئلة: اكتب الإجابات هنا بالترتيب قبل التشغيل، كل إجابة في سطر"></textarea>
@@ -53,13 +72,16 @@ async function gen(edit){
     if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=$("ed").disabled=false;return;}
     const j=await r.json();
     if(!j.code){$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=$("ed").disabled=false;return;}
-    code=j.code;$("code").textContent=code;
+    setCode(j.code);
+    if(!$("tname").value.trim())$("tname").value=d.slice(0,50);
+    tSave(true);
     $("st").textContent="✅ الأداة جاهزة — اضغط «شغّل الأداة»! عايز تغيّر حاجة؟ اكتبها واضغط «عدّل بالكلام».";
     tprint("\n🐍 الأداة اتكتبت. اضغط ▶️ شغّل عشان تبدأ.\n","sys");
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
   $("go").disabled=$("ed").disabled=false;
 }
 function runPy(){
+  code=$("tcode").value||code;
   if(!code){$("st").textContent="اعمل أداة الأول";return;}
   if(running)return;
   ansQ=$("ans").value.split("\n").map(x=>x.trim()).filter(Boolean);
@@ -67,10 +89,32 @@ function runPy(){
   $("term").innerHTML="";tprint("▶️ شغّال...\n","sys");
   $("sb").contentWindow.postMessage({t:"run",code:code,answers:ansQ},"*");
 }
+let tid="";
+function setCode(c){code=c||"";$("tcode").value=code;$("code").textContent=code;}
+function tapi(action,extra){
+  return fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action:action},extra||{}))}).then(r=>r.json().then(j=>Object.assign(j,{__c:r.status})));
+}
+function tlist(){
+  return tapi("pytools",{}).then(j=>{
+    const sel=$("tlist");sel.innerHTML='<option value="">— اختار أداة —</option>';
+    (j.tools||[]).forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name;sel.appendChild(o);});
+    if(tid)sel.value=tid;
+    if(j.__c===401){$("st").innerHTML='سجّل دخول عشان أدواتك تتحفظ: <a href="/">الصفحة الرئيسية</a>';}
+  }).catch(()=>{});
+}
+function tSave(silent){
+  const nm=$("tname").value.trim(),cd=$("tcode").value;
+  if(!cd.trim()){$("st").textContent="مفيش كود لسه";return Promise.resolve();}
+  return tapi("pytool_save",{id:tid,name:nm,code:cd}).then(j=>{
+    if(j.id){tid=j.id;if(!nm)$("tname").value=j.name;}
+    if(!silent)$("st").textContent=j.error?("مش اتحفظ: "+j.error):"اتحفظ ✅ — التعديل ده هو اللي هيشتغل";
+    tlist();
+  }).catch(()=>{if(!silent)$("st").textContent="مفيش اتصال، جرّب تاني";});
+}
 $("go").onclick=()=>gen(false);
 $("ed").onclick=()=>gen(true);
 $("rn").onclick=runPy;
-$("newb").onclick=()=>{code="";$("d").value="";$("code").textContent="";$("term").innerHTML='<span class="sys">🖥️ أداة جديدة. اوصف اللي عايزه واضغط «اعمل الأداة».</span>';$("st").textContent="";};
+$("newb").onclick=()=>{tid="";$("tname").value="";setCode("");$("d").value="";$("term").innerHTML='<span class="sys">🖥️ أداة جديدة. اوصف اللي عايزه واضغط «اعمل الأداة».</span>';$("st").textContent="";};
 const HDR='# -*- coding: utf-8 -*-\n# اتعملت بالريان AI\n# ⚠️ كود متولّد بالذكاء الاصطناعي — راجعه الأول قبل ما تشغّله\n# السطور دي بتثبّت المكتبات الناقصة لوحدها على Pydroid/Termux\nimport subprocess as _sp,sys as _sys,importlib as _il,re as _re\n_nm={"cv2":"opencv-python","PIL":"pillow","sklearn":"scikit-learn","yaml":"pyyaml","bs4":"beautifulsoup4"}\n_std=getattr(_sys,"stdlib_module_names",frozenset())\nfor _m in sorted(set(_re.findall(r"^\\s*(?:import|from)\\s+([A-Za-z_]\\w*)",open(__file__,encoding="utf-8").read(),_re.M))):\n    if _m in _std or _m.startswith("_"): continue\n    try: _il.import_module(_m)\n    except ImportError:\n        print("بيثبّت المكتبة:",_m)\n        try: _sp.check_call([_sys.executable,"-m","pip","install",_nm.get(_m,_m)])\n        except Exception as _e: print("مش قادر أثبّت",_m,"—",_e)\n\n';
 $("dl").onclick=()=>{if(!code){$("st").textContent="مفيش أداة لسه";return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([HDR+code],{type:"text/x-python"}));a.download="tool.py";a.click();};
 $("cp").onclick=async()=>{
@@ -80,6 +124,51 @@ $("cp").onclick=async()=>{
   if(!ok){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand("copy");ta.remove();}catch(e){}}
   $("st").textContent=ok?"اتنسخ الكود كامل ✅ ("+txt.length+" حرف) — راجعه الأول وبعدين الصقه في Pydroid أو أي حتة":"مقدرتش أنسخ تلقائي — افتح 👁️ الكود وحدّده كله بنفسك";
 };
-$("sh").onclick=()=>{$("code").style.display=$("code").style.display==="none"?"block":"none";};
+$("sh").onclick=()=>{$("tcode").style.display=$("tcode").style.display==="none"?"block":"none";};
+$("tload").onclick=()=>{
+  const id=$("tlist").value;if(!id){$("st").textContent="اختار أداة من القائمة الأول";return;}
+  tapi("pytool_get",{id:id}).then(j=>{
+    if(j.error){$("st").textContent=j.error;return;}
+    tid=j.id;$("tname").value=j.name||"";setCode(j.code||"");
+    $("st").textContent="اتفتحت: "+(j.name||"أداة")+" — عدّل الاسم أو الكود واضغط احفظ، وبعدين شغّل.";
+    $("term").innerHTML='<span class="sys">🖥️ اضغط «شغّل الأداة» بعد الحفظ.</span>';
+  }).catch(()=>{$("st").textContent="مفيش اتصال، جرّب تاني";});
+};
+$("tsave").onclick=()=>tSave(false);
+$("tdel").onclick=()=>{
+  const id=$("tlist").value||tid;if(!id){$("st").textContent="اختار أداة الأول";return;}
+  if(!confirm("تمسح الأداة دي خالص؟"))return;
+  tapi("pytool_del",{id:id}).then(j=>{
+    if(j.ok){if(id===tid){tid="";$("tname").value="";setCode("");}$("st").textContent="اتمسحت";tlist();}
+    else $("st").textContent=j.error||"مش موجودة";
+  }).catch(()=>{});
+};
+$("tlist").onchange=()=>{$("tlist").value&&$("tload").onclick();};
+$("tup").onclick=()=>$("tfile").click();
+$("tfile").onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(f.size>80000){$("st").textContent="الملف كبير قوي (أكبر من ٨٠ كيلو) — قصّره الأول";return;}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    tid="";
+    setCode(String(rd.result||""));
+    $("tname").value=f.name.replace(/\.py$/i,"").slice(0,60);
+    $("st").textContent="الملف اتقرا ✅ — بتحفظه في أدواتك...";
+    tSave(true).then(()=>{$("st").textContent="الملف بقى في أدواتك ✅ — عدّل الاسم أو الكود واضغط احفظ، وبعدين شغّل.";});
+  };
+  rd.readAsText(f,"utf-8");
+  e.target.value="";
+};
+$("texp").onclick=()=>{
+  const cd=$("tcode").value||code;
+  if(!cd.trim()){$("st").textContent="افتح أداة الأول أو ارفع ملف";return;}
+  const box=$("expl");box.style.display="block";box.textContent="⏳ بقرا الكود وبجهّز الشرح...";
+  $("texp").disabled=true;
+  tapi("pytool_explain",{name:$("tname").value,code:cd}).then(j=>{
+    box.textContent=j.text||j.error||"مش قادر أشرحها دلوقتي";
+    $("texp").disabled=false;
+  }).catch(()=>{box.textContent="مفيش اتصال بالسيرفر، جرّب تاني";$("texp").disabled=false;});
+};
+tlist();
 </script><script src="/tour.js" defer></script>
 </body></html>
