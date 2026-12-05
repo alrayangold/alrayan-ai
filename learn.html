@@ -17,17 +17,25 @@ a{color:#8ab4f8;text-decoration:none}
 .wrap{max-width:900px;margin:0 auto;padding:14px 12px 60px}
 h1{font-size:20px;color:var(--gold);text-align:center;margin:10px 0 4px}
 .sub{text-align:center;color:var(--mut);font-size:13.5px;margin:0 0 14px;line-height:1.9}
-.lessons{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.lvl{margin:14px 0 4px;font-size:13.5px;color:var(--gold);font-weight:700;display:flex;align-items:center;gap:8px}
+.lvl .bar{flex:1;height:1px;background:var(--bd)}
+.lessons{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
 .lbtn{flex:0 0 auto;background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .lbtn.on{background:var(--gold);color:#1a1408;border-color:transparent;font-weight:700}
 .lbtn.done{border-color:#2e6b45;color:var(--ok)}
+.lbtn.lock{opacity:.6;cursor:not-allowed}
 .card{background:var(--p2);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 .card h2{font-size:16.5px;margin:0 0 8px;color:var(--gold)}
 .explain{font-size:14.5px;line-height:2;color:#dfe4ec}
 .explain code,.task code{background:#0b0d10;border:1px solid var(--bd);border-radius:6px;padding:1px 5px;font-size:13px;direction:ltr;display:inline-block}
 pre.sample{direction:ltr;text-align:left;background:#0b0d10;border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:13px;overflow:auto;margin:8px 0}
+.exs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.ebtn{background:var(--p3);border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.ebtn.on{background:#8ab4f8;color:#0b0d10;font-weight:700;border-color:transparent}
+.ebtn.ok{border-color:#2e6b45;color:var(--ok)}
 .task{background:#131722;border:1px dashed #3a4152;border-radius:12px;padding:12px;margin-top:10px;font-size:14.5px;line-height:1.95}
-textarea{width:100%;min-height:150px;direction:ltr;text-align:left;font-family:monospace;font-size:13.5px;background:#0b0d10;border:1px solid var(--bd);border-radius:10px;color:#eee;padding:10px;color-scheme:dark}
+.task ol{margin:8px 0 0;padding-inline-start:20px}
+textarea{width:100%;min-height:150px;direction:ltr;text-align:left;font-family:monospace;font-size:13.5px;background:#0b0d10;border:1px solid var(--bd);border-radius:10px;color:#eee;padding:10px;color-scheme:dark;margin-top:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 button{font-family:inherit;font-size:14px;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;background:var(--gold);color:#1a1408;font-weight:700}
 button.s{background:#8ab4f8;color:#0b0d10}
@@ -39,6 +47,10 @@ button:disabled{opacity:.55}
 .verdict.bad{display:block;background:#2a1414;border:1px solid #6b2e2e;color:#ffd9d4}
 .verdict .hint{color:#ffe9a8;margin-top:6px}
 .tip{color:var(--mut);font-size:12.5px;line-height:1.8;margin-top:8px}
+.locked{background:#1a1620;border:1px solid #4a3a2a;border-radius:12px;padding:14px;color:#ffd9a8;font-size:14.5px;line-height:1.9;display:none}
+.road{background:#131722;border:1px dashed #3a4152;border-radius:12px;padding:12px;margin-top:6px;font-size:13.5px;color:#dfe4ec;line-height:2}
+.road b{color:var(--gold)}
+.chk{font-size:14px;line-height:2;margin-top:8px}
 </style>
 </head>
 <body>
@@ -49,223 +61,255 @@ button:disabled{opacity:.55}
   <span class="pill" id="prog">0 / 0</span>
 </div>
 <div class="wrap">
-  <h1>🐍 تعلّم بايثون من الصفر</h1>
-  <p class="sub">كل درس: شرح قصير بالمصري، وبعدين تمرين تكتبه وتشغّله. الكود بيتشغّل فعلاً في المتصفح، والتصحيح على النتيجة الحقيقية — مش رأي ذكاء اصطناعي. لو غلط هقولك غلط فين، ولو صح هتكمّل.</p>
-  <div class="lessons" id="lessons"></div>
+  <h1>🐍 تعلّم بايثون من المبتدئ للمحترف</h1>
+  <p class="sub">كل درس: شرح قصير بالمصري + تمارين تكتبها وتشغّلها بنفسك. الكود بيتشغّل فعلاً في المتصفح، والتصحيح على النتيجة الحقيقية — مش رأي ذكاء اصطناعي. الدرس الجديد بيقفل لحد ما تخلّص كل تمارين اللي قبله.</p>
+
+  <div id="track"></div>
 
   <div class="card">
-    <h2 id="lTitle"></h2>
-    <div class="explain" id="lExplain"></div>
-    <div class="task" id="lTask"></div>
-    <textarea id="code" spellcheck="false"></textarea>
-    <div class="row">
-      <button id="run">▶️ شغّل واختبر</button>
-      <button class="s" id="reset">↩️ رجّع الكود الأصلي</button>
-      <button class="s" id="rst">🔄 ابدأ من الأول</button>
-      <button class="g" id="next" style="display:none">الدرس اللي بعده ←</button>
+    <div class="locked" id="lockedBox"></div>
+    <div id="lessonBox">
+      <h2 id="lTitle"></h2>
+      <div class="explain" id="lExplain"></div>
+      <div class="exs" id="exs"></div>
+      <div class="task" id="lTask"></div>
+      <textarea id="code" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="run">▶️ شغّل واختبر</button>
+        <button class="s" id="reset">↩️ رجّع الكود الأصلي</button>
+        <button class="s" id="copy" style="display:none">📋 انسخ الكود</button>
+        <button class="s" id="dl" style="display:none">⬇️ نزّل ملف .py</button>
+        <button class="g" id="phoneDone" style="display:none">✅ علّمت إنه اشتغل على الموبايل</button>
+        <button class="s" id="rst">🔄 ابدأ من الأول</button>
+        <button class="g" id="next" style="display:none">الدرس اللي بعده ←</button>
+      </div>
+      <div id="term">🖥️ مخرجات الكود هتظهر هنا.</div>
+      <div class="verdict" id="verdict"></div>
+      <div class="tip">التشغيل في بيئة معزولة جوّه المتصفح (مفيش نت ولا ملفات على جهازك). أول تشغيل في كل جلسة بيحمّل محرك بايثون مرة واحدة — استنى ثواني.</div>
     </div>
-    <div id="term">🖥️ مخرجات الكود هتظهر هنا.</div>
-    <div class="verdict" id="verdict"></div>
-    <div class="tip">التشغيل في بيئة معزولة جوّه المتصفح (مفيش نت ولا ملفات على جهازك). أول تشغيل في كل جلسة بيحمّل محرك بايثون مرة واحدة — استنى ثواني.</div>
+  </div>
+
+  <div class="road">
+    <b>خريطة الطريق كاملة:</b><br>
+    المستوى ١ أساسيات ✅ &nbsp;|&nbsp; المستوى ٢ متوسط ✅<br>
+    <b>المستوى ٣ متقدم</b> (قريب): الكلاسات والوراثة، الأخطاء المتقدمة، JSON، الملفات، المكاتب، الخوارزميات.<br>
+    <b>المستوى ٤ أدوات وواجهات</b> (قريب): نوافذ tkinter وألوان وأزرار، أدوات للكمبيوتر والموبايل، أتمتة المهام.<br>
+    <b>المستوى ٥ مشاريع</b> (قريب): آلة حاسبة، برنامج مهام، بنك بالكلاسات، محلل بيانات صغير.
   </div>
 </div>
 <iframe id="sb" src="/py-runner.html" style="display:none" title="بيئة التشغيل"></iframe>
 <script>
-(function(){
-  var LESSONS=[
-    {t:"١) الطباعة والكلام على الشاشة",
-     ex:"أول حاجة في أي لغة: إنك تخلّي البرنامج يتكلم. في بايثون بنستخدم <code>print()</code>، واللي بين القوسين هو اللي هيطلع على الشاشة. النص بيتكتب بين علامتين تنصيص <code>\"...\"</code> زي ما هو.",
-     sm:'print("أهلاً")',
-     task:"اطبع على الشاشة بالظبط: <code>أهلاً يا ريان</code>",
-     start:'# اكتب تحت السطر ده\nprint("...")',
-     exp:"أهلاً يا ريان",
-     hint:"اتأكد إنك كتبت النص بين علامتين تنصيص، والمسافات والكلمة زي ما هي بالظبط."},
+const LESSONS = [{"lv": 1, "t": "١) الطباعة والكلام على الشاشة", "ex": "أول حاجة في أي لغة: إنك تخلّي البرنامج يتكلم. في بايثون بنستخدم <code>print()</code>، واللي بين القوسين هو اللي هيطلع على الشاشة. النص بيتكتب بين علامتين تنصيص <code>\"...\"</code> زي ما هو.", "sm": "print(\"أهلاً\")", "exs": [{"q": "اطبع على الشاشة بالظبط: <code>أهلاً يا ريان</code>", "start": "# اكتب تحت السطر ده\nprint(\"...\")", "exp": "أهلاً يا ريان", "hint": "اتأكد إن النص بين علامتين تنصيص، والمسافات والكلمة زي ما هي بالظبط."}, {"q": "اطبع سطرين: الأول <code>اسمي ريان</code> والتاني <code>بتعلم بايثون</code>", "start": "# سطرين print كل واحد فيه جملة\n", "exp": "اسمي ريان\nبتعلم بايثون", "hint": "كل سطر print لوحده = سطر جديد على الشاشة."}]}, {"lv": 1, "t": "٢) المتغيرات", "ex": "المتغير صندوق بنحط فيه قيمة ونسميه باسم. بعد كده نستخدم الاسم بدل القيمة. مثال: <code>name = \"ريان\"</code> وبعدها <code>print(name)</code> بيطبع ريان.", "sm": "x = 5\nprint(x + 1)", "exs": [{"q": "اعمل متغير اسمه <code>name</code> فيه <code>ريان</code>، واطبع: <code>اسمي ريان</code> (استخدم المتغير مش تكتب الاسم بإيدك).", "start": "name = \"ريان\"\n# اطبع «اسمي » وبعدها المتغير\n", "exp": "اسمي ريان", "hint": "تكتب: print(\"اسمي \" + name) — علامة + بتلزق النصين."}, {"q": "حط <code>x = 10</code> و <code>y = 3</code>، واطبع كل واحد في سطر، وبعدهم ناتج الجمع في سطر تالت.", "start": "x = 10\ny = 3\n# اطبع x و y والجمع\n", "exp": "10\n3\n13", "hint": "اطبع x لوحده، وبعدين y لوحده، وبعدين print(x + y)."}]}, {"lv": 1, "t": "٣) الأرقام والحساب", "ex": "بايثون بيحسب لوحده: <code>+</code> جمع، <code>-</code> طرح، <code>*</code> ضرب، <code>/</code> قسمة. الأرقام من غير علامات تنصيص.", "sm": "a = 10\nb = 3\nprint(a * b)", "exs": [{"q": "حط <code>a = 7</code> و <code>b = 5</code>، واطبع سطر فيه مجموعهما، وسطر تاني فيه الفرق بينهما (a - b).", "start": "a = 7\nb = 5\n# اطبع المجموع بعدين الفرق\n", "exp": "12\n2", "hint": "اطبع print(a + b) وبعده print(a - b)."}, {"q": "اعمل متغيرين <code>w = 4</code> و <code>h = 6</code>، واطبع مساحة المستطيل بالشكل ده بالظبط: <code>المساحة = 24</code>", "start": "w = 4\nh = 6\n# اطبع المساحة\n", "exp": "المساحة = 24", "hint": "استخدم print(\"المساحة =\", w * h) — الفاصلة بتحط مسافة لوحدها."}]}, {"lv": 1, "t": "٤) النصوص وأدواتها", "ex": "النص في بايثون اسمه string. فيه أدوات جاهزة: <code>.upper()</code> بيكبّر الحروف، <code>len()</code> بيعدّ الحروف، و<code>*</code> بيكرر النص.", "sm": "s = \"ali\"\nprint(s.upper())\nprint(len(s))", "exs": [{"q": "عندك <code>s = \"python\"</code>. اطبعها بحروف كبيرة، وبعدها في سطر تاني اطبع عدد حروفها.", "start": "s = \"python\"\n# اطبع s كبيرة، وبعدين طولها\n", "exp": "PYTHON\n6", "hint": "print(s.upper()) وبعده print(len(s))."}, {"q": "اطبع سطر فيه ١٠ شرطات <code>----------</code> وبعده سطر فيه كلمة <code>تم</code>", "start": "# اطبع خط من الشرطات بعدين كلمة تم\n", "exp": "----------\nتم", "hint": "تقدر تعملها بـ print(\"-\" * 10) وبعدها print(\"تم\")."}]}, {"lv": 1, "t": "٥) الشروط if", "ex": "الشروط معناها: لو الحاجة دي حصلت اعمل كذا، غير كده اعمل كذا. <code>if</code> و<code>else</code>، والمقارنة بـ <code>==</code> و<code>&gt;</code> و<code>&lt;</code>. خلي بالك من المسافة البادئة (٤ مسافات) جوه الشرط.", "sm": "x = 10\nif x > 5:\n    print(\"كبير\")\nelse:\n    print(\"صغير\")", "exs": [{"q": "عندك <code>score = 75</code>. اطبع <code>ناجح</code> لو الدرجة ٥٠ أو أكتر، و<code>راسب</code> لو أقل.", "start": "score = 75\n# if score >= 50 ...\n", "exp": "ناجح", "hint": "استخدم if score >= 50: و else: وكل واحدة فيها print بمسافة بادئة."}, {"q": "عندك <code>n = 8</code>. اطبع <code>زوجي</code> لو الرقم ينقسم على ٢ من غير باقي، و<code>فردي</code> لو لأ. (الباقي بـ <code>%</code>)", "start": "n = 8\n# if n % 2 == 0 ...\n", "exp": "زوجي", "hint": "الشرط هو n % 2 == 0."}]}, {"lv": 1, "t": "٦) حلقة for", "ex": "الحلقة بتكرر نفس الكود كذا مرة. <code>range(1, 6)</code> بيدي الأرقام من ١ لـ٥ (آخر رقم مش داخل).", "sm": "for i in range(1, 4):\n    print(i)", "exs": [{"q": "اطبع الأرقام من ١ لـ٥، كل رقم في سطر.", "start": "for i in range(1, 6):\n    print(i)\n", "exp": "1\n2\n3\n4\n5", "hint": "range(1, 6) بيدي 1,2,3,4,5."}, {"q": "اطبع جدول ضرب ٧ من ١ لـ٣ بالشكل ده بالظبط: <code>7 x 1 = 7</code> وبعده <code>7 x 2 = 14</code> وبعده <code>7 x 3 = 21</code>", "start": "for i in range(1, 4):\n    # اطبع 7 x i = الناتج\n", "exp": "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21", "hint": "print(\"7 x\", i, \"=\", 7 * i)"}]}, {"lv": 1, "t": "٧) حلقة while", "ex": "الحلقة <code>while</code> بتفضل شغالة طول ما الشرط صح. لازم تخلّي حاجة تتغير جوه الحلقة عشان تقف.", "sm": "i = 3\nwhile i > 0:\n    print(i)\n    i = i - 1", "exs": [{"q": "اطبع العد التنازلي ٥ و٤ و٣ و٢ و١ كل واحد في سطر، وبعدهم سطر فيه <code>انطلق!</code>", "start": "i = 5\nwhile i > 0:\n    print(i)\n    i = i - 1\n# اطبع انطلق!\n", "exp": "5\n4\n3\n2\n1\nانطلق!", "hint": "بعد الحلقة اكتب print(\"انطلق!\") بره الحلقة (من غير مسافة بادئة)."}, {"q": "اجمع الأرقام من ١ لـ١٠ واطبع الناتج بالشكل ده بالظبط: <code>المجموع = 55</code>", "start": "i = 1\ntotal = 0\nwhile i <= 10:\n    total = total + i\n    i = i + 1\n# اطبع المجموع\n", "exp": "المجموع = 55", "hint": "print(\"المجموع =\", total)"}]}, {"lv": 1, "t": "٨) القوائم", "ex": "القائمة بتشيل كذا قيمة في مكان واحد: <code>[1, 2, 3]</code>. بنلف عليها بـ <code>for</code>، وفيه دوال جاهزة زي <code>sum()</code> و<code>max()</code>.", "sm": "nums = [2, 5, 8]\nfor n in nums:\n    print(n)", "exs": [{"q": "عندك <code>fruits = [\"تفاح\", \"موز\", \"عنب\"]</code>. اطبع كل فاكهة في سطر.", "start": "fruits = [\"تفاح\", \"موز\", \"عنب\"]\nfor f in fruits:\n    print(f)\n", "exp": "تفاح\nموز\nعنب", "hint": "نفس الشكل اللي في المثال فوق."}, {"q": "عندك <code>nums = [4, 9, 2, 7]</code>. اطبع أكبر رقم في سطر، ومجموعهم في سطر تاني.", "start": "nums = [4, 9, 2, 7]\n# اطبع max وبعده sum\n", "exp": "9\n22", "hint": "print(max(nums)) وبعده print(sum(nums))."}]}, {"lv": 2, "t": "٩) القواميس", "ex": "القاموس بيخزن قيمة تحت اسم (مفتاح): <code>{\"ريان\": 28}</code>. بتوصل للقيمة بالمفتاح: <code>ages[\"ريان\"]</code>.", "sm": "d = {\"a\": 1, \"b\": 2}\nprint(d[\"a\"])", "exs": [{"q": "عندك <code>ages = {\"ريان\": 28, \"سارة\": 25}</code>. اطبع عمر ريان.", "start": "ages = {\"ريان\": 28, \"سارة\": 25}\n# اطبع عمر ريان\n", "exp": "28", "hint": "print(ages[\"ريان\"])"}, {"q": "بنفس القاموس، اطبع كل اسم وعمره في سطر بالشكل ده: <code>ريان = 28</code>", "start": "ages = {\"ريان\": 28, \"سارة\": 25}\nfor k, v in ages.items():\n    # اطبع الاسم = العمر\n", "exp": "ريان = 28\nسارة = 25", "hint": "print(k, \"=\", v)"}]}, {"lv": 2, "t": "١٠) الدوال", "ex": "الدالة صندوق بنكتبه مرة ونستخدمه كتير: <code>def</code> للتعريف، و<code>return</code> بيرجّع النتيجة.", "sm": "def add(a, b):\n    return a + b\nprint(add(2, 3))", "exs": [{"q": "اعمل دالة اسمها <code>add</code> بتاخد رقمين وبترجع مجموعهم، وبعدين اطبع <code>add(3, 4)</code>.", "start": "def add(a, b):\n    # رجّع المجموع\n\nprint(add(3, 4))\n", "exp": "7", "hint": "جوه الدالة اكتب return a + b."}, {"q": "اعمل دالة اسمها <code>greet</code> بتاخد اسم وبترجع <code>أهلاً </code> + الاسم، واطبع <code>greet(\"ريان\")</code>.", "start": "def greet(name):\n    # رجّع أهلاً + الاسم\n\nprint(greet(\"ريان\"))\n", "exp": "أهلاً ريان", "hint": "return \"أهلاً \" + name — خلي بالك من المسافة بعد أهلاً."}]}, {"lv": 2, "t": "١١) القيم المرجعة", "ex": "الدالة ممكن ترجّع رقم أو نص أو أي حاجة. <code>return</code> بيوقف الدالة ويرجّع القيمة، ولو مفيش return بترجع <code>None</code>.", "sm": "def double(x):\n    return x * 2\nprint(double(4))", "exs": [{"q": "اعمل دالة <code>bigger(a, b)</code> بترجع الرقم الأكبر، واطبع <code>bigger(5, 9)</code>.", "start": "def bigger(a, b):\n    # رجّع الأكبر\n\nprint(bigger(5, 9))\n", "exp": "9", "hint": "استخدم if a > b: return a وبعدها return b."}, {"q": "اعمل دالة <code>avg(nums)</code> بترجع متوسط قائمة أرقام، واطبع <code>avg([2, 4, 6])</code>.", "start": "def avg(nums):\n    # المتوسط = المجموع / العدد\n\nprint(avg([2, 4, 6]))\n", "exp": "4.0", "hint": "return sum(nums) / len(nums)"}]}, {"lv": 2, "t": "١٢) النصوص المتقدمة", "ex": "أدوات مهمة: <code>.strip()</code> بتشيل المسافات من الأول والآخر، <code>.replace()</code> بتغيّر كلمة، <code>.split()</code> بتقسّم النص لكلمات، و<code>\"-\".join()</code> بتلزقهم.", "sm": "s = \"  ali  \"\nprint(s.strip())\nprint(\"a-b\".split(\"-\"))", "exs": [{"q": "عندك <code>s = \" أهلاً يا ريان \"</code>. اطبعها بعد ما تشيل المسافات، وفي سطر تاني استبدل <code>ريان</code> بـ<code>عالم</code>.", "start": "s = \" أهلاً يا ريان \"\n# اطبع strip وبعده replace\n", "exp": "أهلاً يا ريان\nأهلاً يا عالم", "hint": "print(s.strip()) وبعده print(s.strip().replace(\"ريان\", \"عالم\"))."}, {"q": "عندك <code>words = \"أنا بحب بايثون\"</code>. اطبع قايمة الكلمات، وفي سطر تاني اطبعهم موصولين بشرطة بالشكل: <code>أنا-بحب-بايثون</code>", "start": "words = \"أنا بحب بايثون\"\n# اطبع split وبعده join بشرطة\n", "exp": "['أنا', 'بحب', 'بايثون']\nأنا-بحب-بايثون", "hint": "print(words.split()) وبعده print(\"-\".join(words.split()))."}]}, {"lv": 2, "t": "١٣) القوائم المتقدمة", "ex": "القوائم بتكبر: <code>.append()</code> بتضيف، <code>.sort()</code> بترتب، والشرايح <code>nums[0:2]</code> بتاخد جزء. وفيه طريقة قصيرة اسمها list comprehension.", "sm": "nums = [3, 1]\nnums.append(2)\nnums.sort()\nprint(nums)", "exs": [{"q": "عندك <code>nums = [3, 1, 4]</code>. ضيف ٢ في آخرها، رتّبها، واطبعها.", "start": "nums = [3, 1, 4]\n# append ثم sort ثم print\n", "exp": "[1, 2, 3, 4]", "hint": "nums.append(2) وبعدها nums.sort() وبعدها print(nums)."}, {"q": "اعمل قايمة فيها مربعات الأرقام من ١ لـ٣ باستخدام comprehension، واطبعها. المطلوب: <code>[1, 4, 9]</code>", "start": "# squares = [ ... for n in range(1, 4)]\n", "exp": "[1, 4, 9]", "hint": "squares = [n * n for n in range(1, 4)]"}]}, {"lv": 2, "t": "١٤) الأخطاء try/except", "ex": "الكود ممكن يقع بخطأ. بدل ما البرنامج يوقف، بنلمّ الخطأ: <code>try</code> جرب، و<code>except</code> امسك الخطأ واعمل حاجة.", "sm": "try:\n    print(1 / 0)\nexcept ZeroDivisionError:\n    print(\"خطأ\")", "exs": [{"q": "جرب تقسم ١٠ على صفر، ولو حصل خطأ اطبع <code>مينفعش نقسم على صفر</code>", "start": "try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    # اطبع الرسالة\n", "exp": "مينفعش نقسم على صفر", "hint": "print(\"مينفعش نقسم على صفر\") جوه except."}, {"q": "جرب تحوّل النص <code>abc</code> لرقم بـ <code>int()</code>، ولو حصل خطأ اطبع <code>ده مش رقم</code>", "start": "try:\n    print(int(\"abc\"))\nexcept ValueError:\n    # اطبع الرسالة\n", "exp": "ده مش رقم", "hint": "الخطأ هنا اسمه ValueError."}]}, {"lv": 2, "t": "١٥) المكاتب", "ex": "بايثون فيه مكاتب جاهزة بتوفر عليك شغل. <code>import math</code> وبعدها <code>math.sqrt()</code> للجزر، <code>math.floor()</code> لتقريب لتحت. وفي <code>random</code> للأرقام العشوائية.", "sm": "import math\nprint(math.sqrt(9))\nprint(math.floor(2.9))", "exs": [{"q": "استورد <code>math</code>، واطبع جزر ١٦ في سطر، و<code>math.floor(3.9)</code> في سطر تاني.", "start": "import math\n# اطبع sqrt(16) وبعده floor(3.9)\n", "exp": "4.0\n3", "hint": "print(math.sqrt(16)) وبعده print(math.floor(3.9))."}, {"q": "اطبع <code>math.ceil(4.1)</code> في سطر، و<code>round(3.14159, 2)</code> في سطر تاني.", "start": "import math\n# اطبع ceil وبعده round\n", "exp": "5\n3.14", "hint": "print(math.ceil(4.1)) وبعده print(round(3.14159, 2))."}]}, {"lv": 2, "t": "١٦) الصفوف والمجموعات", "ex": "الصف <code>tuple</code> زي القايمة بس مش بيتغير: <code>(3, 4)</code>. والمجموعة <code>set</code> مش بتكرر القيم: <code>{1, 2, 2}</code> بتبقى <code>{1, 2}</code>.", "sm": "p = (3, 4)\nx, y = p\nprint(x, y)", "exs": [{"q": "عندك <code>s = {1, 2, 2, 3}</code>. اطبعها مرتّبة بالشكل: <code>[1, 2, 3]</code>", "start": "s = {1, 2, 2, 3}\n# اطبع sorted(s)\n", "exp": "[1, 2, 3]", "hint": "print(sorted(s))"}, {"q": "عندك <code>point = (3, 4)</code>. فكّها لمتغيرين <code>x</code> و<code>y</code>، واطبع x في سطر وy في سطر.", "start": "point = (3, 4)\n# فكّ الصف واطبع\n", "exp": "3\n4", "hint": "x, y = point وبعدها print(x) و print(y)."}]}, {"lv": 2, "t": "١٧) أول أداة بواجهة (على الموبايل)", "ex": "لحد هنا كل حاجة كانت على الشاشة السودة (الكونسول). بايثون كمان بيعمل نوافذ وأزرار وألوان بـ <code>tkinter</code>. الحاجة دي مش بتشتغل جوه المتصفح، فهنشغّلها على الموبايل بـ Pydroid 3 — نفس الكود بالظبط.", "sm": "import tkinter as tk\nroot = tk.Tk()\nroot.mainloop()", "exs": [{"q": "تمرين منطق (بيتصحح هنا): اعمل دالة <code>color_name(n)</code> بترجع <code>أحمر</code> لو n أكبر من ٥٠، و<code>أزرق</code> غير كده. واطبع <code>color_name(70)</code> و<code>color_name(20)</code>.", "start": "def color_name(n):\n    # رجّع أحمر أو أزرق\n\nprint(color_name(70))\nprint(color_name(20))\n", "exp": "أحمر\nأزرق", "hint": "if n > 50: return \"أحمر\" وبعدها return \"أزرق\"."}, {"kind": "phone", "q": "تمرين عملي: شغّل أول أداة بواجهة على الموبايل.", "code": "import tkinter as tk\n\ndef main():\n    root = tk.Tk()\n    root.title(\"أداتي الأولى\")\n    root.geometry(\"320x240\")\n    root.configure(bg=\"#0f1115\")\n\n    label = tk.Label(root, text=\"أهلاً يا ريان\", bg=\"#0f1115\", fg=\"#f5c542\", font=(\"Arial\", 15))\n    label.pack(pady=24)\n\n    def change():\n        label.config(text=\"الزر اشتغل!\", fg=\"#57d38b\")\n\n    btn = tk.Button(root, text=\"اضغط هنا\", command=change, bg=\"#f5c542\", fg=\"#1a1408\",\n                    font=(\"Arial\", 12), padx=14, pady=6)\n    btn.pack(pady=8)\n\n    root.mainloop()\n\nmain()", "steps": ["نزّل <b>Pydroid 3</b> من Google Play وافتحه.", "من القائمة اختار <b>New file</b> وسمّيه <code>tool.py</code>.", "الصق الكود كله (زرار «📋 انسخ الكود» تحت).", "اضغط زرار التشغيل ▶️ فوق.", "لازم تظهر نافذة غامقة فيها عنوان أصفر وزرار — ولما تضغط الزرار النص يتغير للأخضر."], "checks": ["الكود اشتغل من غير أخطاء", "ظهرت النافذة بالألوان", "الزرار غيّر النص"]}]}];
+const LVNAMES = {"1": "المستوى ١ — أساسيات", "2": "المستوى ٢ — متوسط"};
+const TOTAL_EX = 34;
+const $ = function(id){return document.getElementById(id);};
+let done = {}, idx = 0, ex = 0, running = false, buf = "", errbuf = "";
 
-    {t:"٢) المتغيرات",
-     ex:"المتغير صندوق بنحط فيه قيمة ونسميه باسم. بعد كده نستخدم الاسم بدل القيمة. مثال: <code>name = \"ريان\"</code> بعدها <code>print(name)</code> بيطبع ريان.",
-     sm:'x = 5\nprint(x + 1)',
-     task:"اعمل متغير اسمه <code>name</code> فيه <code>ريان</code>، واطبع: <code>اسمي ريان</code> (يعني استخدم المتغير مش تكتب الاسم بإيدك).",
-     start:'name = "ريان"\n# اطبع «اسمي » وبعدها المتغير\n',
-     exp:"اسمي ريان",
-     hint:"تكتب: print(\"اسمي \" + name) — علامة + بتلزق النصين."},
-
-    {t:"٣) الأرقام والحساب",
-     ex:"بايثون بيحسب لوحده: <code>+</code> جمع، <code>-</code> طرح، <code>*</code> ضرب، <code>/</code> قسمة. الأرقام من غير علامات تنصيص.",
-     sm:'a = 10\nb = 3\nprint(a * b)',
-     task:"حط <code>a = 7</code> و <code>b = 5</code>، واطبع سطر فيه مجموعهما، وسطر تاني فيه الفرق بينهما (a - b).",
-     start:'a = 7\nb = 5\n# اطبع المجموع بعدين الفرق\n',
-     exp:"12\n2",
-     hint:"اطبع سطرين: print(a + b) وبعده print(a - b)." },
-
-    {t:"٤) الشروط (if)",
-     ex:"الشرط بيخلي البرنامج ياخد قرار. <code>if</code> معناها «لو»، و<code>else</code> معناها «غير كده». السطر اللي جوه الشرط بيتزحزح لليمين (مسافة بادئة) — ده مهم جدًا في بايثون.",
-     sm:'x = 20\nif x > 10:\n    print("كبير")\nelse:\n    print("صغير")',
-     task:"خلي <code>num = 15</code>، واطبع <code>كبير</code> لو الرقم أكبر من ١٠، وغير كده اطبع <code>صغير</code>.",
-     start:'num = 15\nif num > 10:\n    pass\nelse:\n    pass\n',
-     exp:"كبير",
-     hint:"متفوتش النقطتين : بعد الشرط، والسطر اللي تحته لازم يكون مزحزح لليمين ٤ مسافات."},
-
-    {t:"٥) اللوبات (for)",
-     ex:"اللوب بيكرر شغل. <code>for i in range(1, 6):</code> بيعد من ١ لحد ٥ (الـ ٦ مش داخلة). كل لفة بيطبع سطر.",
-     sm:'for i in range(1, 4):\n    print(i)',
-     task:"اطبع الأرقام من ١ لـ ٥، كل رقم في سطر لوحده.",
-     start:'for i in range(1, 6):\n    pass  # اكتب الطباعة هنا',
-     exp:"1\n2\n3\n4\n5",
-     hint:"range(1, 6) بيطلع ١،٢،٣،٤،٥ — جرب تبدأ من 1 وتقف عند 6."},
-
-    {t:"٦) القوائم (list)",
-     ex:"القائمة بتشيل كذا قيمة بالترتيب: <code>fruits = [\"تفاح\", \"موز\"]</code>. بنلف عليها بـ <code>for f in fruits</code>، وعدد العناصر <code>len(fruits)</code>.",
-     sm:'nums = [3, 8, 2]\nfor n in nums:\n    print(n)\nprint(len(nums))',
-     task:"اعمل قائمة اسمها <code>fruits</code> فيها <code>تفاح</code> و<code>موز</code> و<code>عنب</code>، اطبع كل واحدة في سطر، وبعدهم اطبع عددهم (٣).",
-     start:'fruits = ["تفاح", "موز", "عنب"]\nfor f in fruits:\n    print(f)\n# اطبع العدد\n',
-     exp:"تفاح\nموز\nعنب\n3",
-     hint:"اطبع العدد بـ print(len(fruits)) — وده بره اللوب (من غير مسافات قبله)." },
-
-    {t:"٧) القواميس (dict)",
-     ex:"القاموس بيشيل بيانات ليها اسم (مفتاح) وقيمة: <code>{\"name\": \"ريان\", \"age\": 28}</code>. بتوصل للقيمة بالمفتاح: <code>d[\"name\"]</code>.",
-     sm:'d = {"city": "القاهرة"}\nprint(d["city"])',
-     task:"اعمل قاموس <code>student</code> فيه <code>name</code> = <code>ريان</code> و<code>age</code> = <code>28</code>، واطبع: <code>ريان عنده 28 سنة</code>",
-     start:'student = {"name": "ريان", "age": 28}\n# اطبع الجملة\n',
-     exp:"ريان عنده 28 سنة",
-     hint:"اجمع النصوص: print(student[\"name\"] + \" عنده \" + str(student[\"age\"]) + \" سنة\") — str بتحوّل الرقم لنص."},
-
-    {t:"٨) الدوال (def)",
-     ex:"الدالة كود بيعمل حاجة وبتقدر تناديها كذا مرة. <code>def greet(name):</code> بتاخد مدخل، و<code>return</code> بترجّع النتيجة.",
-     sm:'def add(a, b):\n    return a + b\nprint(add(2, 3))',
-     task:"اعمل دالة اسمها <code>greet</code> بتاخد اسم وبترجّع <code>أهلاً </code> + الاسم، واطبع <code>greet(\"ريان\")</code>.",
-     start:'def greet(name):\n    return "..."\n\nprint(greet("ريان"))',
-     exp:"أهلاً ريان",
-     hint:"خلي بالك من المسافة بعد «أهلاً» جوه علامات التنصيص."},
-
-    {t:"٩) الأخطاء (try / except)",
-     ex:"لو الكود عمل حاجة مستحيلة (زي القسمة على صفر) البرنامج بيقف بخطأ. <code>try/except</code> بيخليك تمسك الخطأ وتكمّل بدل ما تقف.",
-     sm:'try:\n    print(10 / 0)\nexcept:\n    print("مش ينفع")',
-     task:"جوه <code>try</code> اقسم <code>10 / 0</code>، وفي <code>except</code> اطبع: <code>مش ينفع القسمة على صفر</code>",
-     start:'try:\n    print(10 / 0)\nexcept:\n    print("...")',
-     exp:"مش ينفع القسمة على صفر",
-     hint:"النص اللي في except لازم يكون بالظبط زي المطلوب."},
-
-    {t:"١٠) مشروع صغير: جدول ضرب",
-     ex:"هنستخدم اللوب والطباعة مع بعض. لو عايز تطبع جدول ضرب ٣: من ٣×١ لـ ٣×٣، كل سطر شكله <code>3 × 1 = 3</code>.",
-     sm:'for i in range(1, 3):\n    print("2 ×", i, "=", 2 * i)',
-     task:"اطبع جدول ضرب ٣ من ١ لـ ٣، كل سطر بالشكل: <code>3 × 1 = 3</code> (وبعده 3 × 2 = 6، وبعده 3 × 3 = 9)",
-     start:'for i in range(1, 4):\n    # اطبع السطر\n',
-     exp:"3 × 1 = 3\n3 × 2 = 6\n3 × 3 = 9",
-     hint:"print(\"3 ×\", i, \"=\", 3 * i) — الفاصلة بين print بتفصل بين الأجزاء بمسافة واحدة."},
-
-    {t:"١١) مشروع: عدد الكلمات",
-     ex:"هنعدّ كلمات جملة: <code>split()</code> بتقسّم النص لكلمات، و<code>len()</code> بتعدهم.",
-     sm:'s = "أنا بحب بايثون"\nprint(len(s.split()))',
-     task:"الجملة موجودة في المتغير <code>sentence</code>. اطبع عدد كلماتها.",
-     start:'sentence = "الريان بيعلّم بايثون بالمصري وببلاش"\n# اطبع عدد الكلمات\n',
-     exp:"5",
-     hint:"print(len(sentence.split())) — split() من غير حاجة جواها بتقسم على المسافات."}
-  ];
-
-  var $=function(i){return document.getElementById(i);};
-  var idx=0, done={}, running=false, buf="", errbuf="", sb=$("sb"), curExp="";
-
-  function norm(t){
-    return String(t||"").replace(/\r/g,"").split("\n").map(function(l){return l.replace(/[ \t]+$/,"");}).join("\n").replace(/\n+$/,"");
-  }
-  function renderList(){
-    var box=$("lessons");box.innerHTML="";
-    LESSONS.forEach(function(l,i){
-      var b=document.createElement("button");
-      b.className="lbtn"+(i===idx?" on":"")+(done[i]?" done":"");
-      b.textContent=(done[i]?"✓ ":"")+l.t;
-      b.onclick=function(){idx=i;render();};
-      box.appendChild(b);
-    });
-    var n=Object.keys(done).length;
-    $("prog").textContent=n+" / "+LESSONS.length;
-  }
-  function render(){
-    var l=LESSONS[idx];
-    $("lTitle").textContent=l.t;
-    $("lExplain").innerHTML=l.ex+"<pre class='sample'>"+l.sm.replace(/</g,"&lt;")+"</pre>";
-    $("lTask").innerHTML="<b>التمرين:</b> "+l.task;
-    $("code").value=l.start;
-    $("term").textContent="🖥️ مخرجات الكود هتظهر هنا.";
-    $("verdict").className="verdict";$("verdict").innerHTML="";
-    $("next").style.display="none";
-    renderList();
-  }
-  function save(){
-    try{
-      fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_put",done:done,idx:idx})}).catch(function(){});
-    }catch(e){}
-  }
-  function load(){
-    fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_get"})})
-      .then(function(r){return r.json();})
-      .then(function(j){
-        if(j&&j.done&&typeof j.done==="object"){done=j.done;}
-        if(j&&typeof j.idx==="number"&&j.idx>=0&&j.idx<LESSONS.length)idx=j.idx;
-        render();
-      }).catch(function(){render();});
-  }
-  window.addEventListener("message",function(e){
-    var d=e.data||{};
-    if(d.t==="out"){buf+=d.s||"";}
-    else if(d.t==="err"){errbuf+=d.s||"";}
-    else if(d.t==="sys"){
-      if(/جاهز|بيحمّل/.test(d.s||""))$("term").textContent="⏳ بجهّز محرك بايثون...";
-    }else if(d.t==="done"){finish();}
-  });
-  function finish(){
-    if(!running)return;
-    running=false;$("run").disabled=false;
-    var got=norm(buf), exp=norm(LESSONS[idx].exp);
-    $("term").textContent=buf?buf:(errbuf||"(مفيش مخرجات)");
-    var v=$("verdict");
-    if(errbuf.trim()){
-      v.className="verdict bad";
-      v.innerHTML="<b>❌ الكود وقف بخطأ.</b><div style='direction:ltr;text-align:left;font-family:monospace;font-size:12.5px;margin-top:6px;white-space:pre-wrap'>"+
-        errbuf.trim().split("\n").slice(-4).join("\n").replace(/</g,"&lt;")+"</div><div class='hint'>"+LESSONS[idx].hint+"</div>";
-      return;
+function key(li, ei){return li + ":" + ei;}
+function isPhone(e){return e && e.kind === "phone";}
+function lessonDone(li){
+  var l = LESSONS[li];
+  for(var i=0;i<l.exs.length;i++){ if(!done[key(li,i)]) return false; }
+  return true;
+}
+function lessonUnlocked(li){ return li === 0 || lessonDone(li-1); }
+function doneCount(){ var n=0; for(var k in done){ if(done[k]) n++; } return n; }
+function firstUndone(li){
+  var l = LESSONS[li];
+  for(var i=0;i<l.exs.length;i++){ if(!done[key(li,i)]) return i; }
+  return 0;
+}
+function norm(s){
+  return String(s||"").replace(/\r/g,"").split("\n").map(function(x){return x.replace(/[ \t]+$/,"");}).join("\n").replace(/\n+$/,"").trim();
+}
+function esc(s){ return String(s||"").replace(/</g,"&lt;"); }
+function save(){
+  try{
+    fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"learn_put",done:done,idx:idx})}).catch(function(){});
+  }catch(e){}
+}
+function renderTrack(){
+  var host = $("track"), html = "", lastLv = null, open = false;
+  for(var i=0;i<LESSONS.length;i++){
+    var l = LESSONS[i];
+    if(l.lv !== lastLv){
+      if(open) html += '</div>';
+      html += '<div class="lvl"><span>' + (LVNAMES[l.lv]||("المستوى "+l.lv)) + '</span><span class="bar"></span></div><div class="lessons">';
+      lastLv = l.lv; open = true;
     }
-    if(got===exp){
-      done[idx]=1;save();renderList();
-      v.className="verdict ok";
-      v.innerHTML="<b>✅ صح كده بالظبط! مخرجاتك زي المتوقع.</b><div class='hint'>الدرس اللي بعده مستنيك 👇</div>";
-      $("next").style.display=(idx<LESSONS.length-1)?"inline-block":"none";
-      if(idx===LESSONS.length-1)v.innerHTML="<b>✅ صح! وده آخر درس — خلّصت السلسلة كلها 👏</b>";
-    }else{
-      v.className="verdict bad";
-      var g=got?got.replace(/</g,"&lt;"):"(فاضي)";
-      v.innerHTML="<b>❌ مش مطابق للمطلوب.</b>"+
-        "<div style='margin-top:6px'>المفروض يطلع:<pre class='sample' style='margin:6px 0'>"+exp.replace(/</g,"&lt;")+"</pre>"+
-        "وإنت طلّعت:<pre class='sample' style='margin:6px 0'>"+g+"</pre></div>"+
-        "<div class='hint'>تلميح: "+LESSONS[idx].hint+"</div>";
-    }
+    var cls = "lbtn";
+    if(i === idx) cls += " on";
+    if(lessonDone(i)) cls += " done";
+    if(!lessonUnlocked(i)) cls += " lock";
+    var label = (lessonDone(i) ? "✅ " : (lessonUnlocked(i) ? "" : "🔒 ")) + l.t;
+    html += '<button class="' + cls + '" data-i="' + i + '">' + label + '</button>';
   }
-  $("run").onclick=function(){
-    if(running)return;
-    var c=$("code").value;
-    if(!c.trim()){$("term").textContent="اكتب الكود الأول 🙂";return;}
-    buf="";errbuf="";running=true;$("run").disabled=true;
-    $("verdict").className="verdict";
-    $("term").textContent="⏳ بشغّل...";
-    sb.contentWindow.postMessage({t:"run",code:c,answers:[]},"*");
-  };
-  var _rstWait=false,_rstT=0;
-  $("rst").onclick=function(){
-    var b=$("rst");
-    if(!_rstWait){
-      _rstWait=true;
-      b.textContent="متأكد؟ اضغط تاني";
-      setTimeout(function(){_rstWait=false;b.textContent="🔄 ابدأ من الأول";},4000);
-      return;
+  if(open) html += '</div>';
+  host.innerHTML = html;
+  var btns = host.querySelectorAll(".lbtn");
+  for(var b=0;b<btns.length;b++){
+    btns[b].onclick = function(){
+      var i = parseInt(this.getAttribute("data-i"),10);
+      if(!lessonUnlocked(i)){ showLocked(i); return; }
+      idx = i; ex = firstUndone(i); render(); save();
+    };
+  }
+  $("prog").textContent = "تم " + doneCount() + " من " + TOTAL_EX + " تمرين";
+}
+function showLocked(i){
+  var prev = i-1, l = LESSONS[prev], dn = 0;
+  for(var k=0;k<l.exs.length;k++){ if(done[key(prev,k)]) dn++; }
+  $("lockedBox").style.display = "block";
+  $("lessonBox").style.display = "none";
+  $("lockedBox").innerHTML = "🔒 الدرس ده مقفول لحد ما تخلّص اللي قبله.<br><b>المطلوب:</b> تخلّص كل تمارين «" + l.t + "» — خلّصت " + dn + " من " + l.exs.length + ".<br>" +
+    '<div class="row"><button class="s" id="goPrev">روح للدرس اللي قبله ←</button></div>';
+  $("goPrev").onclick = function(){ idx = prev; ex = firstUndone(prev); render(); save(); };
+  renderTrack();
+}
+function render(){
+  $("lockedBox").style.display = "none";
+  $("lessonBox").style.display = "block";
+  var l = LESSONS[idx], e = l.exs[ex], ph = isPhone(e);
+  $("lTitle").textContent = l.t;
+  $("lExplain").innerHTML = l.ex + '<pre class="sample">' + esc(l.sm) + '</pre>';
+  var eh = "";
+  for(var i=0;i<l.exs.length;i++){
+    var c = "ebtn" + (i===ex?" on":"") + (done[key(idx,i)]?" ok":"");
+    eh += '<button class="' + c + '" data-e="' + i + '">' + (done[key(idx,i)]?"✅ ":"") + "تمرين " + (i+1) + (isPhone(l.exs[i])?" 📱":"") + '</button>';
+  }
+  $("exs").innerHTML = eh;
+  var ebtns = $("exs").querySelectorAll(".ebtn");
+  for(var b=0;b<ebtns.length;b++){
+    ebtns[b].onclick = function(){ ex = parseInt(this.getAttribute("data-e"),10); render(); };
+  }
+  var head = "<b>التمرين " + (ex+1) + " من " + l.exs.length + ":</b> ";
+  if(ph){
+    var st = "", ck = "";
+    for(var s2=0;s2<e.steps.length;s2++){ st += "<li>" + e.steps[s2] + "</li>"; }
+    for(var c2=0;c2<e.checks.length;c2++){ ck += "<div>☐ " + e.checks[c2] + "</div>"; }
+    $("lTask").innerHTML = head + e.q +
+      "<div class='tip'>⚠️ التمرين ده بيتشغّل على الموبايل، مش هنا — عشان كده مش بيتصحح أوتوماتيك. علّم عليه تحت لما تشوفه شغال عندك.</div>" +
+      "<ol>" + st + "</ol><div class='chk'><b>شيك ليست:</b>" + ck + "</div>";
+  } else {
+    $("lTask").innerHTML = head + e.q;
+  }
+  $("code").value = ph ? e.code : e.start;
+  $("term").textContent = ph ? "📱 الكود ده بيتشغّل على الموبايل في Pydroid 3." : "🖥️ مخرجات الكود هتظهر هنا.";
+  $("verdict").className = "verdict"; $("verdict").innerHTML = "";
+  $("next").style.display = "none";
+  $("run").style.display = ph ? "none" : "inline-block";
+  $("reset").style.display = ph ? "none" : "inline-block";
+  $("copy").style.display = ph ? "inline-block" : "none";
+  $("dl").style.display = ph ? "inline-block" : "none";
+  $("phoneDone").style.display = ph ? "inline-block" : "none";
+  if(ph){ $("phoneDone").textContent = done[key(idx,ex)] ? "✅ علّمت عليه — تمام" : "✅ علّمت إنه اشتغل على الموبايل"; }
+  renderTrack();
+}
+function finish(){
+  if(!running) return;
+  running = false; $("run").disabled = false;
+  var e = LESSONS[idx].exs[ex];
+  var got = norm(buf), want = norm(e.exp);
+  $("term").textContent = buf ? buf : (errbuf || "(مفيش مخرجات)");
+  var v = $("verdict");
+  if(errbuf.trim()){
+    v.className = "verdict bad";
+    v.innerHTML = "<b>❌ الكود وقف بخطأ.</b><div style='direction:ltr;text-align:left;font-family:monospace;font-size:12.5px;margin-top:6px;white-space:pre-wrap'>" +
+      esc(errbuf.trim().split("\n").slice(-4).join("\n")) + "</div><div class='hint'>" + e.hint + "</div>";
+    return;
+  }
+  if(got === want){
+    done[key(idx,ex)] = 1; save(); renderTrack();
+    var allDone = lessonDone(idx);
+    v.className = "verdict ok";
+    if(allDone){
+      v.innerHTML = "<b>✅ صح! خلّصت كل تمارين الدرس ده 🎉</b>" +
+        '<div class="hint">' + (idx < LESSONS.length-1 ? "الدرس اللي بعده اتفتح — تقدر تكمّل." : "وصلت لآخر درس متاح دلوقتي — المستويات الجاية جاية قريب.") + '</div>';
+      if(idx < LESSONS.length-1){ $("next").style.display = "inline-block"; }
+    } else {
+      var remain = 0;
+      for(var i=0;i<LESSONS[idx].exs.length;i++){ if(!done[key(idx,i)]) remain++; }
+      v.innerHTML = "<b>✅ صح كده بالظبط!</b><div class='hint'>فاضل " + remain + " تمرين في الدرس ده عشان الدرس اللي بعده يتفتح.</div>";
+      $("next").style.display = "none";
     }
-    _rstWait=false;b.textContent="🔄 ابدأ من الأول";
-    done={};idx=0;save();renderList();render();
-    $("term").textContent="🔄 بدأت من الأول — بالتوفيق!";
-  };
-  $("reset").onclick=function(){$("code").value=LESSONS[idx].start;$("term").textContent="🖥️ رجّعت الكود الأصلي.";$("verdict").className="verdict";};
-  $("next").onclick=function(){if(idx<LESSONS.length-1){idx++;render();window.scrollTo({top:0,behavior:"smooth"});}};
-  load();
-})();
+    var ne = firstUndone(idx);
+    if(ne !== ex && !allDone){ ex = ne; setTimeout(render, 1200); }
+  } else {
+    v.className = "verdict bad";
+    var g = got ? esc(got) : "(فاضي)";
+    v.innerHTML = "<b>❌ مش مطابق للمطلوب.</b>" +
+      "<div style='margin-top:6px'>المفروض يطلع:<pre class='sample' style='margin:6px 0'>" + esc(want) + "</pre>" +
+      "وإنت طلّعت:<pre class='sample' style='margin:6px 0'>" + g + "</pre></div>" +
+      "<div class='hint'>تلميح: " + e.hint + "</div>";
+  }
+}
+window.addEventListener("message", function(ev){
+  var d = ev.data || {};
+  if(d.t === "out"){ buf += d.s || ""; }
+  else if(d.t === "err"){ errbuf += d.s || ""; }
+  else if(d.t === "sys"){ if(/جاهز|بيحمّل/.test(d.s||"")) $("term").textContent = "⏳ بجهّز محرك بايثون..."; }
+  else if(d.t === "done"){ finish(); }
+});
+$("run").onclick = function(){
+  if(running) return;
+  var c = $("code").value;
+  if(!c.trim()){ $("term").textContent = "اكتب الكود الأول 🙂"; return; }
+  buf = ""; errbuf = ""; running = true; $("run").disabled = true;
+  $("verdict").className = "verdict"; $("verdict").innerHTML = "";
+  $("term").textContent = "⏳ بشغّل...";
+  $("sb").contentWindow.postMessage({t:"run", code:c, answers:[]}, "*");
+};
+$("reset").onclick = function(){ $("code").value = LESSONS[idx].exs[ex].start; $("term").textContent = "🖥️ رجّعت الكود الأصلي."; $("verdict").className = "verdict"; };
+$("copy").onclick = function(){
+  var t = $("code").value;
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); }
+  else { $("code").select(); document.execCommand("copy"); }
+  $("term").textContent = "📋 الكود اتنسخ — الصقه في Pydroid 3.";
+};
+$("dl").onclick = function(){
+  var blob = new Blob([$("code").value], {type:"text/x-python"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "tool.py"; a.click();
+};
+$("phoneDone").onclick = function(){
+  var e = LESSONS[idx].exs[ex];
+  if(!isPhone(e)) return;
+  done[key(idx,ex)] = 1; save(); renderTrack();
+  var allDone = lessonDone(idx);
+  var v = $("verdict");
+  v.className = "verdict ok";
+  v.innerHTML = "<b>✅ تمام، علّمت على التمرين العملي.</b><div class='hint'>" +
+    (allDone ? (idx < LESSONS.length-1 ? "الدرس اللي بعده اتفتح." : "وصلت لآخر درس متاح دلوقتي.") : "لسه فيه تمارين تانية في الدرس ده.") + "</div>";
+  if(allDone && idx < LESSONS.length-1){ $("next").style.display = "inline-block"; }
+  $("phoneDone").textContent = "✅ علّمت عليه — تمام";
+};
+$("next").onclick = function(){ if(idx < LESSONS.length-1 && lessonUnlocked(idx+1)){ idx++; ex = firstUndone(idx); render(); save(); window.scrollTo({top:0, behavior:"smooth"}); } };
+var _rstWait = false;
+$("rst").onclick = function(){
+  var b = $("rst");
+  if(!_rstWait){
+    _rstWait = true; b.textContent = "متأكد؟ اضغط تاني";
+    setTimeout(function(){ _rstWait = false; b.textContent = "🔄 ابدأ من الأول"; }, 4000);
+    return;
+  }
+  _rstWait = false; b.textContent = "🔄 ابدأ من الأول";
+  done = {}; idx = 0; ex = 0; save(); render(); $("term").textContent = "🔄 بدأت من الأول — بالتوفيق!";
+};
+function load(){
+  fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"learn_get"})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j && j.done && typeof j.done === "object"){
+        for(var k in j.done){ if(j.done[k]) done[k] = 1; }
+      }
+      if(j && typeof j.idx === "number" && j.idx >= 0 && j.idx < LESSONS.length) idx = j.idx;
+      if(!lessonUnlocked(idx)) idx = 0;
+      ex = firstUndone(idx);
+      render();
+    }).catch(function(){ render(); });
+}
+load();
 </script>
-</body>
-</html>
+<script src="/tour.js" defer></script>
+</body></html>
