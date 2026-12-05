@@ -1,5 +1,5 @@
 // v3 - PWA: offline shell + sane caching + owner push notifications
-var CACHE = "alrayan-shell-v1";
+var CACHE = "alrayan-shell-v2";
 var SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 var NO_CACHE = ["/api/", "/chat", "/image", "/speak", "/vplan", "/account", "/admin", "/admin-api", "/topup", "/topup-api", "/generate", "/req", "/history", "/ads", "/imgs", "/img/", "/ai-embed", "/s/", "/status"];
 
@@ -21,6 +21,9 @@ self.addEventListener("fetch", function (e) {
   var u;
   try { u = new URL(e.request.url); } catch (x) { return; }
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (["/learn.html","/py-runner.html","/tour.js","/py","/py.html","/certificate.html","/certificate.js"].indexOf(u.pathname)!==-1) {
+    e.respondWith(fetch(e.request,{cache:"no-store"})); return;
+  }
   for (var i = 0; i < NO_CACHE.length; i++) {
     if (u.pathname === NO_CACHE[i] || u.pathname.indexOf(NO_CACHE[i]) === 0) return; // API & dynamic: always network
   }
