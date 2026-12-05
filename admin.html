@@ -67,8 +67,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:20px 16px 30px;
 <div id="app" style="display:none">
   <h1>👑 لوحة التحكم</h1>
   <p>إدارة المستخدمين والأكواد والإعلانات والباقات ونت كونكت من مكان واحد.</p>
-  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 نت كونكت</button><button class="s" data-t="mail">✉️ رسالة الكود</button><button class="s" data-t="cert">🏅 الشهادات</button><button class="s" data-t="log">📜 سجل العمليات</button></div>
-  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div><div id="log" style="display:none"></div><div id="cert" style="display:none"></div>
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 نت كونكت</button><button class="s" data-t="mail">✉️ رسالة الكود</button><button class="s" data-t="cert">🏅 الشهادات</button><button class="s" data-t="emp">🧑‍💼 الموظف</button><button class="s" data-t="log">📜 سجل العمليات</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div><div id="log" style="display:none"></div><div id="cert" style="display:none"></div><div id="emp" style="display:none"></div>
 </div>
 </main>
 <footer><div>تم إنشاؤه بواسطة وكالة الريان جولد بلس</div><div><a href="/">الرئيسية</a><a href="/topup">💳 نت كونكت</a><a href="/status">📡 حالة الشبكة</a></div></footer>
@@ -140,6 +140,37 @@ $("users").addEventListener("click",async e=>{
   m.innerHTML="✅ اتضاف <b dir=\"ltr\">"+esc(r.d.email)+"</b> — "+(r.d.mode==="sent"?"اللينك اتبعت على إيمه دلوقتي":"اللينك في طابور الإرسال، ممكن يتأخر شوية")+(r.d.users?" | العداد بقى <b>"+r.d.users+"</b>":"");
   $("addu_em").value="";
   setTimeout(()=>loadUsers(),3000);
+});
+
+async function empapi(action,extra){
+  const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
+  const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
+}
+async function loadEmp(){
+  $("emp").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await empapi("emp_get");
+  if(!ok){$("emp").innerHTML='<div class="card">خطأ: '+esc(d.error||"")+'</div>';return;}
+  const c=d.cfg||{},lr=d.lastres;
+  let h='<div class="card"><b>🧑‍💼 الموظف</b><div class="row"><input id="emp_em" type="email" dir="ltr" placeholder="you@mail.com" style="flex:1;min-width:170px" value="'+esc(c.email||"")+'"><input id="emp_tm" type="time" value="'+(c.time||"09:00")+'" style="width:120px"><button id="emp_save" class="g">حفظ</button></div>'
+   +'<small>الموظف بيفحص الموقع كل يوم في الوقت ده (توقيت القاهرة) ويبعت تقرير «الأخطاء والصح» على الإيميل ده. التشغيل بيحصل أول ما الموقع ياخد أي طلب بعد الوقت ده، مش بالثانية.</small>'
+   +'<div class="row" style="margin-top:8px"><button id="emp_run">▶ شغّل الفحص دلوقتي (اختبار)</button></div><div id="emp_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card"><b>آخر تشغيل:</b> '+(d.last?esc(d.last):"—")+(lr?(' | صفحات: '+lr.stats.pages+' | تمام: '+lr.stats.ok+' | أخطاء: '+lr.stats.real+' | إنذارات كاذبة: '+lr.stats.false+' | '+(lr.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور")):"")+'</div>';
+  $("emp").innerHTML=h;
+}
+$("emp").addEventListener("click",async e=>{
+  if(e.target.id==="emp_save"){
+    const m=$("emp_msg");m.textContent="⏳ جاري الحفظ...";
+    const r=await empapi("emp_set",{email:$("emp_em").value.trim(),time:$("emp_tm").value,on:true});
+    m.textContent=r.ok?"✅ اتحفظ — الموظف هيبعت تقرير كل يوم في الوقت ده":("❌ "+(r.d.error||"حصل خطأ"));
+    return;
+  }
+  if(e.target.id==="emp_run"){
+    const m=$("emp_msg");m.textContent="⏳ الموظف بيفحص الموقع دلوقتي... (ممكن ياخد 20-40 ثانية)";
+    const r=await empapi("emp_run");
+    if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+    if(r.d.skipped){m.textContent="⚠️ متشغلش: "+r.d.skipped;return;}
+    m.textContent="✅ خلص | صفحات: "+r.d.stats.pages+" | تمام: "+r.d.stats.ok+" | أخطاء: "+r.d.stats.real+" | إنذارات كاذبة: "+r.d.stats.false+" | "+(r.d.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور");
+  }
 });
 async function loadCodes(newList){
   const {ok,d}=await api("codes");if(!ok)return;
@@ -311,8 +342,8 @@ async function loadCert(){
 document.querySelector(".tabs").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
-  ["stats","users","codes","ads","cfg","mail","top","log","cert"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
-  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();if(b.dataset.t==="log")loadLog();if(b.dataset.t==="cert")loadCert();
+  ["stats","users","codes","ads","cfg","mail","top","log","cert","emp"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();if(b.dataset.t==="log")loadLog();if(b.dataset.t==="cert")loadCert();if(b.dataset.t==="emp")loadEmp();
   if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
 };
 $("go").onclick=login;
