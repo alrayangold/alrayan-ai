@@ -244,6 +244,26 @@ def run_employee(now=None, force=False):
     return {"ok": True, "mode": mode, "stats": stats, "subject": subject}
 
 
+# ================= الدخول بالدعوة =================
+INV_PER_USER = 3
+
+
+def inv_on():
+    try:
+        return (kv(["GET", "inv:mode"])[0].get("result") or "") == "1"
+    except Exception:
+        return False
+
+
+def inv_left(sub):
+    try:
+        used = int(kv(["GET", "invn:" + str(sub)])[0].get("result") or 0)
+    except Exception:
+        used = 0
+    return max(0, INV_PER_USER - used)
+
+
+
 def kv(*cmds):
     url, tok = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
     if not url or not tok:
@@ -606,6 +626,104 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "الإيميل ده مش متضاف"}, 404)
                 user = json.loads(su)
                 return self._send({"name": user.get("name") or mask(em)}, cookie=self._session(user, em))
+            if act == "inv_state":
+                return self._send({"on": inv_on()})
+            if act == "wait_join":
+                if not inv_on():
+                    return self._send({"error": "التسجيل مفتوح عادي، مش محتاج دعوة"}, 400)
+                em = str(body.get("email", "")).strip().lower()
+                if not EMAIL_RE.fullmatch(em):
+                    return self._send({"error": "اكتب إيميل صحيح"}, 400)
+                if rate("rl:wl:ip:" + ip, 10, 3600):
+                    return self._send({"error": "محاولات كتير، جرّب بعد شوية"}, 429)
+                kv(["SET", "wl:" + em, json.dumps({"email": em, "t": int(time.time())}, ensure_ascii=False), "EX", "7776000"],
+                   ["INCR", "wl:count"])
+                return self._send({"ok": True, "email": mask_email(em)})
+            if act in ("wl_get", "wl_approve", "wl_del"):
+                apw = os.environ.get("ADMIN_PASSWORD") or ""
+                aus = os.environ.get("ADMIN_USER") or "mm"
+                okadm = bool(apw) and hmac.compare_digest(str(body.get("password", "")).encode(), apw.encode()) \
+                    and hmac.compare_digest(str(body.get("username", "")).encode(), aus.encode())
+                if not okadm:
+                    return self._send({"error": "unauthorized"}, 401)
+                if act == "wl_del":
+                    em = str(body.get("email", "")).strip().lower()
+                    if not EMAIL_RE.fullmatch(em):
+                        return self._send({"error": "إيميل غير صحيح"}, 400)
+                    kv(["DEL", "wl:" + em])
+                    return self._send({"ok": True})
+                if act == "wl_approve":
+                    em = str(body.get("email", "")).strip().lower()
+                    if not EMAIL_RE.fullmatch(em):
+                        return self._send({"error": "إيميل غير صحيح"}, 400)
+                    code = secrets.token_urlsafe(12)
+                    rec = {"by": "admin", "byname": "الإدارة", "email": em, "t": int(time.time()), "used": 0}
+                    kv(["SET", "inv:" + code, json.dumps(rec, ensure_ascii=False), "EX", "2592000"],
+                       ["INCR", "inv:created"], ["DEL", "wl:" + em])
+                    link = "https://alrayan-ai.vercel.app/?inv=" + code
+                    txt = ("أهلاً،\n\nوافقت الإدارة على طلبك للانضمام لموقع " + BRAND + ".\n\n"
+                           "افتح اللينك ده وسجّل بنفس الإيميل اللي وصلك عليه (صالح 30 يوم ومرة واحدة):\n\n" + link +
+                           "\n\n" + BRAND)
+                    mode = _mail(em, "تم قبولك — دعوة للانضمام إلى " + BRAND, txt)
+                    return self._send({"ok": True, "email": em, "mode": mode})
+                try:
+                    r = kv(["SCAN", "0", "MATCH", "wl:*", "COUNT", "200"])
+                    keys = [x for x in (r[0].get("result") or [])[1::2]] if r else []
+                    rows = []
+                    if keys:
+                        vals = kv(*[["GET", k] for k in keys[:100]])
+                        for v in vals or []:
+                            if v.get("result"):
+                                try:
+                                    rows.append(json.loads(v["result"]))
+                                except Exception:
+                                    pass
+                    rows.sort(key=lambda x: -int(x.get("t") or 0))
+                    return self._send({"waiting": rows[:100], "count": len(rows)})
+                except Exception:
+                    return self._send({"waiting": [], "count": 0})
+            if act in ("inv_info", "inv_send"):
+                tok = cookie_token(self.headers)
+                srec = kv(["GET", "sess:" + tok])[0].get("result") if tok else None
+                if not srec:
+                    return self._send({"error": "login"}, 401)
+                sj = json.loads(srec)
+                on = inv_on()
+                if act == "inv_info":
+                    return self._send({"on": on, "left": inv_left(sj.get("sub")), "total": INV_PER_USER})
+                em = str(body.get("email", "")).strip().lower()
+                if not EMAIL_RE.fullmatch(em):
+                    return self._send({"error": "اكتب إيميل صحيح لصاحبك"}, 400)
+                if not on:
+                    return self._send({"error": "الدعوات مش شغالة دلوقتي"}, 400)
+                if inv_left(sj.get("sub")) <= 0:
+                    return self._send({"error": "خلصت الـ3 دعوات بتوعك"}, 403)
+                if rate("rl:inv:" + str(sj.get("sub")), 10, 3600):
+                    return self._send({"error": "بعثت دعوات كتير، جرّب بعد شوية"}, 429)
+                code = secrets.token_urlsafe(12)
+                rec = {"by": sj.get("sub"), "byname": sj.get("name"), "email": em, "t": int(time.time()), "used": 0}
+                kv(["SET", "inv:" + code, json.dumps(rec, ensure_ascii=False), "EX", "2592000"],
+                   ["INCR", "invn:" + str(sj.get("sub"))], ["INCR", "inv:created"])
+                link = "https://alrayan-ai.vercel.app/?inv=" + code
+                txt = ("أهلاً،\n\n" + str(sj.get("name") or "صاحبك") + " بعتلك دعوة تدخل بيها موقع " + BRAND + ".\n\n"
+                       "افتح اللينك ده وسجّل بنفس الإيميل اللي وصلك عليه (صالح 30 يوم ومرة واحدة):\n\n" + link +
+                       "\n\nلو مش عارف الحكاية، تجاهل الرسالة.\n\n" + BRAND)
+                mode = _mail(em, "دعوة للانضمام إلى " + BRAND, txt)
+                return self._send({"ok": True, "mode": mode, "left": inv_left(sj.get("sub")), "email": mask_email(em)})
+            if act in ("inv_get", "inv_set"):
+                apw = os.environ.get("ADMIN_PASSWORD") or ""
+                aus = os.environ.get("ADMIN_USER") or "mm"
+                okadm = bool(apw) and hmac.compare_digest(str(body.get("password", "")).encode(), apw.encode()) \
+                    and hmac.compare_digest(str(body.get("username", "")).encode(), aus.encode())
+                if not okadm:
+                    return self._send({"error": "unauthorized"}, 401)
+                if act == "inv_set":
+                    want = "1" if body.get("on") else "0"
+                    kv(["SET", "inv:mode", want])
+                    return self._send({"ok": True, "on": want == "1"})
+                r = kv(["GET", "inv:mode"], ["GET", "inv:created"], ["GET", "inv:used"])
+                return self._send({"on": (r[0].get("result") or "") == "1",
+                                   "created": int(r[1].get("result") or 0), "used": int(r[2].get("result") or 0)})
             if act in ("emp_get", "emp_set", "emp_run"):
                 apw = os.environ.get("ADMIN_PASSWORD") or ""
                 aus = os.environ.get("ADMIN_USER") or "mm"
@@ -657,11 +775,26 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
                 if rate("rl:mq:day", 300, 86400):
                     return self._send({"error": "التسجيل مزدحم دلوقتي، جرّب بعد شوية"}, 429)
+                invcode = str(body.get("invite", "")).strip()
+                if inv_on():
+                    rec = None
+                    if re.fullmatch(r"[A-Za-z0-9_-]{8,40}", invcode):
+                        try:
+                            raw = kv(["GET", "inv:" + invcode])[0].get("result")
+                            rec = json.loads(raw) if raw else None
+                        except Exception:
+                            rec = None
+                    if not rec or rec.get("used"):
+                        return self._send({"error": "التسجيل بالدعوة بس دلوقتي — اطلب دعوة من صاحب الموقع"}, 403)
+                    if str(rec.get("email", "")).lower() != email:
+                        return self._send({"error": "الدعوة دي مش على الإيميل ده، استخدم نفس الإيميل اللي وصله اللينك"}, 400)
                 salt = secrets.token_bytes(16)
                 code = "%06d" % secrets.randbelow(10 ** 6)
                 cs = secrets.token_hex(8)
                 pend = {"u": username, "email": email, "salt": salt.hex(), "hash": hash_pw(pw, salt),
                         "cs": cs, "ch": chash(code, cs), "tries": 0, "t": int(time.time())}
+                if inv_on() and invcode:
+                    pend["inv"] = invcode
                 kv(["SET", "pend:" + username, json.dumps(pend), "EX", str(PEND_TTL)])
                 mode_ = deliver_code(email, code)
                 return self._send({"pending": True, "email": mask_email(email), "mode": mode_})
@@ -694,6 +827,18 @@ class handler(BaseHTTPRequestHandler):
                 ok = kv(["SET", "user:" + username, json.dumps(user), "NX"])[0].get("result")
                 if ok != "OK":
                     return self._send({"error": "الرقم ده متسجل قبل كده، سجّل دخول"}, 409)
+                if pend.get("inv"):
+                    try:
+                        raw = kv(["GET", "inv:" + pend["inv"]])[0].get("result")
+                        rec = json.loads(raw) if raw else {}
+                        rec.update({"used": 1, "used_by": username, "used_at": int(time.time())})
+                        cmds = [["SET", "inv:" + pend["inv"], json.dumps(rec, ensure_ascii=False), "EX", "31536000"],
+                                ["INCR", "inv:used"]]
+                        if rec.get("by"):
+                            cmds.append(["INCR", "invused:" + str(rec["by"])])
+                        kv(*cmds)
+                    except Exception:
+                        pass
                 kv(["INCR", "stat:users"], ["DEL", "pend:" + username])
                 return self._send({"name": mask(username)}, cookie=self._session(user, username))
             if act == "login":
