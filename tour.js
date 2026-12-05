@@ -203,3 +203,23 @@ if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded"
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
   setTimeout(add,1300);
 })();
+
+/* Python learning entry points */
+(function(){
+  function add(){
+    if(location.pathname.replace(/\/$/, "")==="/topup") return;
+    var bars=document.getElementById("topbars");
+    if(bars&&!document.getElementById("learnbar")){
+      var b=document.createElement("button");b.type="button";b.id="learnbar";
+      b.innerHTML='<span class="ic">🎓</span><span class="tx"><b>تعلّم بايثون</b><small>ابدأ من الصفر، شرح خطوة بخطوة وتدريبات وشهادات</small></span><span class="chev">‹</span>';
+      b.onclick=function(){location.href="/learn.html";};
+      bars.insertBefore(b,bars.firstChild);
+    }
+    [["tools","learntool"],["more","learnmore"]].forEach(function(pair){
+      var host=document.getElementById(pair[0]);if(!host||document.getElementById(pair[1]))return;
+      var a=document.createElement("a");a.id=pair[1];a.href="/learn.html";a.textContent="🎓 تعلّم بايثون";host.insertBefore(a,host.firstChild);
+    });
+  }
+  if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}
+  setTimeout(add,1400);
+})();
