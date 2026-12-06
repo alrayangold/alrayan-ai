@@ -105,7 +105,7 @@ var renderer = new THREE.WebGLRenderer({canvas:document.getElementById('gl'),ant
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.setSize(W,H);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 var scene = new THREE.Scene();
 scene.fog = new THREE.Fog(new THREE.Color(C_SKY2), 70, 240);
@@ -128,11 +128,11 @@ camera.position.set(0, 6.2, 12);
   try{
     var pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.32;
   }catch(e){}
 })();
-scene.add(new THREE.HemisphereLight(0xa8bcdd, 0x332a20, 1.45));
-var sun = new THREE.DirectionalLight(0xffd9a0, 1.35); sun.position.set(-40,60,30);
+scene.add(new THREE.HemisphereLight(0x9db2d4, 0x2b2419, 0.85));
+var sun = new THREE.DirectionalLight(0xffd9a0, 1.15); sun.position.set(-40,60,30);
 sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-40; sun.shadow.camera.right=40; sun.shadow.camera.top=60; sun.shadow.camera.bottom=-20;
 sun.shadow.camera.near=1; sun.shadow.camera.far=160; sun.shadow.bias=-0.0012;
@@ -325,7 +325,7 @@ function normModel(obj, targetLen){
   box.setFromObject(obj);
   var c = new THREE.Vector3(); box.getCenter(c);
   obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= box.min.y;
-  obj.rotation.y = Math.PI/2;
+  obj.rotation.y = 0;
   obj.traverse(function(o){ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; if(o.material){ o.material.envMapIntensity = 1.1; } } });
   return obj;
 }
