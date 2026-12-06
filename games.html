@@ -75,7 +75,7 @@ pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:
 <div class="row"><button id="newb" class="g">🆕 لعبة جديدة</button><button id="dl" class="g">⬇️ نزّل ملف اللعبة</button><button id="sh" class="s">👁️ الكود</button></div>
 <pre id="code" style="display:none"></pre>
 <script>
-var code="";var m3=false;var egWanted=false;var lastPrompt="";
+var code="";var m3=false;var egWanted=false;var lastPrompt="";var cfg3d=null;var tpl3d="";
 function $(i){return document.getElementById(i);}
 
 /* عالم الشارع المصري — بيتضاف على أي لعبة */
@@ -161,20 +161,27 @@ async function run(edit){
   $("go").disabled=true;$("ed").disabled=true;
   lastPrompt=d;
   try{
-    var r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:m3?"game3d":"game",description:d,code:edit?code:""})});
+    var r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:m3?"game3d":"game",description:d,code:edit?(m3&&cfg3d?JSON.stringify(cfg3d):code):""})});
     if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=false;$("ed").disabled=false;return;}
     var j=await r.json();
-    if(!j.code){$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
-    code=closeTags(j.code);
+    if(j.config){
+      try{
+        if(!tpl3d)tpl3d=await fetch("/game3d-template.html",{cache:"force-cache"}).then(function(x){return x.text()});
+        cfg3d=j.config;
+        code=tpl3d.replace("__CONFIG__",JSON.stringify(j.config).replace(/</g,"\\u003c"));
+      }catch(e2){$("st").textContent="القالب 3D مش محمّل، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
+    } else if(j.code){
+      code=closeTags(j.code);cfg3d=null;
+    } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
     $("pv").srcdoc=code;$("code").textContent=code;
     showInfo(code);
-    $("st").textContent=/<\/html>\s*$/i.test(j.code)?"✅ اللعبة جاهزة — العب فوق! عايز تغيّر حاجة؟ اكتبها واضغط «عدّل بالكلام».":"⚠️ اللعبة جاهزة بس الكود طلع ناقص شوية — لو فيها مشكلة اضغط «اعمل اللعبة» تاني.";
+    $("st").textContent=(j.config||/<\/html>\s*$/i.test(j.code))?"✅ اللعبة جاهزة — العب فوق! عايز تغيّر حاجة؟ اكتبها واضغط «عدّل بالكلام».":"⚠️ اللعبة جاهزة بس الكود طلع ناقص شوية — لو فيها مشكلة اضغط «اعمل اللعبة» تاني.";
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
   $("go").disabled=false;$("ed").disabled=false;
 }
 $("go").onclick=function(){run(false);};
 $("ed").onclick=function(){run(true);};
-$("newb").onclick=function(){code="";$("d").value="";$("pv").srcdoc="";$("code").textContent="";$("info").style.display="none";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
+$("newb").onclick=function(){code="";cfg3d=null;$("d").value="";$("pv").srcdoc="";$("code").textContent="";$("info").style.display="none";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
 $("dl").onclick=function(){if(!code){$("st").textContent="مفيش لعبة لسه";return;}var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));a.download="game.html";a.click();};
 $("sh").onclick=function(){$("code").style.display=$("code").style.display==="none"?"block":"none";};
 syncEg();
