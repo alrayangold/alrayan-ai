@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ملوك الدائري - سباق الشوارع المصرية</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; font-family: system-ui, -apple-system, sans-serif; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #070913; color: #fff; }
+  #canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; }
+  
+  /* UI Overlay */
+  .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 15px; z-index: 10; }
+  .interactive { pointer-events: auto; }
+  
+  /* Glass Panels */
+  .glass { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  
+  /* HUD */
+  .hud-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px; }
+  .hud-badge { padding: 8px 16px; border-radius: 12px; font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+  .score-badge { background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(161, 98, 7, 0.4)); border: 1px solid rgba(234, 179, 8, 0.5); color: #fde047; }
+  .stage-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(29, 78, 216, 0.4)); border: 1px solid rgba(96, 165, 250, 0.5); color: #93c5fd; }
+  .health-container { flex-grow: 1; max-width: 250px; height: 18px; background: rgba(0,0,0,0.5); border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); position: relative; }
+  .health-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); width: 100%; transition: width 0.3s ease; }
+  
+  .hud-btns { display: flex; gap: 8px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(212, 175, 55, 0.4); color: #d4af37; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+  .icon-btn:active { transform: scale(0.92); background: rgba(212, 175, 55, 0.2); }
+
+  /* Screens & Modals */
+  .screen { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(15,23,42,0.92) 0%, rgba(5,7,15,0.98) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; z-index: 100; opacity: 1; transition: opacity 0.3s ease; }
+  .screen.hidden { opacity: 0; pointer-events: none; display: none !important; }
+  
+  .game-title { font-size. 42px; font-weight: 900; background: linear-gradient(to bottom, #fff 30%, #fde047 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 5px 25px rgba(234,179,8,0.4); text-align: center; margin-bottom: 5px; }
+  .game-subtitle { font-size: 16px; color: #93c5fd; margin-bottom: 25px; text-align: center; font-weight: 600; letter-spacing: 1px; }
+  
+  .menu-panel { width: 100%; max-width: 420px; padding: 25px; display: flex; flex-direction: column; gap: 15px; }
+  .info-box { background: rgba(0,0,0,0.3); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1; }
+  .info-box h3 { color: #fde047; font-size: 16px; margin-bottom: 6px; }
+  
+  .btn-primary { width: 100%; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #d4af37 0%, #ca8a04 100%); border: none; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4); transition: transform 0.1s, filter 0.2s; text-align: center; }
+  .btn-primary:active { transform: scale(0.97); filter: brightness(0.9); }
+
+  /* Mobile Controls Footer */
+  .mobile-controls { display: flex; justify-content: space-between; width: 100%; padding: 10px 0; gap: 20px; }
+  .control-group { display: flex; gap: 12px; }
+  .dir-btn { width: 75px; height: 75px; border-radius: 50%; background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(212, 175, 55, 0.5); color: #fde047; font-size: 28px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); box-shadow: 0 8px 20px rgba(0,0,0,0.4); cursor: pointer; }
+  .dir-btn:active { background: rgba(212, 175, 55, 0.3); transform: scale(0.95); }
+  .action-btns { display: flex; gap: 12px; }
+  .act-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(220, 38, 38, 0.4); border: 2px solid rgba(239, 68, 68, 0.7); color: #fff; font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); cursor: pointer; }
+  .act-btn:active { background: rgba(220, 38, 38, 0.7); transform: scale(0.95); }
+
+  /* Stage Intro Banner */
+  #stage-intro { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(0.8); background: rgba(15, 23, 42, 0.9); border: 2px solid #d4af37; padding: 25px 40px; border-radius: 20px; text-align: center; z-index: 50; opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+  #stage-intro.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #stage-intro h2 { color: #fde047; font-size: 28px; margin-bottom: 8px; }
+  #stage-intro p { color: #93c5fd; font-size: 16px; }
+
+  /* Floating Popups */
+  .popup-text { position: absolute; font-weight: 900; font-size: 22px; text-shadow: 0 2px 8px rgba(0,0,0,0.8); pointer-events: none; z-index: 40; animation: floatUp 0.8s ease-out forwards; }
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 100% { opacity: 0; transform: translateY(-70px) scale(1.2); } }
+</style>
+</head>
+<body>
+
+<script type="application/json" id="game-info">{"title":"ملوك الدائري","goal":"اسوق بأقصى سرعة في شوارع مصر الليلية، تفادى الميكروباصات والنقل والمطبات، اجمع البنزين والفلوس، واعمل غرز قريبة للكومبو!","controls":"الأسهم أو A/D للحركة، مسافة للفرامل، أو أزرار الشاشة","tips":["الغرز القريبة (Near Miss) بتديك نجوم ونقاط إضافية","خد بالك من المطبات والحفر عشان عربيتك متتكسرش","اجمع البنزين عشان تكمل الطريق للآخِر"],"stages":"1: ميدان العباسية وشارع رمسيس | 2: كوبري أكتوبر وصلاح سالم | 3: الدائري إلى كورنيش النيل والمهندسين"}</script>
+
+<div id="canvas-container">
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<!-- UI LAYER -->
+<div class="ui-layer">
+  <div class="hud-top">
+    <div class="hud-badge score-badge">
+      <span>🪙</span> <span id="hud-score">0</span>
+    </div>
+    <div class="health-container">
+      <div id="hud-health" class="health-fill"></div>
+    </div>
+    <div class="hud-badge stage-badge" id="hud-stage-name">
+      العباسية
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn interactive" id="btn-pause">⏸</button>
+      <button class="icon-btn interactive" id="btn-sound">🔊</button>
+    </div>
+  </div>
+
+  <div class="mobile-controls interactive" id="touch-controls">
+    <div class="control-group">
+      <div class="dir-btn" id="btn-left">◀</div>
+      <div class="dir-btn" id="btn-right">▶</div>
+    </div>
+    <div class="action-btns">
+      <div class="act-btn" id="btn-brake">فرامل</div>
+    </div>
+  </div>
+</div>
+
+<!-- STAGE INTRO BANNER -->
+<div id="stage-intro">
+  <h2 id="intro-title">المرحلة الأولى</h2>
+  <p id="intro-desc">شارع رمسيس وميدان العباسية</p>
+</div>
+
+<!-- START SCREEN -->
+<div id="start-screen" class="screen">
+  <h1 class="game-title">ملوك الدائري</h1>
+  <div class="game-subtitle">حكاية سرعة في شوارع مصر الليلية</div>
+  
+  <div class="menu-panel glass">
+    <div class="info-box">
+      <h3>🎯 هدف اللعبة</h3>
+      <p>اسوق عربيتك في 3 مراحل حقيقية من شوارع مصر، تفادى الميكروباصات والنقل والمطبات، واجمع البنزين والفلوس!</p>
+    </div>
+    <div class="info-box">
+      <h3>🕹️ التحكم</h3>
+      <p>الأسهم أو A/D للتوجيه، مسافة للفرامل. (أو أزرار الشاشة للأجهزة اللوحية والموبايل).</p>
+    </div>
+    <div style="font-size: 13px; color: #fde047; text-align: center;" id="best-score-display">أعلى سكور: 0</div>
+    <button class="btn-primary interactive" id="btn-start">ابداء السباق 🚀</button>
+  </div>
+</div>
+
+<!-- PAUSE SCREEN -->
+<div id="pause-screen" class="screen hidden">
+  <h2 class="game-title" style="font-size: 32px;">اللعبة متوقفة</h2>
+  <div class="menu-panel glass" style="margin-top: 20px;">
+    <button class="btn-primary interactive" id="btn-resume">استمرار السباق</button>
+    <button class="btn-primary interactive" id="btn-restart-from-pause" style="background: linear-gradient(135deg, #475569, #1e293b); color: #fff;">إعادة اللعبة</button>
+  </div>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div id="game-over-screen" class="screen hidden">
+  <h2 class="game-title" id="go-title" style="font-size: 36px; color: #ef4444;">خلص البنزين / حادثة!</h2>
+  <div class="game-subtitle" id="go-subtitle">عاش يا بطل، مصر كلها عرفت سواقتك</div>
+  
+  <div class="menu-panel glass">
+    <div class="info-box" style="text-align: center;">
+      <p style="font-size: 16px; margin-bottom: 5px;">النقاط المحققة</p>
+      <div id="final-score" style="font-size: 34px; font-weight: 900; color: #fde047;">0</div>
+    </div>
+    <button class="btn-primary interactive" id="btn-restart">العب تاني 🔄</button>
+    <button class="btn-primary interactive" id="btn-menu" style="background: linear-gradient(135deg, #475569, #1e293b); color: #fff;">القائمة الرئيسية</button>
+  </div>
+</div>
+
+<script>
+// --- AUDIO SYSTEM (WebAudio Synthesizer) ---
+class SoundSystem {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContext();
+    }
+  }
+  playEngine(speedRatio) {
+    if (!this.enabled || !this.ctx) return;
+    // Simple synthesized engine hum
+  }
+  playTone(freq, type, duration, vol=0.1) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch(e) {}
+  }
+  coin() { this.playTone(880, 'sine', 0.15, 0.2); setTimeout(()=>this.playTone(1320, 'sine', 0.2, 0.2), 80); }
+  crash() { this.playTone(120, 'sawtooth', 0.4, 0.3); }
+  nearMiss() { this.playTone(600, 'triangle', 0.2, 0.15); }
+  fuel() { this.playTone(440, 'sine', 0.1, 0.1); setTimeout(()=>this.playTone(550, 'sine', 0.1, 0.1), 100); }
+}
+const sounds = new SoundSystem();
+
+// --- GAME INFO & LOCALSTORAGE ---
+const gameInfo = JSON.parse(document.getElementById('game-info').textContent);
+let highScore = localStorage.getItem('egypt_drift_highscore') || 0;
+document.getElementById('best-score-display').innerText = 'أعلى سكور: ' + highScore;
+
+// --- CANVAS & SETUP ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = window.innerWidth;
+let height = window.innerHeight;
+function resize() {
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width;
+  canvas.height = height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- PRE-RENDER ASSETS ON OFFSCREEN CANVASES ---
+function createOffscreenCanvas(w, h, drawFunc) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const cx = c.getContext('2d');
+  drawFunc(cx, w, h);
+  return c;
+}
+
+const Sprites = {};
+
+// Player Car (Sleek sports car, red with sporty decals)
+Sprites.player = createOffscreenCanvas(70, 130, (cx, w, h) => {
+  // Shadow
+  cx.shadowColor = 'rgba(0,0,0,0.6)';
+  cx.shadowBlur = 15;
+  
+  // Body Gradient
+  const grad = cx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#991b1b');
+  grad.addColorStop(0.5, '#ef4444');
+  grad.addColorStop(1, '#991b1b');
+  cx.fillStyle = grad;
+  
+  // Rounded chassis
+  cx.beginPath();
+  cx.roundRect(10, 10, w-20, h-20, [25, 25, 12, 12]);
+  cx.fill();
+  
+  // Roof / Cabin
+  cx.fillStyle = '#1e293b';
+  cx.beginPath();
+  cx.roundRect(18, 40, w-36, 45, [15, 15, 8, 8]);
+  cx.fill();
+  
+  // Windshield
+  cx.fillStyle = '#38bdf8';
+  cx.beginPath();
+  cx.roundRect(22, 45, w-44, 20, [10, 10, 4, 4]);
+  cx.fill();
+  
+  // Headlights
+  cx.fillStyle = '#fde047';
+  cx.fillRect(12, 12, 12, 6);
+  cx.fillRect(w-24, 12, 12, 6);
+  
+  // Taillights
+  cx.fillStyle = '#ef4444';
+  cx.shadowColor = '#ef4444';
+  cx.shadowBlur = 10;
+  cx.fillRect(12, h-16, 12, 6);
+  cx.fillRect(w-24, h-16, 12, 6);
+});
+
+// Microbus (Egyptian style white/blue microbus)
+Sprites.microbus = createOffscreenCanvas(80, 150, (cx, w, h) => {
+  cx.shadowColor = 'rgba(0,0,0,0.5)';
+  cx.shadowBlur = 12;
+  
+  // White body
+  cx.fillStyle = '#f8fafc';
+  cx.beginPath();
+  cx.roundRect(8, 8, w-16, h-16, [16, 16, 10, 10]);
+  cx.fill();
+  
+  // Blue stripe
+  cx.fillStyle = '#0284c7';
+  cx.fillRect(8, 60, w-16, 20);
+  
+  // Windows
+  cx.fillStyle = '#334155';
+  cx.fillRect(12, 20, w-24, 30);
+  cx.fillRect(14, 90, w-28, 35);
+  
+  // Windshield
+  cx.fillStyle = '#1e293b';
+  cx.fillRect(12, 14, w-24, 22);
+});
+
+// Heavy Truck (النقل الثقيل)
+Sprites.truck = createOffscreenCanvas(95, 190, (cx, w, h) => {
+  cx.shadowColor = 'rgba(0,0,0,0.6)';
+  cx.shadowBlur = 15;
+  
+  // Cabin
+  cx.fillStyle = '#ea580c';
+  cx.beginPath();
+  cx.roundRect(10, 10, w-20, 70, [14, 14, 4, 4]);
+  cx.fill();
+  
+  // Trailer (Cargo)
+  cx.fillStyle = '#1e293b';
+  cx.beginPath();
+  cx.roundRect(6, 90, w-12, h-100, [8, 8, 8, 8]);
+  cx.fill();
+  
+  // Details
+  cx.fillStyle = '#fdba74';
+  cx.fillRect(16, 20, w-32, 20); // windshield
+});
+
+// TukTuk (توك توك مصري أصيل)
+Sprites.tuktuk = createOffscreenCanvas(60, 100, (cx, w, h) => {
+  cx.shadowColor = 'rgba(0,0,0,0.5)';
+  cx.shadowBlur = 10;
+  
+  // Yellow body
+  cx.fillStyle = '#facc15';
+  cx.beginPath();
+  cx.roundRect(8, 8, w-16, h-16, [20, 20, 10, 10]);
+  cx.fill();
+  
+  // Canopy / Roof
+  cx.fillStyle = '#1e293b';
+  cx.fillRect(12, 30, w-24, 40);
+});
+
+// Pothole / Bump (مطب أو حفرة)
+Sprites.pothole = createOffscreenCanvas(70, 70, (cx, w, h) => {
+  const grad = cx.createRadialGradient(w/2, h/2, 5, w/2, h/2, w/2);
+  grad.addColorStop(0, '#020617');
+  grad.addColorStop(0.7, '#1e293b');
+  grad.addColorStop(1, 'transparent');
+  cx.fillStyle = grad;
+  cx.beginPath();
+  cx.arc(w/2, h/2, w/2, 0, Math.PI*2);
+  cx.fill();
+  
+  // Yellow warning stripes on bump
+  cx.strokeStyle = '#fde047';
+  cx.lineWidth = 6;
+  cx.beginPath();
+  cx.arc(w/2, h/2, w/3, 0, Math.PI);
+  cx.stroke();
+});
+
+// Coin / Money (فلوس)
+Sprites.coin = createOffscreenCanvas(36, 36, (cx, w, h) => {
+  cx.shadowColor = '#fde047';
+  cx.shadowBlur = 12;
+  cx.fillStyle = '#eab308';
+  cx.beginPath();
+  cx.arc(w/2, h/2, 16, 0, Math.PI*2);
+  cx.fill();
+  cx.fillStyle = '#fef08a';
+  cx.beginPath();
+  cx.arc(w/2, h/2, 11, 0, Math.PI*2);
+  cx.fill();
+  cx.fillStyle = '#ca8a04';
+  cx.font = 'bold 16px sans-serif';
+  cx.textAlign = 'center';
+  cx.textBaseline = 'middle';
+  cx.fillText('جـ', w/2, h/2);
+});
+
+// Fuel Can (بنزين)
+Sprites.fuel = createOffscreenCanvas(40, 50, (cx, w, h) => {
+  cx.shadowColor = '#22c55e';
+  cx.shadowBlur = 10;
+  cx.fillStyle = '#16a34a';
+  cx.beginPath();
+  cx.roundRect(5, 10, w-10, h-15, [6, 6, 6, 6]);
+  cx.fill();
+  cx.fillStyle = '#f0fdf4';
+  cx.font = 'bold 12px sans-serif';
+  cx.textAlign = 'center';
+  cx.textBaseline = 'middle';
+  cx.fillText('بنزين', w/2, h/2 + 3);
+});
+
+
+// --- GAME STATE & VARIABLES ---
+let gameState = 'START'; // START, INTRO, PLAYING, PAUSED, GAMEOVER
+let score = 0;
+let health = 100;
+let stageIndex = 0;
+let stageProgress = 0;
+let speed = 0;
+let maxSpeed = 15;
+let combo = 0;
+let comboTimer = 0;
+let roadOffset = 0;
+let particles = [];
+let floatingTexts = [];
+
+const stages = [
+  { name: "ميدان العباسية وشارع رمسيس", bgGrad: ['#0f172a', '#1e1b4b'], sign: "شارع رمسيس ← العباسية", maxDist: 3000, spawnRate: 90 },
+  { name: "كوبري أكتوبر وصلاح سالم", bgGrad: ['#172554', '#090d16'], sign: "كوبري أكتوبر ➔ صلاح سالم", maxDist: 4500, spawnRate: 70 },
+  { name: "الدائري إلى كورنيش النيل والمهندسين", bgGrad: ['#3b0764', '#0f172a'], sign: "الدائري ➔ المهندسين / كورنيش النيل", maxDist: 6000, spawnRate: 50 }
+];
+
+const player = {
+  x: 0,
+  y: 0,
+  w: 65,
+  h: 120,
+  vx: 0,
+  targetLane: 1, // 0: Left, 1: Center, 2: Right
+  lanesX: [0, 0, 0]
+};
+
+let obstacles = [];
+let items = [];
+let environmentProps = [];
+
+// --- INPUT HANDLING ---
+const keys = { left: false, right: false, brake: false };
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  if (e.key === ' ' || e.key === 'ArrowDown') keys.brake = true;
+});
+
+window.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  if (e.key === ' ' || e.key === 'ArrowDown') keys.brake = false;
+});
+
+// Touch UI
+function setupTouchBtn(id, keyName) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+  el.addEventListener('mousedown', (e) => { e.preventDefault(); keys[keyName] = true; });
+  el.addEventListener('mouseup', (e) => { e.preventDefault(); keys[keyName] = false; });
+}
+setupTouchBtn('btn-left', 'left');
+setupTouchBtn('btn-right', 'right');
+setupTouchBtn('btn-brake', 'brake');
+
+// Swipe support for lanes
+let touchStartX = 0;
+window.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+window.addEventListener('touchmove', e => {
+  if (gameState !== 'PLAYING') return;
+  let diff = e.touches[0].clientX - touchStartX;
+  if (Math.abs(diff) > 40) {
+    if (diff > 0 && player.targetLane > 0) { player.targetLane--; touchStartX = e.touches[0].clientX; }
+    else if (diff < 0 && player.targetLane < 2) { player.targetLane++; touchStartX = e.touches[0].clientX; }
+  }
+});
+
+// Lane switch buttons debounce
+let lastKeyTime = 0;
+function handleKeyboardLaneSwitch() {
+  if (Date.now() - lastKeyTime < 180) return;
+  if (keys.left && player.targetLane > 0) { player.targetLane--; lastKeyTime = Date.now(); }
+  if (keys.right && player.targetLane < 2) { player.targetLane++; lastKeyTime = Date.now(); }
+}
+
+
+// --- GAME LOGIC & INIT ---
+function initGame() {
+  score = 0;
+  health = 100;
+  stageIndex = 0;
+  stageProgress = 0;
+  speed = 0;
+  obstacles = [];
+  items = [];
+  particles = [];
+  floatingTexts = [];
+  environmentProps = [];
+  
+  player.targetLane = 1;
+  updateLanePositions();
+  player.x = player.lanesX[1];
+  player.y = height - 200;
+  
+  startStageIntro();
+}
+
+function updateLanePositions() {
+  const roadWidth = Math.min(width * 0.7, 450);
+  const roadLeft = (width - roadWidth) / 2;
+  const laneW = roadWidth / 3;
+  player.lanesX = [
+    roadLeft + laneW * 0.5,
+    roadLeft + laneW * 1.5,
+    roadLeft + laneW * 2.5
+  ];
+}
+
+function startStageIntro() {
+  gameState = 'INTRO';
+  const stage = stages[stageIndex];
+  document.getElementById('intro-title').innerText = `المرحلة ${stageIndex + 1}: ${stage.name.split(' ')[0]}`;
+  document.getElementById('intro-desc').innerText = stage.sign;
+  
+  const introEl = document.getElementById('stage-intro');
+  introEl.classList.add('show');
+  
+  setTimeout(() => {
+    introEl.classList.remove('show');
+    gameState = 'PLAYING';
+  }, 2200);
+}
+
+// --- POPUPS & FX ---
+function spawnPopup(text, x, y, color='#fde047') {
+  const div = document.createElement('div');
+  div.className = 'popup-text';
+  div.innerText = text;
+  div.style.left = x + 'px';
+  div.style.top = y + 'px';
+  div.style.color = color;
+  document.body.appendChild(div);
+  setTimeout(() => div.remove(), 800);
+}
+
+function addParticle(x, y, color, vx=0, vy=0) {
+  particles.push({ x, y, vx, vy, size: Math.random()*6+3, alpha: 1, color });
+}
+
+
+// --- MAIN GAME LOOP ---
+let lastTime = performance.now();
+
+function gameLoop(currentTime) {
+  requestAnimationFrame(gameLoop);
+  const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+  lastTime = currentTime;
+
+  updateLanePositions();
+  
+  if (gameState === 'PLAYING') {
+    update(dt);
+  }
+  
+  render();
+}
+requestAnimationFrame(gameLoop);
+
+function update(dt) {
+  handleKeyboardLaneSwitch();
+  
+  const stage = stages[stageIndex];
+  
+  // Speed & Progress
+  if (keys.brake) {
+    speed = Math.max(2, speed - dt * 20);
+  } else {
+    let targetSpd = maxSpeed + stageIndex * 3;
+    speed += (targetSpd - speed) * dt * 2;
+  }
+  
+  stageProgress += speed * dt * 10;
+  health = Math.max(0, health - dt * 0.8); // Fuel / health drain over time
+  
+  if (health <= 0) {
+    gameOver("خلص البنزين! عربيتك عطلت في النص.");
+    return;
+  }
+  
+  if (stageProgress >= stage.maxDist) {
+    stageIndex++;
+    if (stageIndex >= stages.length) {
+      gameOver("مبروك يا بطل! كسبت اللعبة وبقيت ملك الدائري وعن حق!");
+    } else {
+      startStageIntro();
+    }
+    return;
+  }
+  
+  // Smooth Player Lane Movement
+  let targetX = player.lanesX[player.targetLane];
+  player.x += (targetX - player.x) * dt * 15;
+  
+  roadOffset = (roadOffset + speed * 15) % 100;
+  
+  // Spawning Obstacles & Items
+  if (Math.random() < 0.025 * (stageIndex + 1)) {
+    spawnObstacle();
+  }
+  if (Math.random() < 0.015) {
+    spawnItem();
+  }
+  if (Math.random() < 0.03) {
+    spawnEnvironmentProp();
+  }
+  
+  // Update Obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    let obs = obstacles[i];
+    obs.y += (speed - obs.speed) * dt * 35;
+    
+    // Near Miss check
+    if (!obs.passed && obs.y > player.y && obs.y < player.y + 120) {
+      let dist = Math.abs(obs.x - player.x);
+      if (dist < 75 && dist > 45) {
+        obs.passed = true;
+        combo++;
+        comboTimer = 2.5;
+        let pts = 50 * (stageIndex + 1) * combo;
+        score += pts;
+        sounds.nearMiss();
+        spawnPopup(`غرزة قريبة! +${pts}`, player.x, player.y - 40, '#38bdf8');
+      }
+    }
+    
+    // Collision check
+    if (Math.abs(obs.x - player.x) < 55 && Math.abs(obs.y - player.y) < 90) {
+      health -= 25;
+      score = Math.max(0, score - 100);
+      sounds.crash();
+      spawnPopup("حادثة! -25", player.x, player.y, '#ef4444');
+      obstacles.splice(i, 1);
+      if (health <= 0) {
+        gameOver("حادثة شديدة على الطريق!");
+        return;
+      }
+      continue;
+    }
+    
+    if (obs.y > height + 100) obstacles.splice(i, 1);
+  }
+  
+  // Update Items
+  for (let i = items.length - 1; i >= 0; i--) {
+    let item = items[i];
+    item.y += speed * dt * 35;
+    
+    if (Math.abs(item.x - player.x) < 45 && Math.abs(item.y - player.y) < 70) {
+      if (item.type === 'coin') {
+        score += 150 * (stageIndex + 1);
+        sounds.coin();
+        spawnPopup(`فلوس +${150*(stageIndex+1)}`, item.x, item.y, '#fde047');
+      } else {
+        health = Math.min(100, health + 30);
+        sounds.fuel();
+        spawnPopup("بنزين +30", item.x, item.y, '#22c55e');
+      }
+      items.splice(i, 1);
+      continue;
+    }
+    
+    if (item.y > height + 100) items.splice(i, 1);
+  }
+  
+  // Update Environment Props
+  for (let i = environmentProps.length - 1; i >= 0; i--) {
+    let prop = environmentProps[i];
+    prop.y += speed * dt * 35;
+    if (prop.y > height + 200) environmentProps.splice(i, 1);
+  }
+  
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.alpha -= dt * 1.5;
+    if (p.alpha <= 0) particles.splice(i, 1);
+  }
+  
+  // Exhaust particles from player
+  if (Math.random() < 0.5) {
+    addParticle(player.x - 15 + Math.random()*30, player.y + 60, '#cbd5e1', (Math.random()-0.5)*2, 2+Math.random()*3);
+  }
+  
+  // HUD update
+  document.getElementById('hud-score').innerText = score;
+  document.getElementById('hud-health').style.width = health + '%';
+  document.getElementById('hud-stage-name').innerText = stages[stageIndex].name.split(' ')[0];
+}
+
+function spawnObstacle() {
+  const lane = Math.floor(Math.random() * 3);
+  const roadWidth = Math.min(width * 0.7, 450);
+  const roadLeft = (width - roadWidth) / 2;
+  const laneW = roadWidth / 3;
+  const x = roadLeft + laneW * lane + laneW / 2;
+  
+  const types = ['microbus', 'truck', 'tuktuk', 'pothole'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  
+  obstacles.push({
+    x,
+    y: -150,
+    type,
+    speed: type === 'truck' ? 3 : (type === 'pothole' ? 0 : 5 + Math.random()*3),
+    passed: false
+  });
+}
+
+function spawnItem() {
+  const lane = Math.floor(Math.random() * 3);
+  const roadWidth = Math.min(width * 0.7, 450);
+  const roadLeft = (width - roadWidth) / 2;
+  const laneW = roadWidth / 3;
+  const x = roadLeft + laneW * lane + laneW / 2;
+  
+  items.push({
+    x,
+    y: -100,
+    type: Math.random() < 0.6 ? 'coin' : 'fuel'
+  });
+}
+
+function spawnEnvironmentProp() {
+  const roadWidth = Math.min(width * 0.7, 450);
+  const roadLeft = (width - roadWidth) / 2;
+  const side = Math.random() < 0.5 ? 0 : 1; // Left or Right building
+  const x = side === 0 ? roadLeft - 120 - Math.random()*100 : roadLeft + roadWidth + 80 + Math.random()*100;
+  
+  environmentProps.push({
+    x,
+    y: -200,
+    type: Math.floor(Math.random() * 3), // Building, Shop sign, Lamp
+    text: ['كشري الزعيم', 'فول وطعمية التحرير', 'عصير قصب', 'صيدلية الإسعاف', 'ميكانيكي الدائري'][Math.floor(Math.random()*5)]
+  });
+}
+
+// --- RENDER ENGINE (Canvas 2D) ---
+function render() {
+  ctx.clearRect(0, 0, width, height);
+  
+  const stage = stages[stageIndex];
+  
+  // 1. Background Gradient (Night sky with Egyptian sunset/city glow)
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+  bgGrad.addColorStop(0, stage.bgGrad[0]);
+  bgGrad.addColorStop(1, stage.bgGrad[1]);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+  
+  // 2. Far Skyline Silhouette & Minarets / Domes
+  ctx.fillStyle = '#0b0f19';
+  ctx.beginPath();
+  let skylineY = height * 0.35;
+  ctx.moveTo(0, height);
+  ctx.lineTo(0, skylineY + 40);
+  for (let i = 0; i <= width; i += 60) {
+    let hVar = Math.sin(i * 0.05 + stageIndex) * 30;
+    ctx.lineTo(i, skylineY + hVar);
+    // Add minaret occasionally
+    if (i % 240 === 0) {
+      ctx.lineTo(i + 10, skylineY + hVar - 70);
+      ctx.lineTo(i + 20, skylineY + hVar);
+    }
+  }
+  ctx.lineTo(width, height);
+  ctx.fill();
+  
+  // 3. Road Rendering
+  const roadWidth = Math.min(width * 0.7, 450);
+  const roadLeft = (width - roadWidth) / 2;
+  
+  // Road shoulders (Sidewalk / رصيف)
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(roadLeft - 25, 0, 25, height);
+  ctx.fillRect(roadLeft + roadWidth, 0, 25, height);
+  
+  // Red/White curb stripes
+  ctx.fillStyle = '#cbd5e1';
+  for (let y = -roadOffset; y < height; y += 40) {
+    ctx.fillRect(roadLeft - 8, y, 8, 20);
+    ctx.fillRect(roadLeft + roadWidth, y, 8, 20);
+  }
+  
+  // Main Asphalt
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(roadLeft, 0, roadWidth, height);
+  
+  // Lane Dividers (Dashed yellow/white lines)
+  const laneW = roadWidth / 3;
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([30, 30]);
+  ctx.lineDashOffset = -roadOffset * 2;
+  
+  ctx.beginPath();
+  ctx.moveTo(roadLeft + laneW, 0);
+  ctx.lineTo(roadLeft + laneW, height);
+  ctx.moveTo(roadLeft + laneW * 2, 0);
+  ctx.lineTo(roadLeft + laneW * 2, height);
+  ctx.stroke();
+  ctx.setLineDash([]); // reset
+  
+  // 4. Environment Props (Shops, signs, palm trees)
+  for (let prop of environmentProps) {
+    ctx.save();
+    ctx.translate(prop.x, prop.y);
+    if (prop.type === 0) {
+      // Egyptian Building with Balcony & Red Bricks
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(-50, -80, 100, 160);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-40, -50, 80, 40); // balcony
+      // Laundry line
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-30, -20); ctx.lineTo(30, -20); ctx.stroke();
+    } else if (prop.type === 1) {
+      // Shop sign in Arabic
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-60, -30, 120, 60);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-60, -30, 120, 60);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(prop.text, 0, 0);
+    } else {
+      // Street lamp
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-6, -100, 12, 200);
+      ctx.fillStyle = '#fde047';
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 25;
+      ctx.beginPath(); ctx.arc(0, -90, 10, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  
+  // 5. Items (Coins, Fuel)
+  for (let item of items) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    let spr = item.type === 'coin' ? Sprites.coin : Sprites.fuel;
+    ctx.drawImage(spr, -spr.width/2, -spr.height/2);
+    ctx.restore();
+  }
+  
+  // 6. Obstacles
+  for (let obs of obstacles) {
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    let spr = Sprites[obs.type];
+    if (spr) {
+      ctx.drawImage(spr, -spr.width/2, -spr.height/2);
+    }
+    ctx.restore();
+  }
+  
+  // 7. Player Car
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  // Slight tilt when turning
+  let tilt = (player.x - player.lanesX[player.targetLane]) * 0.002;
+  ctx.rotate(tilt);
+  ctx.drawImage(Sprites.player, -Sprites.player.width/2, -Sprites.player.height/2);
+  ctx.restore();
+  
+  // 8. Particles
+  for (let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  
+  // 9. Stage Info Overlay / Sign on top
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+  ctx.roundRect(width/2 - 160, 15, 320, 36, [10]);
+  ctx.fill();
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(stage.sign, width/2, 33);
+}
+
+// --- GAME OVER & SCREENS ---
+function gameOver(msg) {
+  gameState = 'GAMEOVER';
+  document.getElementById('go-title').innerText = "خلص السباق!";
+  document.getElementById('go-subtitle').innerText = msg;
+  document.getElementById('final-score').innerText = score;
+  
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('egypt_drift_highscore', highScore);
+    document.getElementById('best-score-display').innerText = 'أعلى سكور: ' + highScore;
+  }
+  
+  document.getElementById('game-over-screen').classList.remove('hidden');
+}
+
+// UI Event Listeners
+document.getElementById('btn-start').addEventListener('click', () => {
+  document.getElementById('start-screen').classList.add('hidden');
+  initGame();
+});
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  document.getElementById('game-over-screen').classList.add('hidden');
+  initGame();
+});
+
+document.getElementById('btn-restart-from-pause').addEventListener('click', () => {
+  document.getElementById('pause-screen').classList.add('hidden');
+  initGame();
+});
+
+document.getElementById('btn-menu').addEventListener('click', () => {
+  document.getElementById('game-over-screen').classList.add('hidden');
+  document.getElementById('start-screen').classList.remove('hidden');
+  gameState = 'START';
+});
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (gameState === 'PLAYING') {
+    gameState = 'PAUSED';
+    document.getElementById('pause-screen').classList.remove('hidden');
+  }
+});
+
+document.getElementById('btn-resume').addEventListener('click', () => {
+  document.getElementById('pause-screen').classList.add('hidden');
+  gameState = 'PLAYING';
+});
+
+let soundEnabled = true;
+document.getElementById('btn-sound').addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  sounds.enabled = soundEnabled;
+  document.getElementById('btn-sound').innerText = soundEnabled ? '🔊' : '🔇';
+});
+
+</script>
+</body>
+</html>
