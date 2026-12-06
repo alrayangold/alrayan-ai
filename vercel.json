@@ -158,6 +158,9 @@
     },
     "api/account.py": {
       "maxDuration": 60
+    },
+    "api/generate.py": {
+      "maxDuration": 60
     }
   },
   "headers": [
