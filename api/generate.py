@@ -91,7 +91,7 @@ GAME3D_SYSTEM = ("You are a senior 3D game developer and low-poly artist. Given 
                "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
 
 
-GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
+GAME_MODELS = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")
 
 EXPLAIN_SYSTEM = ("إنت بتشرح كود بايثون لصاحبه اللي مش مبرمج، بالعامية المصرية البسيطة. "
                   "مهم: متكتبش كود جديد ولا تعيد كتابة الكود ولا ترجع كود خالص — الشرح بس بالكلام. "
@@ -782,7 +782,7 @@ class handler(BaseHTTPRequestHandler):
                 gdesc = str(body.get("description", "")).strip()
                 if not gdesc:
                     return self._send({"error": "اكتب وصف اللعبة الأول"}, 400)
-                gcode = gengame(gdesc, str(body.get("code", "")), max_out=32768 if act == "game3d" else 20000, system=GAME3D_SYSTEM if act == "game3d" else None, tmax=52, total=56)
+                gcode = gengame(gdesc, str(body.get("code", "")), max_out=32768 if act == "game3d" else 16000, system=GAME3D_SYSTEM if act == "game3d" else None, tmax=46, total=50)
                 log_event("game", gdesc)
                 self._send({"code": gcode})
             except urllib.error.HTTPError as e:
