@@ -229,12 +229,12 @@ function facadeTex(base){
   x.strokeStyle='rgba(255,255,255,.18)'; x.beginPath(); x.moveTo(0, 150); x.lineTo(128, 152); x.stroke();
   var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
 }
-function signTex(txt){
+function signTex(txt, col){
   var c=document.createElement('canvas'); c.width=256; c.height=64;
   var x=c.getContext('2d');
   x.fillStyle='#111820'; x.fillRect(0,0,256,64);
-  x.strokeStyle=C_NEON; x.lineWidth=4; x.strokeRect(4,4,248,56);
-  x.fillStyle=C_NEON; x.font='bold 30px Cairo,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.strokeStyle=col||C_NEON; x.lineWidth=4; x.strokeRect(4,4,248,56);
+  x.fillStyle=col||C_NEON; x.font='bold 30px Cairo,system-ui,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
   x.fillText(txt,128,34);
   return new THREE.CanvasTexture(c);
 }
@@ -327,6 +327,18 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
     aw.position.set(sideS*(ROADW/2-0.6), 3.9, zz);
     scene.add(aw); blds.push(aw);
   }
+  /* real Egyptian street-name plates (names supplied per generation) */
+  var SN = (CFG.streetNames || []).slice(0,6);
+  for (var ni=0; ni<SN.length; ni++){
+    var sideN = ni%2 ? 1 : -1;
+    var txn = signTex(SN[ni], '#8fe6ad');
+    var pf = new THREE.Mesh(new THREE.BoxGeometry(7.4,1.6,.16), new THREE.MeshStandardMaterial({color:0x0d3b24, emissive:0x0d3b24, emissiveIntensity:.6}));
+    var pp = new THREE.Mesh(new THREE.PlaneGeometry(7.1,1.3), new THREE.MeshBasicMaterial({map:txn}));
+    var zz2 = -16 - ni*30;
+    pf.position.set(sideN*(ROADW/2-0.4), 3.2, zz2); pf.rotation.y = sideN*0.30;
+    pp.position.set(sideN*(ROADW/2-0.4), 3.2, zz2 + 0.14); pp.rotation.y = sideN*0.30;
+    scene.add(pf); scene.add(pp); blds.push(pf, pp);
+  }
   /* neon strips on facades */
   for (var k=0;k<10;k++){
     var sd = k%2 ? 1 : -1;
@@ -401,6 +413,7 @@ function normModel(obj, targetLen){
   return obj;
 }
 function makeVehicle(kind){
+  if (REAL) return makeReal(kind);
   var spec = { sedan:['sedan',4.4], van:['van',5.2], truck:['truck',7.2], taxi:['taxi',4.4], suv:['suv',4.7] }[kind] || ['sedan',4.4];
   if (MODELS[spec[0]]) return MODELS[spec[0]].clone(true);
   return buildVehicle(kind==='truck'?'truck':(kind==='van'?'bus':'car'));
@@ -416,6 +429,31 @@ var loader = new GLTFLoader();
   }, undefined, function(){ /* keep the procedural fallback */ });
 });
 attachPlayer();
+
+/* ---- realistic car: Khronos "Car Concept", CC-BY 4.0, optimised to 2.3 MB ---- */
+var REAL = null;
+var PAINTS = ['#e8e8ec','#c2352b','#20262e','#e0b93f','#2f6fbf','#f2f2f4','#3f7d52'];
+function makeReal(kind){
+  var g = REAL.clone(true);
+  var hex = PAINTS[Math.floor(Math.random()*PAINTS.length)];
+  g.traverse(function(o){
+    if(o.isMesh && o.material && /paint/i.test(o.material.name||'')){
+      o.material = o.material.clone();
+      if(o.material.color) o.material.color.set(hex);
+    }
+  });
+  if (kind==='truck') g.scale.multiplyScalar(1.18);
+  else if (kind==='van') g.scale.multiplyScalar(1.08);
+  return g;
+}
+setTimeout(function(){
+  loader.load('1-car-concept.glb', function(gltf){
+    REAL = normModel(gltf.scene, 4.5);
+    REAL.rotation.y = Math.PI;
+    player.clear(); player.add(makeReal('sedan'));
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(obsKinds[i%3])); });
+  }, undefined, function(){ /* keep the Kenney cars if the big model fails */ });
+}, 1500);
 
 /* ---- real GLB trees (Kenney nature kit, CC0) ---- */
 (function(){
