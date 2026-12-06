@@ -126,7 +126,7 @@ camera.position.set(0, 6.2, 12);
     scene.environment = pm.fromEquirectangular(eq).texture;
   }catch(e){}
 })();
-scene.add(new THREE.HemisphereLight(0x9fb4d8, 0x2a2118, 1.15));
+scene.add(new THREE.HemisphereLight(0xa8bcdd, 0x332a20, 1.45));
 var sun = new THREE.DirectionalLight(0xffd9a0, 1.35); sun.position.set(-40,60,30);
 sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-40; sun.shadow.camera.right=40; sun.shadow.camera.top=60; sun.shadow.camera.bottom=-20;
@@ -237,13 +237,13 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
     var nm = SHOPNAMES[si % SHOPNAMES.length];
     if (si<3 && CFG.stages && CFG.stages[si]) nm = CFG.stages[si].sign || CFG.stages[si].name || nm;
     var tx = signTex(nm);
-    var frame = new THREE.Mesh(new THREE.BoxGeometry(9.6,2.6,.18), new THREE.MeshStandardMaterial({color:0x0b1016, emissive:new THREE.Color(C_NEON), emissiveIntensity:.55}));
-    var plate = new THREE.Mesh(new THREE.PlaneGeometry(9.2,2.2), new THREE.MeshBasicMaterial({map:tx}));
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(10.6,3.0,.18), new THREE.MeshStandardMaterial({color:0x0b1016, emissive:new THREE.Color(C_NEON), emissiveIntensity:.55}));
+    var plate = new THREE.Mesh(new THREE.PlaneGeometry(10.2,2.6), new THREE.MeshBasicMaterial({map:tx}));
     var zz = 4 - si*20;
-    frame.position.set(sideS*(ROADW/2+1.0), 5.4, zz);
-    frame.rotation.y = sideS>0 ? -Math.PI/2 : Math.PI/2;
-    plate.position.set(sideS*(ROADW/2+0.88), 5.4, zz);
-    plate.rotation.y = sideS>0 ? -Math.PI/2 : Math.PI/2;
+    frame.position.set(sideS*(ROADW/2+0.4), 5.2, zz);
+    frame.rotation.y = sideS * 0.38;
+    plate.position.set(sideS*(ROADW/2+0.28), 5.2, zz);
+    plate.rotation.y = sideS * 0.38;
     scene.add(frame); scene.add(plate);
     blds.push(frame, plate);
     /* glowing awning under the sign */
