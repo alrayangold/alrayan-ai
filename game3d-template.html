@@ -487,7 +487,9 @@ function beep(f,d,type,vol){
 /* ---------- game state ---------- */
 var state='menu', speed=0, health=100, score=0, coinCount=0, dist=0, stage=0, shake=0;
 var lane = 1, targetX = 0, stageTimer = 0, spawnT = 0, t = 0;
-var best = +(localStorage.getItem('ry3d_best_'+((CFG.title||'g').slice(0,8))) || 0);
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+var best = +(lsGet('ry3d_best_'+((CFG.title||'g').slice(0,8))) || 0);
 document.getElementById('best').textContent = 'أعلى نتيجة: ' + best;
 
 function totalDist(){ return CFG.stages.reduce(function(a,s){return a+(s.dist||2000)},0); }
@@ -522,7 +524,7 @@ function gameOver(reason){
   document.getElementById('ot').textContent = reason==='win' ? 'وصلت لآخر الطريق!' : 'خلصت اللعبة!';
   document.getElementById('osub').textContent = reason==='win' ? 'مبروك يا بطل، عدّيت كل المراحل.' : 'خدت مطب جامد على الطريق. جرّب تاني أسرع وأوعى.';
   document.getElementById('oscore').textContent = score + ' نقطة · ' + coinCount + ' عملة';
-  if(score>best){ best=score; localStorage.setItem('ry3d_best_'+((CFG.title||'g').slice(0,8)), best); }
+  if(score>best){ best=score; lsSet('ry3d_best_'+((CFG.title||'g').slice(0,8)), best); }
   document.getElementById('best').textContent='أعلى نتيجة: '+best;
   show('over',true); beep(160,.3,'sawtooth',.08);
 }
