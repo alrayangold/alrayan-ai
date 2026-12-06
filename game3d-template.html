@@ -72,8 +72,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070d;font-family:"C
 </div></div>
 
 <script type="application/json" id="game-info">__CONFIG__</script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
 var CFG = (function(){try{return JSON.parse(document.getElementById('game-info').textContent)}catch(e){return {}}})();
 CFG.stages = (CFG.stages && CFG.stages.length) ? CFG.stages : [
   {name:'شارع رمسيس', sign:'شارع رمسيس', dist:1600, spawn:1.0, speed:1.0},
@@ -117,13 +123,12 @@ camera.position.set(0, 6.2, 12);
   var sky=new THREE.Mesh(new THREE.SphereGeometry(300,16,16),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,fog:false}));
   scene.add(sky);
 })();
-/* reflections from the sky */
+/* PBR environment for real reflections on car paint and glass */
 (function(){
   try{
-    var pm = new THREE.PMREMGenerator(renderer); pm.compileEquirectangularShader();
-    var eq = new THREE.CanvasTexture(window.__skyTex.image);
-    eq.mapping = THREE.EquirectangularReflectionMapping;
-    scene.environment = pm.fromEquirectangular(eq).texture;
+    var pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture;
+    scene.environmentIntensity = 0.85;
   }catch(e){}
 })();
 scene.add(new THREE.HemisphereLight(0xa8bcdd, 0x332a20, 1.45));
@@ -304,16 +309,48 @@ function buildVehicle(kind){
   lamp.position.set(0,.95,-2.7); g.add(lamp);
   return g;
 }
-var player = buildVehicle('car');
+var player = new THREE.Group();
 player.position.set(0, 0, 0);
-player.traverse(function(o){ if(o.isMesh) o.castShadow = true; });
 scene.add(player);
+
+/* ---- real GLB vehicles (Kenney car kit, CC0) ---- */
+var BASE = 'https://cdn.jsdelivr.net/gh/shorepine/kenney@main/3d/car/';
+var MODELS = {};
+function normModel(obj, targetLen){
+  var box = new THREE.Box3().setFromObject(obj), size = new THREE.Vector3();
+  box.getSize(size);
+  var longest = Math.max(size.x, size.z);
+  var s = targetLen / (longest || 1);
+  obj.scale.setScalar(s);
+  box.setFromObject(obj);
+  var c = new THREE.Vector3(); box.getCenter(c);
+  obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= box.min.y;
+  obj.rotation.y = Math.PI/2;
+  obj.traverse(function(o){ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; if(o.material){ o.material.envMapIntensity = 1.1; } } });
+  return obj;
+}
+function makeVehicle(kind){
+  var spec = { sedan:['sedan',4.4], van:['van',5.2], truck:['truck',7.2], taxi:['taxi',4.4], suv:['suv',4.7] }[kind] || ['sedan',4.4];
+  if (MODELS[spec[0]]) return MODELS[spec[0]].clone(true);
+  return buildVehicle(kind==='truck'?'truck':(kind==='van'?'bus':'car'));
+}
+function attachPlayer(){ player.clear(); player.add(makeVehicle('sedan')); }
+var loader = new GLTFLoader();
+['sedan','van','truck'].forEach(function(k){
+  var len = k==='sedan'?4.4:(k==='van'?5.2:7.2);
+  loader.load(BASE + k + '.glb', function(gltf){
+    MODELS[k] = normModel(gltf.scene, len);
+    if (k==='sedan') attachPlayer();
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(obsKinds[i%3])); });
+  }, undefined, function(){ /* keep the procedural fallback */ });
+});
+attachPlayer();
 
 /* obstacle pool */
 var obs = [];
 var obsKinds = ['bus','truck','car'];
 for (var i=0;i<10;i++){
-  var v = buildVehicle(obsKinds[i%3]); v.visible=false; v.traverse(function(o){ if(o.isMesh) o.castShadow = true; }); scene.add(v); obs.push({m:v, live:false, lane:0, near:false});
+  var v = new THREE.Group(); v.visible=false; v.add(makeVehicle(obsKinds[i%3])); scene.add(v); obs.push({m:v, live:false, lane:0, near:false});
 }
 /* coins */
 var coins = [];
