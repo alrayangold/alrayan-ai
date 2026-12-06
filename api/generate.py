@@ -20,38 +20,75 @@ SYSTEM = ("You are an expert front-end developer. Given a description (usually A
 
 SYSTEM = SYSTEM + (" GALLERY/PORTFOLIO (REQUIRED for business, agency, shop, restaurant, salon, clinic, real-estate, freelancer and portfolio sites): include a gallery section with a responsive CSS grid of 6-9 items; each item is a real https://images.unsplash.com photo (with ?auto=format&fit=crop&w=800&q=70) that fits the topic, with alt text, a short title and a one-line caption, rounded corners and a subtle zoom on hover. Clicking an item opens a pure-JS lightbox overlay (no libraries) showing the large image, the caption, a close button, closes on backdrop click and on Escape, and locks body scroll while open. The grid must stay clean at 360px width (2 columns on phones, 3 on desktop). Wrap every gallery item in a fixed aspect-ratio (4/3) container with overflow:hidden and a subtle gradient background placeholder, and use real Unsplash photo URLs in the form https://images.unsplash.com/photo-<id>?auto=format&fit=crop&w=800&q=70, so a slow or failed image never leaves an empty hole in the grid.")
 
-GAME_SYSTEM = ("You are an expert game developer. Given a description (usually Arabic), produce ONE complete, "
-               "self-contained HTML file implementing a playable browser game (inline CSS and JavaScript only, NO external "
-               "libraries, NO external images or fonts, NO network calls). Everything drawn with Canvas 2D or DOM/CSS. "
-               "Requirements: works on mobile and desktop (touch AND keyboard/mouse controls; big touch buttons for movement "
-               "and actions), responsive full-viewport layout, portrait-friendly, no scrolling while playing (overflow hidden "
-               "and touch-action none on the play area), clear HUD (score/lives/level), a start screen with the game name and "
-               "a start button, a game-over screen with the score and a replay button, pause/resume, simple sound effects via "
-               "WebAudio oscillator (with a mute toggle, default ON, no audio files), a polished modern look (dark background, "
-               "bright accent colors, glowing gradients and soft shadows drawn procedurally) and strong game feel: "
-               "particle bursts for hits/pickups/explosions, a layered parallax background where it fits, subtle screen "
-               "shake on impacts, eased tween transitions for UI and movement, smooth requestAnimationFrame loop with delta-time motion. UI text in Egyptian Arabic "
-               "when the description is Arabic (lang=ar dir=rtl). Keep the code compact and robust: no eval, no external assets. "
-               "If the user gives existing game code and an edit request, return the full updated file with the requested "
-               "change applied. Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences.")
+EGYPT_WORLD = (" EGYPTIAN SETTING (applies to ANY game type, not only driving games): set the game in real Egyptian streets and places "
+               "and make them instantly recognisable. Use REAL Arabic place and street names drawn on the canvas as signage, direction boards, "
+               "shop fronts, bus stops and stage names - for example شارع الجيش، ميدان العباسية، شارع رمسيس، ميدان التحرير، صلاح سالم، كوبري أكتوبر، "
+               "كورنيش النيل، شارع فيصل، الدقي، المهندسين، السيدة زينب، الحسين، شبرا الخيمة، القناطر الخيرية، بنها، المنصورة، الإسكندرية، العتبة، "
+               "رمسيس، المطرية، حلوان - and let the stages move between different real areas so the world feels like all of Egypt, not one road. "
+               "Scenery that clearly reads as Egypt: red-brick buildings with balconies, laundry lines, satellite dishes, minarets and domes, "
+               "shop signs in real Arabic text (كشري، فول وطعمية، عصير، صيدلية، حلاق، ميكانيكي، بقالة), awnings, fruit carts, kiosks, palm trees, "
+               "tuktuks, microbuses, old cars and trucks, potholes and speed bumps, broken pavements, traffic lights, Nile or bridge views, dust "
+               "and warm sunset haze. ")
 
 
-GAME3D_SYSTEM = ("You are an expert 3D game developer. Given a description (usually Arabic), produce ONE complete, "
-               "self-contained HTML file implementing a playable 3D browser game with Three.js loaded ONLY from this exact "
-               "pinned CDN URL in a single script tag: https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js "
-               "(no other external libraries, no external images, fonts, models or textures: all geometry, colors and "
-               "materials generated in code; no network calls besides that one script). Requirements: simple low-poly "
-               "stylish 3D that stays fast on phones (cap renderer pixel ratio at 2, use simple BoxGeometry/SphereGeometry/"
-               "ConeGeometry primitives, one ambient light plus one directional light, no shadows, keep draw calls low, "
-               "fog plus a gradient sky for depth), works on mobile and desktop (touch AND keyboard/mouse controls; big "
-               "touch buttons for movement and actions), responsive full-viewport layout, portrait-friendly, no scrolling "
-               "while playing (overflow hidden and touch-action none on the play area), clear HUD (score/lives/level), a "
-               "start screen with the game name and a start button, a game-over screen with the score and a replay button, "
-               "pause/resume, simple sound effects via WebAudio oscillator (with a mute toggle, default ON, no audio "
-               "files), delta-time motion loop. UI text in Egyptian Arabic when the description is Arabic (page lang=ar "
-               "dir=rtl, HUD and menus as HTML overlays). Keep the code compact and robust: no eval. If the user gives "
-               "existing game code and an edit request, return the full updated file with the requested change applied. "
-               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences.")
+GAME_SYSTEM = ("You are a senior game developer AND a 2D game artist. Given a description (usually Arabic), produce ONE complete, "
+               "self-contained HTML file: a browser game with real visual production value. Inline CSS and JavaScript only, NO "
+               "external libraries, images, fonts or network calls; everything drawn procedurally on Canvas 2D or in DOM/CSS. "
+               "ART DIRECTION (top priority - this is what is being judged): "
+               "(1) Pre-render every character, vehicle, prop and tile ONCE into offscreen canvases at init (document.createElement('canvas')) "
+               "with gradients, rounded silhouettes, rim highlights, outlines and soft drop shadows; each frame just blit them with "
+               "rotation, scale and flip. Never let a bare coloured rectangle be a final object. "
+               "(2) Depth and light: a layered parallax background with at least 4 layers (sky gradient with sun or moon glow, far skyline "
+               "silhouette, mid buildings, near props) moving at different speeds; a per-scene colour grade overlay (warm sunset, night "
+               "blue); a vignette; and living atmosphere (dust motes, haze, smoke, swaying trees, blinking neon, birds, passing lights). "
+               "(3) Game feel: particle systems (dust, sparks, smoke, exhaust, debris) with gravity and fade, motion trails, "
+               "squash-and-stretch on the player, screen shake on impact, hit flashes, floating score popups, eased tweens, smooth camera "
+               "follow with lerp and look-ahead, requestAnimationFrame loop with delta-time clamped. "
+               "(4) Real UI frame: a start menu (game logo in big gradient/stroke Arabic text, subtitle, big play button with hover and "
+               "press states, how-to-play lines, best score from localStorage), a HUD (score with icon, lives or health bar with gradient, "
+               "stage badge, timer or progress bar, small pause and mute buttons), stage-intro cards, a pause overlay, and a game-over "
+               "screen with score, best score, and replay plus menu buttons. Panels use blurred dark glass, thin gold borders, rounded corners. "
+               "LENGTH (mandatory): the game must not be a 30-second demo. Build at least 3 distinct stages or waves with rising difficulty "
+               "(speed, enemy count, new hazards), a visible goal or progress per stage, an upgrade or unlock between stages, and roughly 3 to 6 "
+               "minutes of play for a decent player. Endless is allowed only if it keeps adding mechanics as it escalates. Give a reason to keep "
+               "going: coins, combo multiplier, near-miss bonus, upgrades. "
+               "DESCRIPTION BLOCK (mandatory, first element inside body): <script type=\"application/json\" id=\"game-info\">{"
+               "\"title\":\"...\",\"goal\":\"...\",\"controls\":\"...\",\"tips\":[\"...\",\"...\",\"...\"],\"stages\":\"...\"}</script> "
+               "with Egyptian-Arabic text, valid JSON on one line; also show title, goal and controls on the start screen. "
+               "TECHNICAL: works on mobile and desktop (touch AND keyboard/mouse; big touch buttons), responsive full viewport, "
+               "portrait-friendly, no scrolling while playing (overflow hidden, touch-action none on the play area), WebAudio oscillator "
+               "sound effects with a mute toggle (default ON, no audio files), no eval, no external assets. UI text in Egyptian Arabic when "
+               "the description is Arabic (lang=ar dir=rtl). "
+               "CODE BUDGET: dense, complete, working code, roughly 600-900 lines, almost no comments. It MUST fit the output limit: if space "
+               "runs short, drop an extra stage, never the art or the description block, and always finish with </html>. "
+               "If the user gives existing game code and an edit request, return the full updated file with the requested change applied. "
+               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
+
+
+GAME3D_SYSTEM = ("You are a senior 3D game developer and low-poly artist. Given a description (usually Arabic), produce ONE complete, "
+               "self-contained HTML file: a playable 3D browser game with Three.js loaded ONLY from this exact pinned CDN URL in a single "
+               "script tag: https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js (no other external libraries, no external images, "
+               "fonts, models or textures; all geometry, colours and textures generated in code; no network calls besides that one script). "
+               "LOOK (top priority): stylised low-poly with real art direction - flat-shaded geometry with vertex colours, a proper colour "
+               "palette per scene, THREE.CanvasTexture generated in code for building windows, shop signs with real Arabic text and road "
+               "markings, a gradient sky dome (big sphere with vertex colours or a canvas gradient texture), fog matched to the sky, one "
+               "ambient plus one directional light with subtle colour, fake blob shadows under vehicles (dark transparent circles), instanced "
+               "or merged geometry for repeated props so it stays fast on phones (cap pixel ratio at 2, keep draw calls low). "
+               "GAME FEEL: smooth chase camera with lerp and slight shake on impact, particles as THREE.Points (dust, smoke, sparks), tyre "
+               "or motion trails, speed lines, headlights, animated props (traffic, birds, flags), HUD as HTML overlays with blurred dark "
+               "glass panels and gold accents. "
+               "LENGTH (mandatory): at least 3 stages with rising difficulty and a visible goal per stage, roughly 3 to 6 minutes of play, "
+               "with an upgrade or unlock between stages. "
+               "DESCRIPTION BLOCK (mandatory, first element inside body): <script type=\"application/json\" id=\"game-info\">{"
+               "\"title\":\"...\",\"goal\":\"...\",\"controls\":\"...\",\"tips\":[\"...\",\"...\",\"...\"],\"stages\":\"...\"}</script> "
+               "with Egyptian-Arabic text, valid JSON on one line; also show title, goal and controls on the start screen. "
+               "TECHNICAL: works on mobile and desktop (touch AND keyboard/mouse; big touch buttons), responsive full viewport, "
+               "portrait-friendly, no scrolling while playing (overflow hidden, touch-action none), WebAudio oscillator sound effects with a "
+               "mute toggle (default ON), delta-time loop, no eval. UI text in Egyptian Arabic when the description is Arabic (page lang=ar "
+               "dir=rtl). CODE BUDGET: dense, complete, working code, almost no comments; if space runs short drop an extra stage, never the "
+               "art or the description block, and always finish with </html>. "
+               "If the user gives existing game code and an edit request, return the full updated file with the requested change applied. "
+               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
 
 
 GAME_MODELS = ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
@@ -79,14 +116,14 @@ PY_SYSTEM = ("You are an expert Python developer. Given a description (usually A
              "full updated script with the requested change applied.")
 
 
-def gengame(desc, code, max_out=16000, system=None):
+def gengame(desc, code, max_out=16000, system=None, tmax=50, total=58):
     text = desc[:2000]
     if code:
         text = "Existing game code:\n" + code[:60000] + "\n\nRequested change:\n" + text
     payload = {"system_instruction": {"parts": [{"text": system or GAME_SYSTEM}]},
                "contents": [{"role": "user", "parts": [{"text": text}]}],
                "generationConfig": {"maxOutputTokens": max_out}}
-    data = gpost(payload, 50, 58, models=GAME_MODELS)
+    data = gpost(payload, tmax, total, models=GAME_MODELS)
     out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
     out = re.sub(r"^```[a-zA-Z]*\s*", "", out)
     out = re.sub(r"\s*```$", "", out)
@@ -745,7 +782,7 @@ class handler(BaseHTTPRequestHandler):
                 gdesc = str(body.get("description", "")).strip()
                 if not gdesc:
                     return self._send({"error": "اكتب وصف اللعبة الأول"}, 400)
-                gcode = gengame(gdesc, str(body.get("code", "")), max_out=32768 if act == "game3d" else 16000, system=GAME3D_SYSTEM if act == "game3d" else None)
+                gcode = gengame(gdesc, str(body.get("code", "")), max_out=32768 if act == "game3d" else 20000, system=GAME3D_SYSTEM if act == "game3d" else None, tmax=52, total=56)
                 log_event("game", gdesc)
                 self._send({"code": gcode})
             except urllib.error.HTTPError as e:
