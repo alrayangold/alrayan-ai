@@ -582,14 +582,21 @@ function updateGame(dt) {
   }
 
   // Scenery spawning (Buildings, Palms, Signs)
-  if (Math.random() < 0.15) {
-    scenery.push({
-      x: Math.random() > 0.5 ? canvas.width * 0.15 - 50 : canvas.width * 0.85 + 10,
-      y: -100,
-      side: Math.random() > 0.5 ? 'left' : 'right',
-      type: Math.random() > 0.4 ? 'building' : 'palm',
-      text: ['كشري', 'فول وطعمية', 'عصير', 'صيدلية', 'حلاق', 'بقالة'][Math.floor(Math.random() * 6)]
-    });
+  if (Math.random() < 0.12) {
+    var side = Math.random() > 0.5 ? 'right' : 'left';
+    var busy = false;
+    for (var si = 0; si < scenery.length; si++) {
+      if (scenery[si].side === side && scenery[si].y > -230) { busy = true; break; }
+    }
+    if (!busy) {
+      scenery.push({
+        x: side === 'right' ? canvas.width - 92 : 8,
+        y: -170,
+        side: side,
+        type: Math.random() > 0.4 ? 'building' : 'palm',
+        text: ['كشري', 'فول وطعمية', 'عصير', 'صيدلية', 'حلاق', 'بقالة'][Math.floor(Math.random() * 6)]
+      });
+    }
   }
 
   // Update obstacles
@@ -772,7 +779,12 @@ function renderGame() {
   }
 
   // 3. Scenery (Side buildings, shops, signs)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 112, canvas.width, canvas.height - 112);
+  ctx.clip();
   scenery.forEach(sc => {
+    if (sc.y > canvas.height + 10 || sc.y + 140 < 112) return;
     ctx.fillStyle = '#1b1b24';
     ctx.fillRect(sc.x, sc.y, 80, 140);
     ctx.strokeStyle = '#ffd700';
@@ -794,6 +806,7 @@ function renderGame() {
     ctx.textAlign = 'center';
     ctx.fillText(sc.text, sc.x + 40, sc.y + 130);
   });
+  ctx.restore();
 
   // 4. Obstacles, Coins, Potholes
   obstacles.forEach(ob => {
