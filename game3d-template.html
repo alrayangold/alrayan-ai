@@ -98,6 +98,9 @@ var W = innerWidth, H = innerHeight;
 var renderer = new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.setSize(W,H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 var scene = new THREE.Scene();
 scene.fog = new THREE.Fog(new THREE.Color(C_SKY2), 70, 240);
 var camera = new THREE.PerspectiveCamera(62, W/H, 0.1, 500);
@@ -110,17 +113,43 @@ camera.position.set(0, 6.2, 12);
   g.addColorStop(0,C_SKY1);g.addColorStop(.55,C_SKY2);g.addColorStop(1,'#05070c');
   var x=c.getContext('2d');x.fillStyle=g;x.fillRect(0,0,8,256);
   var tex=new THREE.CanvasTexture(c);
+  window.__skyTex = tex;
   var sky=new THREE.Mesh(new THREE.SphereGeometry(300,16,16),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,fog:false}));
   scene.add(sky);
 })();
+/* reflections from the sky */
+(function(){
+  try{
+    var pm = new THREE.PMREMGenerator(renderer); pm.compileEquirectangularShader();
+    var eq = new THREE.CanvasTexture(window.__skyTex.image);
+    eq.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = pm.fromEquirectangular(eq).texture;
+  }catch(e){}
+})();
 scene.add(new THREE.HemisphereLight(0x9fb4d8, 0x2a2118, 1.15));
-var sun = new THREE.DirectionalLight(0xffd9a0, 1.0); sun.position.set(-40,60,30); scene.add(sun);
+var sun = new THREE.DirectionalLight(0xffd9a0, 1.35); sun.position.set(-40,60,30);
+sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-40; sun.shadow.camera.right=40; sun.shadow.camera.top=60; sun.shadow.camera.bottom=-20;
+sun.shadow.camera.near=1; sun.shadow.camera.far=160; sun.shadow.bias=-0.0012;
+scene.add(sun);
 
 /* road */
 var ROADW = 16, LANES = [-5, 0, 5];
-var roadMat = new THREE.MeshStandardMaterial({color:C_ROAD, roughness:.95});
+function asphaltTex(){
+  var c=document.createElement('canvas'); c.width=256; c.height=256;
+  var x=c.getContext('2d'); x.fillStyle=C_ROAD; x.fillRect(0,0,256,256);
+  for(var i=0;i<5200;i++){
+    var g=Math.random();
+    x.fillStyle = g>.6 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.16)';
+    x.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+  }
+  x.strokeStyle='rgba(255,255,255,.045)'; x.lineWidth=1;
+  for(var k=0;k<6;k++){ x.beginPath(); x.moveTo(0,k*42+Math.random()*8); x.lineTo(256,k*42+Math.random()*8); x.stroke(); }
+  var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,40); return t;
+}
+var roadMat = new THREE.MeshStandardMaterial({map:asphaltTex(), color:0xffffff, roughness:.82, metalness:.06});
 var road = new THREE.Mesh(new THREE.PlaneGeometry(ROADW, 400), roadMat);
-road.rotation.x = -Math.PI/2; road.position.z = -150; scene.add(road);
+road.rotation.x = -Math.PI/2; road.position.z = -150; road.receiveShadow = true; scene.add(road);
 var walkMat = new THREE.MeshStandardMaterial({color:0x3a3f49, roughness:1});
 [-1,1].forEach(function(s){
   var w = new THREE.Mesh(new THREE.BoxGeometry(6, .4, 400), walkMat);
@@ -188,11 +217,42 @@ for (var i=0;i<26;i++){
   }
 }
 
+/* street lamps with warm light */
+for (var li=0; li<7; li++){
+  var sideL = li%2 ? 1 : -1;
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,11,6), new THREE.MeshStandardMaterial({color:0x2b3038, metalness:.6, roughness:.5}));
+  pole.position.set(sideL*(ROADW/2+1.2), 5.5, 10 - li*30); pole.castShadow=true; scene.add(pole);
+  var head = new THREE.Mesh(new THREE.BoxGeometry(2.2,.3,.9), new THREE.MeshStandardMaterial({color:0xfff0c0, emissive:0xffcf6b, emissiveIntensity:2.2}));
+  head.position.set(sideL*(ROADW/2-0.2), 11, 10 - li*30); scene.add(head);
+  if (li%2===0){
+    var pl = new THREE.PointLight(0xffcf80, 26, 34, 2); pl.position.copy(head.position); scene.add(pl);
+  }
+  blds.push(pole, head);
+}
+/* Arabic shop signs on the near buildings */
+(CFG.stages||[]).slice(0,3).forEach(function(stg, si){
+  var s = new THREE.Mesh(new THREE.PlaneGeometry(9,2.2), new THREE.MeshBasicMaterial({map:signTex(stg.sign||stg.name||'شارع')}));
+  s.position.set((si%2? 1:-1)*(ROADW/2+1.6), 5.2, -8 - si*34);
+  s.rotation.y = (si%2? -1:1) * Math.PI/2.6;
+  scene.add(s); blds.push(s);
+});
+/* rooftop water tanks + dishes */
+blds.forEach(function(b){
+  if(b.geometry && b.geometry.type==='BoxGeometry' && b.position.y>7 && Math.random()<.5){
+    var tk = new THREE.Mesh(new THREE.CylinderGeometry(1,1,1.6,8), new THREE.MeshStandardMaterial({color:0xb9c2cc, roughness:.6, metalness:.3}));
+    tk.position.set(b.position.x, b.position.y + b.geometry.parameters.height/2 + .9, b.position.z);
+    tk.castShadow=true; scene.add(tk); blds.push(tk);
+    var ds = new THREE.Mesh(new THREE.SphereGeometry(.7,8,6,0,Math.PI*2,0,Math.PI/2.2), new THREE.MeshStandardMaterial({color:0xd8dde5, roughness:.7}));
+    ds.position.set(b.position.x + 1.6, b.position.y + b.geometry.parameters.height/2 + .5, b.position.z + 1);
+    scene.add(ds); blds.push(ds);
+  }
+});
+
 /* player microbus */
 function buildVehicle(kind){
   var g = new THREE.Group();
   var bodyCol = kind==='bus' ? 0xf1f5f9 : (kind==='truck' ? 0x2f6b8f : 0xd93b3b);
-  var b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 5.4), new THREE.MeshStandardMaterial({color:bodyCol, roughness:.5, metalness:.25}));
+  var b = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 5.4), new THREE.MeshStandardMaterial({color:bodyCol, roughness:.22, metalness:.75, envMapIntensity:1.4}));
   b.position.y = 1.15; g.add(b);
   var cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 2.1), new THREE.MeshStandardMaterial({color:0x1b2733, roughness:.3, metalness:.5}));
   cab.position.set(0, 1.85, .4); g.add(cab);
@@ -211,13 +271,15 @@ function buildVehicle(kind){
   return g;
 }
 var player = buildVehicle('car');
-player.position.set(0, 0, 0); scene.add(player);
+player.position.set(0, 0, 0);
+player.traverse(function(o){ if(o.isMesh) o.castShadow = true; });
+scene.add(player);
 
 /* obstacle pool */
 var obs = [];
 var obsKinds = ['bus','truck','car'];
 for (var i=0;i<10;i++){
-  var v = buildVehicle(obsKinds[i%3]); v.visible=false; scene.add(v); obs.push({m:v, live:false, lane:0, near:false});
+  var v = buildVehicle(obsKinds[i%3]); v.visible=false; v.traverse(function(o){ if(o.isMesh) o.castShadow = true; }); scene.add(v); obs.push({m:v, live:false, lane:0, near:false});
 }
 /* coins */
 var coins = [];
