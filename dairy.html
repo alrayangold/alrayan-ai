@@ -396,9 +396,9 @@ let particles = [];
 let floatingTexts = [];
 
 const stages = [
-  { name: "ميدان العباسية وشارع رمسيس", bgGrad: ['#0f172a', '#1e1b4b'], sign: "شارع رمسيس ← العباسية", maxDist: 3000, spawnRate: 90 },
-  { name: "كوبري أكتوبر وصلاح سالم", bgGrad: ['#172554', '#090d16'], sign: "كوبري أكتوبر ➔ صلاح سالم", maxDist: 4500, spawnRate: 70 },
-  { name: "الدائري إلى كورنيش النيل والمهندسين", bgGrad: ['#3b0764', '#0f172a'], sign: "الدائري ➔ المهندسين / كورنيش النيل", maxDist: 6000, spawnRate: 50 }
+  { name: "ميدان العباسية وشارع رمسيس", bgGrad: ['#0f172a', '#1e1b4b'], sign: "شارع رمسيس ← العباسية", maxDist: 1800, spawnRate: 140 },
+  { name: "كوبري أكتوبر وصلاح سالم", bgGrad: ['#172554', '#090d16'], sign: "كوبري أكتوبر ➔ صلاح سالم", maxDist: 2600, spawnRate: 110 },
+  { name: "الدائري إلى كورنيش النيل والمهندسين", bgGrad: ['#3b0764', '#0f172a'], sign: "الدائري ➔ المهندسين / كورنيش النيل", maxDist: 3400, spawnRate: 90 }
 ];
 
 const player = {
@@ -560,7 +560,7 @@ function update(dt) {
   }
   
   stageProgress += speed * dt * 2.5;
-  health = Math.max(0, health - dt * 0.8); // Fuel / health drain over time
+  health = Math.max(0, health - dt * 0.25); // Fuel / health drain over time
   
   if (health <= 0) {
     gameOver("خلص البنزين! عربيتك عطلت في النص.");
@@ -615,7 +615,7 @@ function update(dt) {
     
     // Collision check
     if (Math.abs(obs.x - player.x) < 55 && Math.abs(obs.y - player.y) < 90) {
-      health -= 25;
+      health -= 12;
       score = Math.max(0, score - 100);
       sounds.crash();
       spawnPopup("حادثة! -25", player.x, player.y, '#ef4444');
