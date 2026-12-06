@@ -229,24 +229,58 @@ for (var li=0; li<7; li++){
   }
   blds.push(pole, head);
 }
-/* Arabic shop signs on the near buildings */
-(CFG.stages||[]).slice(0,3).forEach(function(stg, si){
-  var s = new THREE.Mesh(new THREE.PlaneGeometry(9,2.2), new THREE.MeshBasicMaterial({map:signTex(stg.sign||stg.name||'شارع')}));
-  s.position.set((si%2? 1:-1)*(ROADW/2+1.6), 5.2, -8 - si*34);
-  s.rotation.y = (si%2? -1:1) * Math.PI/2.6;
-  scene.add(s); blds.push(s);
-});
-/* rooftop water tanks + dishes */
-blds.forEach(function(b){
-  if(b.geometry && b.geometry.type==='BoxGeometry' && b.position.y>7 && Math.random()<.5){
-    var tk = new THREE.Mesh(new THREE.CylinderGeometry(1,1,1.6,8), new THREE.MeshStandardMaterial({color:0xb9c2cc, roughness:.6, metalness:.3}));
-    tk.position.set(b.position.x, b.position.y + b.geometry.parameters.height/2 + .9, b.position.z);
-    tk.castShadow=true; scene.add(tk); blds.push(tk);
-    var ds = new THREE.Mesh(new THREE.SphereGeometry(.7,8,6,0,Math.PI*2,0,Math.PI/2.2), new THREE.MeshStandardMaterial({color:0xd8dde5, roughness:.7}));
-    ds.position.set(b.position.x + 1.6, b.position.y + b.geometry.parameters.height/2 + .5, b.position.z + 1);
-    scene.add(ds); blds.push(ds);
+/* Arabic shop signs, neon strips, distant skyline */
+var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','حلاق','بقالة','ميكانيكي','مخبز','قهوة','جزار'];
+(function(){
+  for (var si=0; si<12; si++){
+    var sideS = si%2 ? 1 : -1;
+    var nm = SHOPNAMES[si % SHOPNAMES.length];
+    if (si<3 && CFG.stages && CFG.stages[si]) nm = CFG.stages[si].sign || CFG.stages[si].name || nm;
+    var tx = signTex(nm);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(9.6,2.6,.18), new THREE.MeshStandardMaterial({color:0x0b1016, emissive:new THREE.Color(C_NEON), emissiveIntensity:.55}));
+    var plate = new THREE.Mesh(new THREE.PlaneGeometry(9.2,2.2), new THREE.MeshBasicMaterial({map:tx}));
+    var zz = 4 - si*20;
+    frame.position.set(sideS*(ROADW/2+1.0), 5.4, zz);
+    frame.rotation.y = sideS>0 ? -Math.PI/2 : Math.PI/2;
+    plate.position.set(sideS*(ROADW/2+0.88), 5.4, zz);
+    plate.rotation.y = sideS>0 ? -Math.PI/2 : Math.PI/2;
+    scene.add(frame); scene.add(plate);
+    blds.push(frame, plate);
+    /* glowing awning under the sign */
+    var aw = new THREE.Mesh(new THREE.BoxGeometry(1.6,.16,7), new THREE.MeshStandardMaterial({color:0xffffff, emissive:new THREE.Color(C_NEON), emissiveIntensity:1.3}));
+    aw.position.set(sideS*(ROADW/2-0.6), 3.9, zz);
+    scene.add(aw); blds.push(aw);
   }
-});
+  /* neon strips on facades */
+  for (var k=0;k<10;k++){
+    var sd = k%2 ? 1 : -1;
+    var st = new THREE.Mesh(new THREE.BoxGeometry(.14, .5, 7), new THREE.MeshStandardMaterial({color:0x101820, emissive:new THREE.Color(k%3? '#37d0ff' : C_NEON), emissiveIntensity:1.6}));
+    st.position.set(sd*(ROADW/2+1.4), 8 + (k%4)*3, -6 - k*24);
+    scene.add(st); blds.push(st);
+  }
+  /* distant Cairo skyline (unaffected by fog so it reads as silhouette) */
+  var silMat = new THREE.MeshBasicMaterial({color:0x0b1424, fog:false});
+  for (var s2=0; s2<18; s2++){
+    var hh = 18 + Math.random()*44, ww = 10 + Math.random()*16;
+    var bx = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 8), silMat);
+    bx.position.set((s2%2?1:-1)*(30 + Math.random()*90), hh/2 - 2, -215 - Math.random()*50);
+    scene.add(bx);
+  }
+  for (var m2=0;m2<5;m2++){
+    var mm = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.8,34,8), silMat);
+    mm.position.set(-80 + m2*40, 15, -235); scene.add(mm);
+    var dd = new THREE.Mesh(new THREE.SphereGeometry(2.6,10,8), silMat);
+    dd.position.set(mm.position.x, 33, -235); scene.add(dd);
+  }
+  /* sun / moon glow */
+  var gc = document.createElement('canvas'); gc.width=gc.height=128;
+  var gx = gc.getContext('2d');
+  var rg = gx.createRadialGradient(64,64,4,64,64,64);
+  rg.addColorStop(0,'rgba(255,236,180,.95)'); rg.addColorStop(.35,'rgba(255,190,110,.45)'); rg.addColorStop(1,'rgba(255,150,80,0)');
+  gx.fillStyle=rg; gx.fillRect(0,0,128,128);
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc), transparent:true, depthWrite:false, fog:false}));
+  glow.scale.set(70,70,1); glow.position.set(-40, 34, -190); scene.add(glow);
+})();
 
 /* player microbus */
 function buildVehicle(kind){
