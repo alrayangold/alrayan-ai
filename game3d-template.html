@@ -133,15 +133,23 @@ var pmrem = null;
     scene.environmentIntensity = 0.32;
   }catch(e){}
 })();
-new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sunset_jhbcentral_1k.hdr', function(hdr){
-  try{
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
-    var env = pmrem.fromEquirectangular(hdr).texture;
-    scene.environment = env;
-    scene.environmentIntensity = 0.55;
-    hdr.dispose();
-  }catch(e){}
-});
+var hdrLoaded = false;
+function loadHDR(){
+  if(hdrLoaded) return;
+  var conn = navigator.connection || {};
+  if(conn.saveData || /(^|-)2g$/.test(conn.effectiveType||'')) return;   /* skip the heavy map on very slow links */
+  hdrLoaded = true;
+  new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sunset_jhbcentral_1k.hdr', function(hdr){
+    try{
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      var env = pmrem.fromEquirectangular(hdr).texture;
+      scene.environment = env;
+      scene.environmentIntensity = 0.55;
+      hdr.dispose();
+    }catch(e){}
+  }, undefined, function(){});
+}
+setTimeout(loadHDR, 2500);   /* upgrade lighting after the scene is up, never blocking first paint */
 scene.add(new THREE.HemisphereLight(0x9db2d4, 0x2b2419, 0.85));
 var sun = new THREE.DirectionalLight(0xffd9a0, 1.15); sun.position.set(-40,60,30);
 sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
