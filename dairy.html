@@ -2,945 +2,986 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ملوك الدائري - سباق الشوارع المصرية</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ملوك الدائري - سهرة مصرية</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; font-family: system-ui, -apple-system, sans-serif; }
-  body, html { width: 100%; height: 100%; overflow: hidden; background: #070913; color: #fff; }
-  #canvas-container { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body, html { width: 100%; height: 100%; overflow: hidden; background: #080a12; color: #fff; }
+  #game-container { position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
   canvas { display: block; width: 100%; height: 100%; }
   
   /* UI Overlay */
-  .ui-layer { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 15px; z-index: 10; }
-  .interactive { pointer-events: auto; }
+  .ui-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(8, 10, 18, 0.85); backdrop-filter: blur(8px); z-index: 10; padding: 20px; transition: opacity 0.3s ease; }
+  .hidden { display: none !important; opacity: 0; pointer-events: none; }
   
   /* Glass Panels */
-  .glass { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .glass-panel { background: rgba(20, 24, 40, 0.75); border: 1.5px solid rgba(212, 175, 55, 0.4); border-radius: 16px; padding: 24px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1); }
+  
+  h1 { font-size: 38px; font-weight: 900; background: linear-gradient(135deg, #ffd700, #ff8c00, #ff4500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; text-shadow: 0 2px 10px rgba(255,140,0,0.3); }
+  h2 { font-size: 20px; color: #a0aec0; margin-bottom: 20px; font-weight: 600; }
+  p { font-size: 15px; color: #cbd5e0; line-height: 1.6; margin-bottom: 16px; }
+  
+  .btn { background: linear-gradient(135deg, #f6ad55, #ed8936); color: #1a202c; border: none; padding: 14px 32px; font-size: 20px; font-weight: 800; border-radius: 12px; cursor: pointer; box-shadow: 0 6px 20px rgba(237, 137, 54, 0.4); transition: transform 0.1s, filter 0.2s; margin: 8px 0; width: 100%; }
+  .btn:active { transform: scale(0.96); }
+  .btn-sec { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); box-shadow: none; font-size: 16px; padding: 10px 20px; }
+  
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .stat-card { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); }
+  .stat-val { font-size: 22px; font-weight: 800; color: #ffd700; }
+  .stat-lbl { font-size: 12px; color: #a0aec0; margin-top: 4px; }
   
   /* HUD */
-  .hud-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px; }
-  .hud-badge { padding: 8px 16px; border-radius: 12px; font-weight: bold; font-size: 15px; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-  .score-badge { background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(161, 98, 7, 0.4)); border: 1px solid rgba(234, 179, 8, 0.5); color: #fde047; }
-  .stage-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(29, 78, 216, 0.4)); border: 1px solid rgba(96, 165, 250, 0.5); color: #93c5fd; }
-  .health-container { flex-grow: 1; max-width: 250px; height: 18px; background: rgba(0,0,0,0.5); border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); position: relative; }
-  .health-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); width: 100%; transition: width 0.3s ease; }
+  #hud { position: absolute; top: 0; left: 0; width: 100%; padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 5; pointer-events: none; }
+  .hud-group { display: flex; align-items: center; gap: 12px; }
+  .hud-pill { background: rgba(10, 14, 26, 0.7); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.15); padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .hud-pill span { color: #ffd700; }
   
-  .hud-btns { display: flex; gap: 8px; }
-  .icon-btn { width: 44px; height: 44px; border-radius: 12px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(212, 175, 55, 0.4); color: #d4af37; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s, background 0.2s; }
-  .icon-btn:active { transform: scale(0.92); background: rgba(212, 175, 55, 0.2); }
-
-  /* Screens & Modals */
-  .screen { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(15,23,42,0.92) 0%, rgba(5,7,15,0.98) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; z-index: 100; opacity: 1; transition: opacity 0.3s ease; }
-  .screen.hidden { opacity: 0; pointer-events: none; display: none !important; }
-  
-  .game-title { font-size. 42px; font-weight: 900; background: linear-gradient(to bottom, #fff 30%, #fde047 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 5px 25px rgba(234,179,8,0.4); text-align: center; margin-bottom: 5px; }
-  .game-subtitle { font-size: 16px; color: #93c5fd; margin-bottom: 25px; text-align: center; font-weight: 600; letter-spacing: 1px; }
-  
-  .menu-panel { width: 100%; max-width: 420px; padding: 25px; display: flex; flex-direction: column; gap: 15px; }
-  .info-box { background: rgba(0,0,0,0.3); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); font-size: 14px; line-height: 1.6; color: #cbd5e1; }
-  .info-box h3 { color: #fde047; font-size: 16px; margin-bottom: 6px; }
-  
-  .btn-primary { width: 100%; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #d4af37 0%, #ca8a04 100%); border: none; color: #000; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4); transition: transform 0.1s, filter 0.2s; text-align: center; }
-  .btn-primary:active { transform: scale(0.97); filter: brightness(0.9); }
-
-  /* Mobile Controls Footer */
-  .mobile-controls { display: flex; justify-content: space-between; width: 100%; padding: 10px 0; gap: 20px; }
-  .control-group { display: flex; gap: 12px; }
-  .dir-btn { width: 75px; height: 75px; border-radius: 50%; background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(212, 175, 55, 0.5); color: #fde047; font-size: 28px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); box-shadow: 0 8px 20px rgba(0,0,0,0.4); cursor: pointer; }
-  .dir-btn:active { background: rgba(212, 175, 55, 0.3); transform: scale(0.95); }
-  .action-btns { display: flex; gap: 12px; }
-  .act-btn { width: 70px; height: 70px; border-radius: 50%; background: rgba(220, 38, 38, 0.4); border: 2px solid rgba(239, 68, 68, 0.7); color: #fff; font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); cursor: pointer; }
-  .act-btn:active { background: rgba(220, 38, 38, 0.7); transform: scale(0.95); }
-
   /* Stage Intro Banner */
-  #stage-intro { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(0.8); background: rgba(15, 23, 42, 0.9); border: 2px solid #d4af37; padding: 25px 40px; border-radius: 20px; text-align: center; z-index: 50; opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
-  #stage-intro.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #stage-intro h2 { color: #fde047; font-size: 28px; margin-bottom: 8px; }
-  #stage-intro p { color: #93c5fd; font-size: 16px; }
+  #stage-banner { position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%) scale(0.8); background: rgba(15, 20, 35, 0.92); border: 2px solid #ffd700; padding: 24px 48px; border-radius: 20px; text-align: center; z-index: 8; opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 15px 40px rgba(0,0,0,0.8); }
+  #stage-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #stage-banner h3 { font-size: 28px; color: #ffd700; margin-bottom: 6px; }
+  #stage-banner p { font-size: 16px; color: #fff; margin: 0; }
 
-  /* Floating Popups */
-  .popup-text { position: absolute; font-weight: 900; font-size: 22px; text-shadow: 0 2px 8px rgba(0,0,0,0.8); pointer-events: none; z-index: 40; animation: floatUp 0.8s ease-out forwards; }
-  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 100% { opacity: 0; transform: translateY(-70px) scale(1.2); } }
+  /* Controls Overlay for Touch */
+  #touch-controls { position: absolute; bottom: 20px; left: 0; width: 100%; padding: 0 20px; display: flex; justify-content: space-between; z-index: 6; pointer-events: none; }
+  .touch-btn { width: 70px; height: 70px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 28px; color: #fff; pointer-events: auto; backdrop-filter: blur(4px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); active { background: rgba(255,255,255,0.3); } }
+  .touch-group { display: flex; gap: 15px; }
+
+  /* Pause Menu Button */
+  #pause-btn { pointer-events: auto; background: rgba(10, 14, 26, 0.7); border: 1px solid rgba(255,255,255,0.15); width: 44px; height: 44px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(6px); }
+
+  /* Tips list */
+  .tips-list { text-align: right; margin: 12px 0; font-size: 13px; color: #a0aec0; }
+  .tips-list li { margin-bottom: 6px; }
 </style>
 </head>
 <body>
 
-<script type="application/json" id="game-info">{"title":"ملوك الدائري","goal":"اسوق بأقصى سرعة في شوارع مصر الليلية، تفادى الميكروباصات والنقل والمطبات، اجمع البنزين والفلوس، واعمل غرز قريبة للكومبو!","controls":"الأسهم أو A/D للحركة، مسافة للفرامل، أو أزرار الشاشة","tips":["الغرز القريبة (Near Miss) بتديك نجوم ونقاط إضافية","خد بالك من المطبات والحفر عشان عربيتك متتكسرش","اجمع البنزين عشان تكمل الطريق للآخِر"],"stages":"1: ميدان العباسية وشارع رمسيس | 2: كوبري أكتوبر وصلاح سالم | 3: الدائري إلى كورنيش النيل والمهندسين"}</script>
+<script type="application/json" id="game-info">{"title":"ملوك الدائري","goal":"سوق عربيتك بحرفنة على الطريق الدائري وفي شوارع القاهرة الكبرى، اجمع الفلوس والبنزين، وتفادي النقل والميكروباصات والمطبات واجمع نقاط الغرز القريبة (Near Miss) لتكسر الرقم القياسي عبر 3 مراحل مصرية خالصة.","controls":"الأسهم أو A/D للحركة يمين ويسار | W/S أو السهم لفوق وتحت للسرعة والفرامل | أزرار اللمس على الشاشة للموبايل","tips":["الغرزة القريبة (Near Miss) بتديك كومبو ونقاط أكتر بكتير!","خلي عينك على مؤشر البنزين وإوعى يفضي منك في النص.","المرحلة التانية والثالثة أسرع بكتير وفيها مطبات وحفر مفاجئة."],"stages":"المرحلة الأولى: وصلة المريوطية والمنيب | المرحلة الثانية: كوبري أكتوبر وميدان التحرير | المرحلة الثالثة: الطريق الدائري ومحور روض الفرج (السرعة القصوى)"}</script>
 
-<div id="canvas-container">
+<div id="game-container">
   <canvas id="gameCanvas"></canvas>
-</div>
 
-<!-- UI LAYER -->
-<div class="ui-layer">
-  <div class="hud-top">
-    <div class="hud-badge score-badge">
-      <span>🪙</span> <span id="hud-score">0</span>
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <div class="hud-pill">🪙 <span id="hud-coins">0</span></div>
+      <div class="hud-pill">⭐ كومبو <span id="hud-combo">1x</span></div>
+      <div class="hud-pill" style="min-width: 120px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 12px;">
+        <div style="font-size: 11px; color: #a0aec0; display:flex; justify-content:space-between; width:100%;">
+          <span>البنزين</span>
+          <span id="hud-fuel-txt">100%</span>
+        </div>
+        <div style="width: 100%; height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px; overflow:hidden;">
+          <div id="hud-fuel-bar" style="width: 100%; height: 100%; background: linear-gradient(90deg, #48bb78, #38a169); transition: width 0.2s;"></div>
+        </div>
+      </div>
     </div>
-    <div class="health-container">
-      <div id="hud-health" class="health-fill"></div>
-    </div>
-    <div class="hud-badge stage-badge" id="hud-stage-name">
-      العباسية
-    </div>
-    <div class="hud-btns">
-      <button class="icon-btn interactive" id="btn-pause">⏸</button>
-      <button class="icon-btn interactive" id="btn-sound">🔊</button>
+    <div class="hud-group">
+      <div class="hud-pill" style="background: rgba(237, 137, 54, 0.2); border-color: #ed8936;">
+        🏆 <span id="hud-score">0</span>
+      </div>
+      <div id="pause-btn" onclick="togglePause()">⏸</div>
     </div>
   </div>
 
-  <div class="mobile-controls interactive" id="touch-controls">
-    <div class="control-group">
-      <div class="dir-btn" id="btn-left">◀</div>
-      <div class="dir-btn" id="btn-right">▶</div>
+  <!-- Stage Intro Banner -->
+  <div id="stage-banner">
+    <h3 id="banner-title">المرحلة الأولى</h3>
+    <p id="banner-desc">وصلة المريوطية والمنيب</p>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touch-controls" class="hidden">
+    <div class="touch-group">
+      <div class="touch-btn" id="btn-left">◀</div>
+      <div class="touch-btn" id="btn-right">▶</div>
     </div>
-    <div class="action-btns">
-      <div class="act-btn" id="btn-brake">فرامل</div>
+    <div class="touch-group">
+      <div class="touch-btn" id="btn-brake" style="background: rgba(229, 62, 62, 0.2); border-color: #e53e3e;">🛑</div>
+      <div class="touch-btn" id="btn-accel" style="background: rgba(72, 187, 120, 0.2); border-color: #48bb78;">🚀</div>
     </div>
   </div>
-</div>
 
-<!-- STAGE INTRO BANNER -->
-<div id="stage-intro">
-  <h2 id="intro-title">المرحلة الأولى</h2>
-  <p id="intro-desc">شارع رمسيس وميدان العباسية</p>
-</div>
+  <!-- Start Menu -->
+  <div id="menu-screen" class="ui-screen">
+    <div class="glass-panel">
+      <h1>ملوك الدائري</h1>
+      <h2>سهرة مصرية على الأسرع</h2>
+      <p id="menu-goal-desc">سوق عربيتك بحرفنة على الطريق الدائري وفي شوارع القاهرة الكبرى، اجمع الفلوس والبنزين...</p>
+      
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="best-score-disp">0</div>
+          <div class="stat-lbl">أعلى رقم قياسي</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="best-coins-disp">0</div>
+          <div class="stat-lbl">إجمالي الفلوس</div>
+        </div>
+      </div>
 
-<!-- START SCREEN -->
-<div id="start-screen" class="screen">
-  <h1 class="game-title">ملوك الدائري</h1>
-  <div class="game-subtitle">حكاية سرعة في شوارع مصر الليلية</div>
-  
-  <div class="menu-panel glass">
-    <div class="info-box">
-      <h3>🎯 هدف اللعبة</h3>
-      <p>اسوق عربيتك في 3 مراحل حقيقية من شوارع مصر، تفادى الميكروباصات والنقل والمطبات، واجمع البنزين والفلوس!</p>
+      <ul class="tips-list" id="tips-container">
+        <!-- populated from json -->
+      </ul>
+
+      <button class="btn" onclick="startGame()">ابدأ السواقة 🚗</button>
+      <button class="btn btn-sec" onclick="toggleAudio()" id="audio-toggle-btn" style="margin-top: 10px;">🔊 الصوت: شغال</button>
     </div>
-    <div class="info-box">
-      <h3>🕹️ التحكم</h3>
-      <p>الأسهم أو A/D للتوجيه، مسافة للفرامل. (أو أزرار الشاشة للأجهزة اللوحية والموبايل).</p>
-    </div>
-    <div style="font-size: 13px; color: #fde047; text-align: center;" id="best-score-display">أعلى سكور: 0</div>
-    <button class="btn-primary interactive" id="btn-start">ابداء السباق 🚀</button>
   </div>
-</div>
 
-<!-- PAUSE SCREEN -->
-<div id="pause-screen" class="screen hidden">
-  <h2 class="game-title" style="font-size: 32px;">اللعبة متوقفة</h2>
-  <div class="menu-panel glass" style="margin-top: 20px;">
-    <button class="btn-primary interactive" id="btn-resume">استمرار السباق</button>
-    <button class="btn-primary interactive" id="btn-restart-from-pause" style="background: linear-gradient(135deg, #475569, #1e293b); color: #fff;">إعادة اللعبة</button>
-  </div>
-</div>
-
-<!-- GAME OVER SCREEN -->
-<div id="game-over-screen" class="screen hidden">
-  <h2 class="game-title" id="go-title" style="font-size: 36px; color: #ef4444;">خلص البنزين / حادثة!</h2>
-  <div class="game-subtitle" id="go-subtitle">عاش يا بطل، مصر كلها عرفت سواقتك</div>
-  
-  <div class="menu-panel glass">
-    <div class="info-box" style="text-align: center;">
-      <p style="font-size: 16px; margin-bottom: 5px;">النقاط المحققة</p>
-      <div id="final-score" style="font-size: 34px; font-weight: 900; color: #fde047;">0</div>
+  <!-- Pause Screen -->
+  <div id="pause-screen" class="ui-screen hidden">
+    <div class="glass-panel">
+      <h1>العبة واقفة مؤقتاً</h1>
+      <h2>تاخد نفس وتكمل؟</h2>
+      <button class="btn" onclick="togglePause()">كمل السواقة 🎮</button>
+      <button class="btn btn-sec" onclick="returnToMenu()" style="margin-top: 12px;">القائمة الرئيسية 🏠</button>
     </div>
-    <button class="btn-primary interactive" id="btn-restart">العب تاني 🔄</button>
-    <button class="btn-primary interactive" id="btn-menu" style="background: linear-gradient(135deg, #475569, #1e293b); color: #fff;">القائمة الرئيسية</button>
   </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="ui-screen hidden">
+    <div class="glass-panel">
+      <h1 id="go-title" style="color: #e53e3e; background: none; -webkit-text-fill-color: #e53e3e;">حادثة على الدائري! 💥</h1>
+      <h2 id="go-stage-info">عربيتك اتدشدشت</h2>
+      
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="go-score">0</div>
+          <div class="stat-lbl">النقاط النهائية</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="go-coins">0</div>
+          <div class="stat-lbl">الفلوس المجمعة</div>
+        </div>
+      </div>
+
+      <button class="btn" onclick="startGame()">حاول تاني (إعادة) 🔄</button>
+      <button class="btn btn-sec" onclick="returnToMenu()" style="margin-top: 12px;">القائمة الرئيسية 🏠</button>
+    </div>
+  </div>
+
 </div>
 
 <script>
-// --- AUDIO SYSTEM (WebAudio Synthesizer) ---
-class SoundSystem {
-  constructor() {
-    this.enabled = true;
-    this.ctx = null;
-  }
-  init() {
-    if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioContext();
-    }
-  }
-  playEngine(speedRatio) {
-    if (!this.enabled || !this.ctx) return;
-    // Simple synthesized engine hum
-  }
-  playTone(freq, type, duration, vol=0.1) {
-    if (!this.enabled) return;
-    try {
-      this.init();
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
-    } catch(e) {}
-  }
-  coin() { this.playTone(880, 'sine', 0.15, 0.2); setTimeout(()=>this.playTone(1320, 'sine', 0.2, 0.2), 80); }
-  crash() { this.playTone(120, 'sawtooth', 0.4, 0.3); }
-  nearMiss() { this.playTone(600, 'triangle', 0.2, 0.15); }
-  fuel() { this.playTone(440, 'sine', 0.1, 0.1); setTimeout(()=>this.playTone(550, 'sine', 0.1, 0.1), 100); }
-}
-const sounds = new SoundSystem();
+// --- GAME DATA & INIT ---
+const gameInfo = JSON.parse(document.getElementById('game-info').innerText);
+document.getElementById('menu-goal-desc').innerText = gameInfo.goal;
+const tipsContainer = document.getElementById('tips-container');
+gameInfo.tips.forEach(t => {
+  const li = document.createElement('li');
+  li.innerText = '• ' + t;
+  tipsContainer.appendChild(li);
+});
 
-// --- GAME INFO & LOCALSTORAGE ---
-const gameInfo = JSON.parse(document.getElementById('game-info').textContent);
-let highScore = localStorage.getItem('egypt_drift_highscore') || 0;
-document.getElementById('best-score-display').innerText = 'أعلى سكور: ' + highScore;
-
-// --- CANVAS & SETUP ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-let width = window.innerWidth;
-let height = window.innerHeight;
+let screenWidth = window.innerWidth;
+let screenHeight = window.innerHeight;
+
 function resize() {
-  width = window.innerWidth;
-  height = window.innerHeight;
-  canvas.width = width;
-  canvas.height = height;
+  screenWidth = window.innerWidth;
+  screenHeight = window.innerHeight;
+  canvas.width = screenWidth;
+  canvas.height = screenHeight;
 }
 window.addEventListener('resize', resize);
 resize();
 
-// --- PRE-RENDER ASSETS ON OFFSCREEN CANVASES ---
-function createOffscreenCanvas(w, h, drawFunc) {
+// Audio System (Web Audio API)
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playSound(type) {
+  if (!soundEnabled || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'coin') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(800, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } else if (type === 'fuel') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.linearRampToValueAtTime(600, now + 0.25);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'crash') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, now);
+      osc.frequency.linearRampToValueAtTime(30, now + 0.4);
+      gain.gain.setValueAtTime(0.5, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.4);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } else if (type === 'nearmiss') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(500, now);
+      osc.frequency.exponentialRampToValueAtTime(900, now + 0.1);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'stage') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, now);
+      osc.frequency.setValueAtTime(600, now + 0.15);
+      osc.frequency.setValueAtTime(800, now + 0.3);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+  } catch(e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('audio-toggle-btn').innerText = soundEnabled ? '🔊 الصوت: شغال' : '🔇 الصوت: مطفي';
+}
+
+// --- PRE-RENDERED SPRITES & ASSETS ---
+const sprites = {};
+
+function createOffscreenSprite(width, height, drawFn) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = width;
+  c.height = height;
   const cx = c.getContext('2d');
-  drawFunc(cx, w, h);
+  drawFn(cx, width, height);
   return c;
 }
 
-const Sprites = {};
+function initSprites() {
+  // Player Car (Sleek Egyptian Taxi / Modern Tuned Sedan)
+  sprites.player = createOffscreenSprite(70, 130, (cx, w, h) => {
+    // Shadow
+    cx.fillStyle = 'rgba(0,0,0,0.5)';
+    cx.beginPath();
+    cx.ellipse(w/2, h/2, w/2 - 2, h/2 - 4, 0, 0, Math.PI*2);
+    cx.fill();
 
-// Player Car (Sleek sports car, red with sporty decals)
-Sprites.player = createOffscreenCanvas(70, 130, (cx, w, h) => {
-  // Shadow
-  cx.shadowColor = 'rgba(0,0,0,0.6)';
-  cx.shadowBlur = 15;
-  
-  // Body Gradient
-  const grad = cx.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, '#991b1b');
-  grad.addColorStop(0.5, '#ef4444');
-  grad.addColorStop(1, '#991b1b');
-  cx.fillStyle = grad;
-  
-  // Rounded chassis
-  cx.beginPath();
-  cx.roundRect(10, 10, w-20, h-20, [25, 25, 12, 12]);
-  cx.fill();
-  
-  // Roof / Cabin
-  cx.fillStyle = '#1e293b';
-  cx.beginPath();
-  cx.roundRect(18, 40, w-36, 45, [15, 15, 8, 8]);
-  cx.fill();
-  
-  // Windshield
-  cx.fillStyle = '#38bdf8';
-  cx.beginPath();
-  cx.roundRect(22, 45, w-44, 20, [10, 10, 4, 4]);
-  cx.fill();
-  
-  // Headlights
-  cx.fillStyle = '#fde047';
-  cx.fillRect(12, 12, 12, 6);
-  cx.fillRect(w-24, 12, 12, 6);
-  
-  // Taillights
-  cx.fillStyle = '#ef4444';
-  cx.shadowColor = '#ef4444';
-  cx.shadowBlur = 10;
-  cx.fillRect(12, h-16, 12, 6);
-  cx.fillRect(w-24, h-16, 12, 6);
-});
+    // Tyres
+    cx.fillStyle = '#111';
+    cx.fillRect(4, 15, 10, 26);
+    cx.fillRect(w-14, 15, 10, 26);
+    cx.fillRect(4, h-35, 10, 26);
+    cx.fillRect(w-14, h-35, 10, 26);
 
-// Microbus (Egyptian style white/blue microbus)
-Sprites.microbus = createOffscreenCanvas(80, 150, (cx, w, h) => {
-  cx.shadowColor = 'rgba(0,0,0,0.5)';
-  cx.shadowBlur = 12;
-  
-  // White body
-  cx.fillStyle = '#f8fafc';
-  cx.beginPath();
-  cx.roundRect(8, 8, w-16, h-16, [16, 16, 10, 10]);
-  cx.fill();
-  
-  // Blue stripe
-  cx.fillStyle = '#0284c7';
-  cx.fillRect(8, 60, w-16, 20);
-  
-  // Windows
-  cx.fillStyle = '#334155';
-  cx.fillRect(12, 20, w-24, 30);
-  cx.fillRect(14, 90, w-28, 35);
-  
-  // Windshield
-  cx.fillStyle = '#1e293b';
-  cx.fillRect(12, 14, w-24, 22);
-});
+    // Body Gradient (Yellow Taxi / Gold)
+    const grad = cx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#c69500');
+    grad.addColorStop(0.5, '#ffd700');
+    grad.addColorStop(1, '#c69500');
+    cx.fillStyle = grad;
+    cx.beginPath();
+    cx.roundRect(10, 10, w-20, h-20, 16);
+    cx.fill();
 
-// Heavy Truck (النقل الثقيل)
-Sprites.truck = createOffscreenCanvas(95, 190, (cx, w, h) => {
-  cx.shadowColor = 'rgba(0,0,0,0.6)';
-  cx.shadowBlur = 15;
-  
-  // Cabin
-  cx.fillStyle = '#ea580c';
-  cx.beginPath();
-  cx.roundRect(10, 10, w-20, 70, [14, 14, 4, 4]);
-  cx.fill();
-  
-  // Trailer (Cargo)
-  cx.fillStyle = '#1e293b';
-  cx.beginPath();
-  cx.roundRect(6, 90, w-12, h-100, [8, 8, 8, 8]);
-  cx.fill();
-  
-  // Details
-  cx.fillStyle = '#fdba74';
-  cx.fillRect(16, 20, w-32, 20); // windshield
-});
+    // Roof & Windshield
+    cx.fillStyle = '#222';
+    cx.beginPath();
+    cx.roundRect(16, 42, w-32, 50, 8);
+    cx.fill();
 
-// TukTuk (توك توك مصري أصيل)
-Sprites.tuktuk = createOffscreenCanvas(60, 100, (cx, w, h) => {
-  cx.shadowColor = 'rgba(0,0,0,0.5)';
-  cx.shadowBlur = 10;
-  
-  // Yellow body
-  cx.fillStyle = '#facc15';
-  cx.beginPath();
-  cx.roundRect(8, 8, w-16, h-16, [20, 20, 10, 10]);
-  cx.fill();
-  
-  // Canopy / Roof
-  cx.fillStyle = '#1e293b';
-  cx.fillRect(12, 30, w-24, 40);
-});
+    // Windshield glass gradient
+    const glass = cx.createLinearGradient(16, 42, w-16, 92);
+    glass.addColorStop(0, 'rgba(100,180,220,0.7)');
+    glass.addColorStop(1, 'rgba(30,60,90,0.8)');
+    cx.fillStyle = glass;
+    cx.beginPath();
+    cx.roundRect(18, 48, w-36, 24, 6);
+    cx.fill();
 
-// Pothole / Bump (مطب أو حفرة)
-Sprites.pothole = createOffscreenCanvas(70, 70, (cx, w, h) => {
-  const grad = cx.createRadialGradient(w/2, h/2, 5, w/2, h/2, w/2);
-  grad.addColorStop(0, '#020617');
-  grad.addColorStop(0.7, '#1e293b');
-  grad.addColorStop(1, 'transparent');
-  cx.fillStyle = grad;
-  cx.beginPath();
-  cx.arc(w/2, h/2, w/2, 0, Math.PI*2);
-  cx.fill();
-  
-  // Yellow warning stripes on bump
-  cx.strokeStyle = '#fde047';
-  cx.lineWidth = 6;
-  cx.beginPath();
-  cx.arc(w/2, h/2, w/3, 0, Math.PI);
-  cx.stroke();
-});
+    // Rear window
+    cx.beginPath();
+    cx.roundRect(18, 78, w-36, 12, 4);
+    cx.fill();
 
-// Coin / Money (فلوس)
-Sprites.coin = createOffscreenCanvas(36, 36, (cx, w, h) => {
-  cx.shadowColor = '#fde047';
-  cx.shadowBlur = 12;
-  cx.fillStyle = '#eab308';
-  cx.beginPath();
-  cx.arc(w/2, h/2, 16, 0, Math.PI*2);
-  cx.fill();
-  cx.fillStyle = '#fef08a';
-  cx.beginPath();
-  cx.arc(w/2, h/2, 11, 0, Math.PI*2);
-  cx.fill();
-  cx.fillStyle = '#ca8a04';
-  cx.font = 'bold 16px sans-serif';
-  cx.textAlign = 'center';
-  cx.textBaseline = 'middle';
-  cx.fillText('جـ', w/2, h/2);
-});
+    // Headlights
+    cx.fillStyle = '#fff';
+    cx.shadowColor = '#fff';
+    cx.shadowBlur = 10;
+    cx.fillRect(12, 12, 10, 6);
+    cx.fillRect(w-22, 12, 10, 6);
+    cx.shadowBlur = 0;
 
-// Fuel Can (بنزين)
-Sprites.fuel = createOffscreenCanvas(40, 50, (cx, w, h) => {
-  cx.shadowColor = '#22c55e';
-  cx.shadowBlur = 10;
-  cx.fillStyle = '#16a34a';
-  cx.beginPath();
-  cx.roundRect(5, 10, w-10, h-15, [6, 6, 6, 6]);
-  cx.fill();
-  cx.fillStyle = '#f0fdf4';
-  cx.font = 'bold 12px sans-serif';
-  cx.textAlign = 'center';
-  cx.textBaseline = 'middle';
-  cx.fillText('بنزين', w/2, h/2 + 3);
-});
+    // Taillights
+    cx.fillStyle = '#ff2222';
+    cx.shadowColor = '#ff0000';
+    cx.shadowBlur = 10;
+    cx.fillRect(12, h-16, 10, 6);
+    cx.fillRect(w-22, h-16, 10, 6);
+    cx.shadowBlur = 0;
+  });
 
+  // Microbus (ميكروباص تويوتا أبيض في أزرق شهير)
+  sprites.microbus = createOffscreenSprite(76, 140, (cx, w, h) => {
+    cx.fillStyle = 'rgba(0,0,0,0.5)';
+    cx.beginPath(); cx.ellipse(w/2, h/2, w/2, h/2-2, 0, 0, Math.PI*2); cx.fill();
+
+    // Body
+    cx.fillStyle = '#f0f4f8';
+    cx.beginPath(); cx.roundRect(6, 6, w-12, h-12, 12); cx.fill();
+
+    // Blue stripe
+    cx.fillStyle = '#1a56db';
+    cx.fillRect(6, h/2 - 10, w-12, 24);
+
+    // Windshield & Windows
+    cx.fillStyle = '#223';
+    cx.fillRect(10, 16, w-20, 22); // Front glass
+    for(let i=0; i<3; i++) {
+      cx.fillRect(10, 52 + i*26, 12, 20);
+      cx.fillRect(w-22, 52 + i*26, 12, 20);
+    }
+    // Headlights
+    cx.fillStyle = '#fffae0'; cx.shadowColor='#fffae0'; cx.shadowBlur=8;
+    cx.fillRect(10, 8, 12, 6); cx.fillRect(w-22, 8, 12, 6); cx.shadowBlur=0;
+  });
+
+  // Truck (عنكبوت / عربية نقل ثقيل)
+  sprites.truck = createOffscreenSprite(84, 180, (cx, w, h) => {
+    cx.fillStyle = 'rgba(0,0,0,0.6)';
+    cx.beginPath(); cx.ellipse(w/2, h/2, w/2, h/2, 0, 0, Math.PI*2); cx.fill();
+
+    // Cab
+    cx.fillStyle = '#c53030';
+    cx.beginPath(); cx.roundRect(6, 6, w-12, 60, 10); cx.fill();
+    cx.fillStyle = '#1a202c';
+    cx.fillRect(12, 14, w-24, 20);
+
+    // Cargo Container (Rusty metal green/grey)
+    cx.fillStyle = '#2d3748';
+    cx.beginPath(); cx.roundRect(4, 72, w-8, h-78, 8); cx.fill();
+    cx.strokeStyle = '#4a5568'; cx.lineWidth = 2;
+    cx.strokeRect(4, 72, w-8, h-78);
+
+    // Taillights
+    cx.fillStyle = '#e53e3e'; cx.shadowColor='#e53e3e'; cx.shadowBlur=10;
+    cx.fillRect(10, h-10, 12, 6); cx.fillRect(w-22, h-10, 12, 6); cx.shadowBlur=0;
+  });
+
+  // Tuktuk (توك توك مصري أصيل أصفر وأسود)
+  sprites.tuktuk = createOffscreenSprite(56, 90, (cx, w, h) => {
+    cx.fillStyle = 'rgba(0,0,0,0.5)';
+    cx.beginPath(); cx.ellipse(w/2, h/2, w/2-2, h/2-2, 0, 0, Math.PI*2); cx.fill();
+
+    // Canopy / Roof
+    cx.fillStyle = '#111';
+    cx.beginPath(); cx.roundRect(6, 15, w-12, h-30, 16); cx.fill();
+
+    // Body yellow
+    cx.fillStyle = '#ecc94b';
+    cx.beginPath(); cx.roundRect(10, 22, w-20, h-40, 12); cx.fill();
+
+    // Windshield opening
+    cx.fillStyle = '#1a202c';
+    cx.fillRect(14, 25, w-28, 22);
+
+    // Headlight
+    cx.fillStyle = '#fff'; cx.shadowColor='#fff'; cx.shadowBlur=8;
+    cx.beginPath(); cx.arc(w/2, 14, 5, 0, Math.PI*2); cx.fill(); cx.shadowBlur=0;
+  });
+
+  // Pothole (مطب / حفرة)
+  sprites.pothole = createOffscreenSprite(70, 50, (cx, w, h) => {
+    const grad = cx.createRadialGradient(w/2, h/2, 5, w/2, h/2, w/2);
+    grad.addColorStop(0, '#050505');
+    grad.addColorStop(0.7, '#1a1a1a');
+    grad.addColorStop(1, '#4a5568');
+    cx.fillStyle = grad;
+    cx.beginPath();
+    cx.ellipse(w/2, h/2, w/2-2, h/2-4, 0, 0, Math.PI*2);
+    cx.fill();
+    cx.strokeStyle = '#718096';
+    cx.lineWidth = 3;
+    cx.stroke();
+  });
+
+  // Coin (عملة معدنية جنيه مصري ذهبي لامع)
+  sprites.coin = createOffscreenSprite(36, 36, (cx, w, h) => {
+    cx.fillStyle = 'rgba(0,0,0,0.4)';
+    cx.beginPath(); cx.arc(w/2, h/2+2, w/2-2, 0, Math.PI*2); cx.fill();
+
+    const grad = cx.createRadialGradient(w/2-4, h/2-4, 2, w/2, w/2, w/2);
+    grad.addColorStop(0, '#ffff55');
+    grad.addColorStop(0.5, '#ecc94b');
+    grad.addColorStop(1, '#b7791f');
+    cx.fillStyle = grad;
+    cx.beginPath(); cx.arc(w/2, h/2, w/2-3, 0, Math.PI*2); cx.fill();
+
+    cx.strokeStyle = '#fff';
+    cx.lineWidth = 1.5;
+    cx.beginPath(); cx.arc(w/2, h/2, w/2-6, 0, Math.PI*2); cx.stroke();
+
+    cx.fillStyle = '#744210';
+    cx.font = 'bold 16px sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText('£', w/2, h/2);
+  });
+
+  // Fuel Can (جالون بنزين أحمر)
+  sprites.fuel = createOffscreenSprite(40, 48, (cx, w, h) => {
+    cx.fillStyle = 'rgba(0,0,0,0.4)';
+    cx.beginPath(); cx.ellipse(w/2, h/2+4, w/2-2, h/2-2, 0, 0, Math.PI*2); cx.fill();
+
+    const grad = cx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#f56565');
+    grad.addColorStop(1, '#9b2c2c');
+    cx.fillStyle = grad;
+    cx.beginPath(); cx.roundRect(4, 10, w-8, h-14, 8); cx.fill();
+
+    // Handle
+    cx.fillStyle = '#2d3748';
+    cx.fillRect(w/2 - 6, 2, 12, 10);
+
+    // White symbol
+    cx.fillStyle = '#fff';
+    cx.font = 'bold 14px sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText('92', w/2, h/2 + 4);
+  });
+}
 
 // --- GAME STATE & VARIABLES ---
-let gameState = 'START'; // START, INTRO, PLAYING, PAUSED, GAMEOVER
+let gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
 let score = 0;
-let health = 100;
-let stageIndex = 0;
-let stageProgress = 0;
-let speed = 0;
-let maxSpeed = 15;
-let combo = 0;
+let coins = 0;
+let combo = 1;
 let comboTimer = 0;
-let roadOffset = 0;
-let particles = [];
-let floatingTexts = [];
+let fuel = 100;
+let stage = 1;
+let stageProgress = 0;
+const stageLength = 12000; // units per stage (~3 min run total)
 
-const stages = [
-  { name: "ميدان العباسية وشارع رمسيس", bgGrad: ['#0f172a', '#1e1b4b'], sign: "شارع رمسيس ← العباسية", maxDist: 1800, spawnRate: 160 },
-  { name: "كوبري أكتوبر وصلاح سالم", bgGrad: ['#172554', '#090d16'], sign: "كوبري أكتوبر ➔ صلاح سالم", maxDist: 2600, spawnRate: 130 },
-  { name: "الدائري إلى كورنيش النيل والمهندسين", bgGrad: ['#3b0764', '#0f172a'], sign: "الدائري ➔ المهندسين / كورنيش النيل", maxDist: 3400, spawnRate: 110 }
-];
+let bestScore = parseInt(localStorage.getItem('da2ery_best_score') || '0');
+let totalCoins = parseInt(localStorage.getItem('da2ery_coins') || '0');
+document.getElementById('best-score-disp').innerText = bestScore;
+document.getElementById('best-coins-disp').innerText = totalCoins;
 
+// Player Object
 const player = {
   x: 0,
   y: 0,
-  w: 65,
-  h: 120,
+  width: 55,
+  height: 105,
+  speed: 0,
+  maxSpeed: 14,
   vx: 0,
-  targetLane: 1, // 0: Left, 1: Center, 2: Right
-  lanesX: [0, 0, 0]
+  targetLane: 1,
+  laneX: [0, 0, 0, 0],
+  angle: 0,
+  invulnerable: 0
 };
 
+// Road parameters
+let roadWidth = 0;
+let roadLeft = 0;
+let numLanes = 4;
+let roadScroll = 0;
+
 let obstacles = [];
-let items = [];
-let environmentProps = [];
+let particles = [];
+let floatingTexts = [];
 
-// --- INPUT HANDLING ---
-const keys = { left: false, right: false, brake: false };
+// Egyptian Stages Config
+const stagesData = [
+  { id: 1, title: "المرحلة الأولى: وصلة المريوطية والمنيب", bgCol: '#0a0d18', speedFactor: 1.0, signText: "الدائري ➔ المنيب / المريوطية" },
+  { id: 2, title: "المرحلة الثانية: كوبري أكتوبر وميدان التحرير", bgCol: '#120b18', speedFactor: 1.3, signText: "كوبري أكتوبر ➔ ميدان التحرير" },
+  { id: 3, title: "المرحلة الثالثة: محور روض الفرج والسرعة القصوى", bgCol: '#180a0a', speedFactor: 1.6, signText: "محور روض الفرج ➔ الإسكندرية الصحراوي" }
+];
 
+// Input handling
+const keys = {};
 window.addEventListener('keydown', e => {
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-  if (e.key === ' ' || e.key === 'ArrowDown') keys.brake = true;
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  if (e.key === 'p' || e.key === 'P') togglePause();
 });
+window.addEventListener('keyup', e => { keys[e.key] = false; });
 
-window.addEventListener('keyup', e => {
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-  if (e.key === ' ' || e.key === 'ArrowDown') keys.brake = false;
-});
-
-// Touch UI
-function setupTouchBtn(id, keyName) {
-  const el = document.getElementById(id);
+// Touch controls setup
+['left', 'right', 'accel', 'brake'].forEach(action => {
+  const el = document.getElementById(`btn-${action}`);
   if (!el) return;
-  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; });
-  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
-  el.addEventListener('mousedown', (e) => { e.preventDefault(); keys[keyName] = true; });
-  el.addEventListener('mouseup', (e) => { e.preventDefault(); keys[keyName] = false; });
-}
-setupTouchBtn('btn-left', 'left');
-setupTouchBtn('btn-right', 'right');
-setupTouchBtn('btn-brake', 'brake');
-
-// Swipe support for lanes
-let touchStartX = 0;
-window.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
-window.addEventListener('touchmove', e => {
-  if (gameState !== 'PLAYING') return;
-  let diff = e.touches[0].clientX - touchStartX;
-  if (Math.abs(diff) > 40) {
-    if (diff > 0 && player.targetLane > 0) { player.targetLane--; touchStartX = e.touches[0].clientX; }
-    else if (diff < 0 && player.targetLane < 2) { player.targetLane++; touchStartX = e.touches[0].clientX; }
-  }
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[action] = true; });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[action] = false; });
+  el.addEventListener('mousedown', (e) => { e.preventDefault(); keys[action] = true; });
+  el.addEventListener('mouseup', (e) => { e.preventDefault(); keys[action] = false; });
 });
 
-// Lane switch buttons debounce
-let lastKeyTime = 0;
-function handleKeyboardLaneSwitch() {
-  if (Date.now() - lastKeyTime < 180) return;
-  if (keys.left && player.targetLane > 0) { player.targetLane--; lastKeyTime = Date.now(); }
-  if (keys.right && player.targetLane < 2) { player.targetLane++; lastKeyTime = Date.now(); }
-}
+function startGame() {
+  initAudio();
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  document.getElementById('touch-controls').classList.remove('hidden');
 
-
-// --- GAME LOGIC & INIT ---
-function initGame() {
   score = 0;
-  health = 100;
-  stageIndex = 0;
+  coins = 0;
+  combo = 1;
+  fuel = 100;
+  stage = 1;
   stageProgress = 0;
-  speed = 0;
   obstacles = [];
-  items = [];
   particles = [];
   floatingTexts = [];
-  environmentProps = [];
-  
+
+  updateRoadMetrics();
   player.targetLane = 1;
-  updateLanePositions();
-  player.x = player.lanesX[1];
-  player.y = height - 200;
-  
-  startStageIntro();
+  player.x = player.laneX[player.targetLane];
+  player.y = screenHeight - 160;
+  player.speed = 6;
+
+  gameState = 'PLAYING';
+  showStageBanner();
+  playSound('stage');
 }
 
-function updateLanePositions() {
-  const roadWidth = Math.min(width * 0.7, 450);
-  const roadLeft = (width - roadWidth) / 2;
-  const laneW = roadWidth / 3;
-  player.lanesX = [
-    roadLeft + laneW * 0.5,
-    roadLeft + laneW * 1.5,
-    roadLeft + laneW * 2.5
-  ];
+function returnToMenu() {
+  gameState = 'MENU';
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch-controls').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+  document.getElementById('best-score-disp').innerText = bestScore;
+  document.getElementById('best-coins-disp').innerText = totalCoins;
 }
 
-function startStageIntro() {
-  gameState = 'INTRO';
-  const stage = stages[stageIndex];
-  document.getElementById('intro-title').innerText = `المرحلة ${stageIndex + 1}: ${stage.name.split(' ')[0]}`;
-  document.getElementById('intro-desc').innerText = stage.sign;
-  
-  const introEl = document.getElementById('stage-intro');
-  introEl.classList.add('show');
-  
-  setTimeout(() => {
-    introEl.classList.remove('show');
+function togglePause() {
+  if (gameState === 'PLAYING') {
+    gameState = 'PAUSED';
+    document.getElementById('pause-screen').classList.remove('hidden');
+  } else if (gameState === 'PAUSED') {
     gameState = 'PLAYING';
-  }, 2200);
+    document.getElementById('pause-screen').classList.add('hidden');
+  }
 }
 
-// --- POPUPS & FX ---
-function spawnPopup(text, x, y, color='#fde047') {
-  const div = document.createElement('div');
-  div.className = 'popup-text';
-  div.innerText = text;
-  div.style.left = x + 'px';
-  div.style.top = y + 'px';
-  div.style.color = color;
-  document.body.appendChild(div);
-  setTimeout(() => div.remove(), 800);
+function showStageBanner() {
+  const banner = document.getElementById('stage-banner');
+  const sData = stagesData[stage - 1];
+  document.getElementById('banner-title').innerText = sData.title.split(':')[0];
+  document.getElementById('banner-desc').innerText = sData.title.split(':')[1] || sData.signText;
+  banner.classList.add('show');
+  setTimeout(() => { banner.classList.remove('show'); }, 3000);
 }
 
-function addParticle(x, y, color, vx=0, vy=0) {
-  particles.push({ x, y, vx, vy, size: Math.random()*6+3, alpha: 1, color });
+function updateRoadMetrics() {
+  roadWidth = Math.min(screenWidth * 0.75, 480);
+  roadLeft = (screenWidth - roadWidth) / 2;
+  const laneW = roadWidth / numLanes;
+  for (let i = 0; i < numLanes; i++) {
+    player.laneX[i] = roadLeft + laneW * i + laneW / 2;
+  }
 }
 
-
-// --- MAIN GAME LOOP ---
+// --- GAME LOOP & PHYSICS ---
 let lastTime = performance.now();
 
-function gameLoop(currentTime) {
-  requestAnimationFrame(gameLoop);
-  const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
-  lastTime = currentTime;
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
 
-  updateLanePositions();
-  
+  updateRoadMetrics();
+
   if (gameState === 'PLAYING') {
     update(dt);
   }
-  
+
   render();
+  requestAnimationFrame(gameLoop);
 }
 requestAnimationFrame(gameLoop);
 
 function update(dt) {
-  handleKeyboardLaneSwitch();
-  
-  const stage = stages[stageIndex];
-  
-  // Speed & Progress
-  if (keys.brake) {
-    speed = Math.max(2, speed - dt * 20);
-  } else {
-    let targetSpd = maxSpeed + stageIndex * 3;
-    speed += (targetSpd - speed) * dt * 2;
+  const sData = stagesData[stage - 1];
+  const currentSpeedFactor = sData.speedFactor;
+
+  // Fuel consumption
+  fuel -= dt * 1.8;
+  if (fuel <= 0) {
+    fuel = 0;
+    triggerGameOver("خلص البنزين في نص الطريق!");
   }
-  
-  stageProgress += speed * dt * 2.5;
-  health = Math.max(0, health - dt * 0.25); // Fuel / health drain over time
-  
-  if (health <= 0) {
-    gameOver("خلص البنزين! عربيتك عطلت في النص.");
-    return;
-  }
-  
-  if (stageProgress >= stage.maxDist) {
-    stageIndex++;
-    if (stageIndex >= stages.length) {
-      gameOver("مبروك يا بطل! كسبت اللعبة وبقيت ملك الدائري وعن حق!");
-    } else {
-      startStageIntro();
+
+  // Acceleration & Speed control
+  let targetSpeed = 8 * currentSpeedFactor;
+  if (keys['ArrowUp'] || keys['w'] || keys['accel']) targetSpeed = player.maxSpeed * currentSpeedFactor;
+  if (keys['ArrowDown'] || keys['s'] || keys['brake']) targetSpeed = 4;
+
+  player.speed += (targetSpeed - player.speed) * 0.05;
+
+  // Lane switching
+  if ((keys['ArrowLeft'] || keys['a'] || keys['left']) && !player.switchingLeft) {
+    if (player.targetLane > 0) {
+      player.targetLane--;
+      playSound('nearmiss');
     }
-    return;
+    keys['ArrowLeft'] = keys['a'] = keys['left'] = false;
   }
-  
-  // Smooth Player Lane Movement
-  let targetX = player.lanesX[player.targetLane];
-  player.x += (targetX - player.x) * dt * 15;
-  
-  roadOffset = (roadOffset + speed * 15) % 100;
-  
-  // Spawning Obstacles & Items
-  if (Math.random() < 0.025 * (stageIndex + 1)) {
+  if ((keys['ArrowRight'] || keys['d'] || keys['right']) && !player.switchingRight) {
+    if (player.targetLane < numLanes - 1) {
+      player.targetLane++;
+      playSound('nearmiss');
+    }
+    keys['ArrowRight'] = keys['d'] = keys['right'] = false;
+  }
+
+  const targetX = player.laneX[player.targetLane];
+  player.x += (targetX - player.x) * 0.2;
+  player.angle = (targetX - player.x) * 0.005;
+
+  // Road scroll
+  roadScroll += player.speed * 12;
+
+  // Stage progress
+  stageProgress += player.speed;
+  score += Math.floor(player.speed * 0.2 * combo);
+
+  if (stageProgress >= stageLength) {
+    if (stage < 3) {
+      stage++;
+      stageProgress = 0;
+      showStageBanner();
+      playSound('stage');
+    } else {
+      // Completed all stages! Endless mode or victory
+      stageProgress = 0;
+    }
+  }
+
+  // Combo decay
+  if (comboTimer > 0) {
+    comboTimer -= dt;
+    if (comboTimer <= 0 && combo > 1) combo = 1;
+  }
+
+  // Spawn obstacles & items
+  if (Math.random() < 0.03 + (stage * 0.008)) {
     spawnObstacle();
   }
-  if (Math.random() < 0.015) {
-    spawnItem();
-  }
-  if (Math.random() < 0.03) {
-    spawnEnvironmentProp();
-  }
-  
-  // Update Obstacles
+
+  // Update obstacles
   for (let i = obstacles.length - 1; i >= 0; i--) {
-    let obs = obstacles[i];
-    obs.y += (speed - obs.speed) * dt * 35;
-    
-    // Near Miss check
-    if (!obs.passed && obs.y > player.y && obs.y < player.y + 120) {
-      let dist = Math.abs(obs.x - player.x);
-      if (dist < 75 && dist > 45) {
-        obs.passed = true;
-        combo++;
-        comboTimer = 2.5;
-        let pts = 50 * (stageIndex + 1) * combo;
-        score += pts;
-        sounds.nearMiss();
-        spawnPopup(`غرزة قريبة! +${pts}`, player.x, player.y - 40, '#38bdf8');
-      }
+    let ob = obstacles[i];
+    ob.y += (player.speed - ob.speed) * 1.2;
+
+    // Check near miss
+    if (!ob.passed && ob.y > player.y + player.height && Math.abs(ob.x - player.x) < 70) {
+      ob.passed = true;
+      combo++;
+      comboTimer = 4.0;
+      score += 250 * combo;
+      playSound('nearmiss');
+      spawnFloatingText("+ غرزة قريبة!", player.x, player.y - 30, '#ffd700');
     }
-    
-    // Collision check
-    if (Math.abs(obs.x - player.x) < 55 && Math.abs(obs.y - player.y) < 90) {
-      health -= 7;
-      score = Math.max(0, score - 100);
-      sounds.crash();
-      spawnPopup("حادثة! -7", player.x, player.y, '#ef4444');
-      obstacles.splice(i, 1);
-      if (health <= 0) {
-        gameOver("حادثة شديدة على الطريق!");
+
+    // Collision detection
+    if (Math.abs(ob.x - player.x) < (player.width/2 + ob.width/2 - 10) &&
+        Math.abs(ob.y - player.y) < (player.height/2 + ob.height/2 - 10)) {
+      
+      if (ob.type === 'coin') {
+        coins++;
+        score += 100 * combo;
+        playSound('coin');
+        spawnFloatingText("+100 جنيه", ob.x, ob.y, '#ffd700');
+        obstacles.splice(i, 1);
+        continue;
+      } else if (ob.type === 'fuel') {
+        fuel = Math.min(100, fuel + 35);
+        playSound('fuel');
+        spawnFloatingText("+ بنزين 92", ob.x, ob.y, '#48bb78');
+        obstacles.splice(i, 1);
+        continue;
+      } else {
+        // Crash!
+        playSound('crash');
+        triggerGameOver("حادثة اصطدام على الدائري!");
         return;
       }
-      continue;
     }
-    
-    if (obs.y > height + 100) obstacles.splice(i, 1);
-  }
-  
-  // Update Items
-  for (let i = items.length - 1; i >= 0; i--) {
-    let item = items[i];
-    item.y += speed * dt * 35;
-    
-    if (Math.abs(item.x - player.x) < 45 && Math.abs(item.y - player.y) < 70) {
-      if (item.type === 'coin') {
-        score += 150 * (stageIndex + 1);
-        sounds.coin();
-        spawnPopup(`فلوس +${150*(stageIndex+1)}`, item.x, item.y, '#fde047');
-      } else {
-        health = Math.min(100, health + 30);
-        sounds.fuel();
-        spawnPopup("بنزين +30", item.x, item.y, '#22c55e');
-      }
-      items.splice(i, 1);
-      continue;
+
+    // Remove off-screen
+    if (ob.y > screenHeight + 150) {
+      obstacles.splice(i, 1);
     }
-    
-    if (item.y > height + 100) items.splice(i, 1);
   }
-  
-  // Update Environment Props
-  for (let i = environmentProps.length - 1; i >= 0; i--) {
-    let prop = environmentProps[i];
-    prop.y += speed * dt * 35;
-    if (prop.y > height + 200) environmentProps.splice(i, 1);
+
+  // Exhaust particles
+  if (Math.random() < 0.5) {
+    particles.push({
+      x: player.x + (Math.random() - 0.5) * 30,
+      y: player.y + player.height/2,
+      vx: (Math.random() - 0.5) * 2,
+      vy: player.speed + Math.random() * 3,
+      size: Math.random() * 6 + 4,
+      alpha: 0.6,
+      color: '#cbd5e0'
+    });
   }
-  
-  // Particles
+
+  // Update particles
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
-    p.x += p.vx;
     p.y += p.vy;
+    p.x += p.vx;
     p.alpha -= dt * 1.5;
     if (p.alpha <= 0) particles.splice(i, 1);
   }
-  
-  // Exhaust particles from player
-  if (Math.random() < 0.5) {
-    addParticle(player.x - 15 + Math.random()*30, player.y + 60, '#cbd5e1', (Math.random()-0.5)*2, 2+Math.random()*3);
+
+  // Update floating texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    let ft = floatingTexts[i];
+    ft.y -= dt * 40;
+    ft.alpha -= dt * 0.8;
+    if (ft.alpha <= 0) floatingTexts.splice(i, 1);
   }
-  
-  // HUD update
+
+  // Update HUD
+  document.getElementById('hud-coins').innerText = coins;
+  document.getElementById('hud-combo').innerText = combo + 'x';
   document.getElementById('hud-score').innerText = score;
-  document.getElementById('hud-health').style.width = health + '%';
-  document.getElementById('hud-stage-name').innerText = stages[stageIndex].name.split(' ')[0];
+  document.getElementById('hud-fuel-bar').style.width = fuel + '%';
+  document.getElementById('hud-fuel-txt').innerText = Math.round(fuel) + '%';
 }
 
 function spawnObstacle() {
-  const lane = Math.floor(Math.random() * 3);
-  const roadWidth = Math.min(width * 0.7, 450);
-  const roadLeft = (width - roadWidth) / 2;
-  const laneW = roadWidth / 3;
+  const lane = Math.floor(Math.random() * numLanes);
+  const laneW = roadWidth / numLanes;
   const x = roadLeft + laneW * lane + laneW / 2;
-  
-  const types = ['microbus', 'truck', 'tuktuk', 'pothole'];
-  const type = types[Math.floor(Math.random() * types.length)];
-  
-  obstacles.push({
-    x,
-    y: -150,
-    type,
-    speed: type === 'truck' ? 3 : (type === 'pothole' ? 0 : 5 + Math.random()*3),
-    passed: false
-  });
+  const y = -150;
+
+  const rand = Math.random();
+  let type, width, height, speed;
+
+  if (rand < 0.35) {
+    type = 'microbus';
+    width = 64; height = 120; speed = 2;
+  } else if (rand < 0.6) {
+    type = 'truck';
+    width = 72; height = 150; speed = 1;
+  } else if (rand < 0.75) {
+    type = 'tuktuk';
+    width = 46; height = 75; speed = 3;
+  } else if (rand < 0.88) {
+    type = 'pothole';
+    width = 60; height = 40; speed = 0;
+  } else if (rand < 0.94) {
+    type = 'coin';
+    width = 32; height = 32; speed = 0;
+  } else {
+    type = 'fuel';
+    width = 36; height = 44; speed = 0;
+  }
+
+  obstacles.push({ type, x, y, width, height, speed, passed: false });
 }
 
-function spawnItem() {
-  const lane = Math.floor(Math.random() * 3);
-  const roadWidth = Math.min(width * 0.7, 450);
-  const roadLeft = (width - roadWidth) / 2;
-  const laneW = roadWidth / 3;
-  const x = roadLeft + laneW * lane + laneW / 2;
-  
-  items.push({
-    x,
-    y: -100,
-    type: Math.random() < 0.6 ? 'coin' : 'fuel'
-  });
+function spawnFloatingText(text, x, y, color) {
+  floatingTexts.push({ text, x, y, color, alpha: 1.0 });
 }
 
-function spawnEnvironmentProp() {
-  const roadWidth = Math.min(width * 0.7, 450);
-  const roadLeft = (width - roadWidth) / 2;
-  const side = Math.random() < 0.5 ? 0 : 1; // Left or Right building
-  const x = side === 0 ? roadLeft - 120 - Math.random()*100 : roadLeft + roadWidth + 80 + Math.random()*100;
-  
-  environmentProps.push({
-    x,
-    y: -200,
-    type: Math.floor(Math.random() * 3), // Building, Shop sign, Lamp
-    text: ['كشري الزعيم', 'فول وطعمية التحرير', 'عصير قصب', 'صيدلية الإسعاف', 'ميكانيكي الدائري'][Math.floor(Math.random()*5)]
-  });
+function triggerGameOver(reason) {
+  gameState = 'GAMEOVER';
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('touch-controls').classList.add('hidden');
+  document.getElementById('gameover-screen').classList.remove('hidden');
+
+  document.getElementById('go-title').innerText = reason;
+  document.getElementById('go-stage-info').innerText = stagesData[stage - 1].title;
+  document.getElementById('go-score').innerText = score;
+  document.getElementById('go-coins').innerText = coins;
+
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem('da2ery_best_score', bestScore);
+  }
+  totalCoins += coins;
+  localStorage.setItem('da2ery_coins', totalCoins);
 }
 
-// --- RENDER ENGINE (Canvas 2D) ---
+// --- RENDER ENGINE ---
 function render() {
-  ctx.clearRect(0, 0, width, height);
-  
-  const stage = stages[stageIndex];
-  
-  // 1. Background Gradient (Night sky with Egyptian sunset/city glow)
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-  bgGrad.addColorStop(0, stage.bgGrad[0]);
-  bgGrad.addColorStop(1, stage.bgGrad[1]);
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
-  
-  // 2. Far Skyline Silhouette & Minarets / Domes
+  ctx.clearRect(0, 0, screenWidth, screenHeight);
+
+  const sData = stagesData[stage - 1];
+
+  // 1. Parallax Sky Gradient (Night Egyptian Atmosphere)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, screenHeight);
+  skyGrad.addColorStop(0, '#05070e');
+  skyGrad.addColorStop(0.5, '#121829');
+  skyGrad.addColorStop(1, '#2d1b12'); // warm Cairo sunset/night glow at horizon
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, screenWidth, screenHeight);
+
+  // Distant Skyline Silhouette & Minarets
   ctx.fillStyle = '#0b0f19';
-  ctx.beginPath();
-  let skylineY = height * 0.35;
-  ctx.moveTo(0, height);
-  ctx.lineTo(0, skylineY + 40);
-  for (let i = 0; i <= width; i += 60) {
-    let hVar = Math.sin(i * 0.05 + stageIndex) * 30;
-    ctx.lineTo(i, skylineY + hVar);
-    // Add minaret occasionally
-    if (i % 240 === 0) {
-      ctx.lineTo(i + 10, skylineY + hVar - 70);
-      ctx.lineTo(i + 20, skylineY + hVar);
-    }
+  const skylineOffset = (roadScroll * 0.1) % screenWidth;
+  for (let i = -1; i <= 2; i++) {
+    let bx = i * screenWidth - skylineOffset;
+    ctx.fillRect(bx, screenHeight * 0.35, screenWidth, screenHeight * 0.3);
+    // Draw domes and minarets
+    ctx.beginPath();
+    ctx.arc(bx + 150, screenHeight * 0.35, 30, Math.PI, 0, false);
+    ctx.fill();
+    ctx.fillRect(bx + 320, screenHeight * 0.2, 8, 130); // minaret
+    ctx.beginPath();
+    ctx.arc(bx + 324, screenHeight * 0.2, 6, Math.PI, 0, false);
+    ctx.fill();
+
+    ctx.arc(bx + 650, screenHeight * 0.35, 40, Math.PI, 0, false);
+    ctx.fill();
   }
-  ctx.lineTo(width, height);
-  ctx.fill();
-  
-  // 3. Road Rendering
-  const roadWidth = Math.min(width * 0.7, 450);
-  const roadLeft = (width - roadWidth) / 2;
-  
-  // Road shoulders (Sidewalk / رصيف)
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(roadLeft - 25, 0, 25, height);
-  ctx.fillRect(roadLeft + roadWidth, 0, 25, height);
-  
-  // Red/White curb stripes
-  ctx.fillStyle = '#cbd5e1';
-  for (let y = -roadOffset; y < height; y += 40) {
-    ctx.fillRect(roadLeft - 8, y, 8, 20);
-    ctx.fillRect(roadLeft + roadWidth, y, 8, 20);
+
+  // 2. Road Asphalt & Shoulders
+  ctx.fillStyle = '#111318';
+  ctx.fillRect(roadLeft - 40, 0, roadWidth + 80, screenHeight);
+
+  // Kerb strips (Red & White Egyptian bridge style)
+  const stripeH = 40;
+  const stripeOffset = roadScroll % stripeH;
+  const kerbW = 14;
+
+  for (let y = -stripeH + stripeOffset; y < screenHeight + stripeH; y += stripeH) {
+    ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? '#e53e3e' : '#edf2f7';
+    ctx.fillRect(roadLeft - kerbW, y, kerbW, stripeH);
+    ctx.fillRect(roadLeft + roadWidth, y, kerbW, stripeH);
   }
-  
-  // Main Asphalt
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(roadLeft, 0, roadWidth, height);
-  
-  // Lane Dividers (Dashed yellow/white lines)
-  const laneW = roadWidth / 3;
-  ctx.strokeStyle = '#fde047';
+
+  // Lane Dividers (Dashed lines)
+  const laneW = roadWidth / numLanes;
+  ctx.strokeStyle = '#f6ad55';
   ctx.lineWidth = 4;
   ctx.setLineDash([30, 30]);
-  ctx.lineDashOffset = -roadOffset * 2;
-  
-  ctx.beginPath();
-  ctx.moveTo(roadLeft + laneW, 0);
-  ctx.lineTo(roadLeft + laneW, height);
-  ctx.moveTo(roadLeft + laneW * 2, 0);
-  ctx.lineTo(roadLeft + laneW * 2, height);
-  ctx.stroke();
-  ctx.setLineDash([]); // reset
-  
-  // 4. Environment Props (Shops, signs, palm trees)
-  for (let prop of environmentProps) {
+  ctx.lineDashOffset = -roadScroll * 1.5;
+
+  for (let i = 1; i < numLanes; i++) {
+    let lx = roadLeft + laneW * i;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, screenHeight);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]); // Reset dash
+
+  // Egyptian Street Signs (Overhead bridges and boards)
+  drawEgyptianSigns();
+
+  // 3. Obstacles & Items
+  for (let ob of obstacles) {
     ctx.save();
-    ctx.translate(prop.x, prop.y);
-    if (prop.type === 0) {
-      // Egyptian Building with Balcony & Red Bricks
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(-50, -80, 100, 160);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(-40, -50, 80, 40); // balcony
-      // Laundry line
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-30, -20); ctx.lineTo(30, -20); ctx.stroke();
-    } else if (prop.type === 1) {
-      // Shop sign in Arabic
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-60, -30, 120, 60);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(-60, -30, 120, 60);
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(prop.text, 0, 0);
-    } else {
-      // Street lamp
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(-6, -100, 12, 200);
-      ctx.fillStyle = '#fde047';
-      ctx.shadowColor = '#fde047';
-      ctx.shadowBlur = 25;
-      ctx.beginPath(); ctx.arc(0, -90, 10, 0, Math.PI*2); ctx.fill();
+    ctx.translate(ob.x, ob.y);
+    if (ob.type === 'microbus') {
+      ctx.drawImage(sprites.microbus, -ob.width/2, -ob.height/2);
+    } else if (ob.type === 'truck') {
+      ctx.drawImage(sprites.truck, -ob.width/2, -ob.height/2);
+    } else if (ob.type === 'tuktuk') {
+      ctx.drawImage(sprites.tuktuk, -ob.width/2, -ob.height/2);
+    } else if (ob.type === 'pothole') {
+      ctx.drawImage(sprites.pothole, -ob.width/2, -ob.height/2);
+    } else if (ob.type === 'coin') {
+      ctx.drawImage(sprites.coin, -ob.width/2, -ob.height/2);
+    } else if (ob.type === 'fuel') {
+      ctx.drawImage(sprites.fuel, -ob.width/2, -ob.height/2);
     }
     ctx.restore();
   }
-  
-  // 5. Items (Coins, Fuel)
-  for (let item of items) {
-    ctx.save();
-    ctx.translate(item.x, item.y);
-    let spr = item.type === 'coin' ? Sprites.coin : Sprites.fuel;
-    ctx.drawImage(spr, -spr.width/2, -spr.height/2);
-    ctx.restore();
-  }
-  
-  // 6. Obstacles
-  for (let obs of obstacles) {
-    ctx.save();
-    ctx.translate(obs.x, obs.y);
-    let spr = Sprites[obs.type];
-    if (spr) {
-      ctx.drawImage(spr, -spr.width/2, -spr.height/2);
-    }
-    ctx.restore();
-  }
-  
-  // 7. Player Car
-  ctx.save();
-  ctx.translate(player.x, player.y);
-  // Slight tilt when turning
-  let tilt = (player.x - player.lanesX[player.targetLane]) * 0.002;
-  ctx.rotate(tilt);
-  ctx.drawImage(Sprites.player, -Sprites.player.width/2, -Sprites.player.height/2);
-  ctx.restore();
-  
-  // 8. Particles
+
+  // 4. Exhaust Particles
   for (let p of particles) {
     ctx.fillStyle = p.color;
     ctx.globalAlpha = p.alpha;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1.0;
   }
-  
-  // 9. Stage Info Overlay / Sign on top
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-  ctx.roundRect(width/2 - 160, 15, 320, 36, [10]);
-  ctx.fill();
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  
-  ctx.fillStyle = '#fde047';
-  ctx.font = 'bold 15px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(stage.sign, width/2, 33);
+
+  // 5. Player Car
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+  ctx.drawImage(sprites.player, -player.width/2, -player.height/2);
+  ctx.restore();
+
+  // 6. Floating Texts
+  for (let ft of floatingTexts) {
+    ctx.save();
+    ctx.globalAlpha = ft.alpha;
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 6;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  }
+
+  // 7. Vignette & Cairo Haze Overlay
+  const vignette = ctx.createRadialGradient(screenWidth/2, screenHeight/2, screenWidth*0.4, screenWidth/2, screenHeight/2, screenWidth*0.9);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(5, 7, 14, 0.65)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, screenWidth, screenHeight);
 }
 
-// --- GAME OVER & SCREENS ---
-function gameOver(msg) {
-  gameState = 'GAMEOVER';
-  document.getElementById('go-title').innerText = "خلص السباق!";
-  document.getElementById('go-subtitle').innerText = msg;
-  document.getElementById('final-score').innerText = score;
+function drawEgyptianSigns() {
+  // Draw glowing bridge overhead sign periodically
+  const signCycle = 1800;
+  const signPos = (roadScroll * 0.8) % signCycle;
   
-  if (score > highScore) {
-    highScore = score;
-    localStorage.setItem('egypt_drift_highscore', highScore);
-    document.getElementById('best-score-display').innerText = 'أعلى سكور: ' + highScore;
+  if (signPos < 150) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 20, 35, 0.9)';
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    const signW = roadWidth * 0.8;
+    const signX = roadLeft + (roadWidth - signW) / 2;
+    const signY = 120;
+
+    ctx.beginPath();
+    ctx.roundRect(signX, signY, signW, 50, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    const sData = stagesData[stage - 1];
+    ctx.fillText(sData.signText, signX + signW/2, signY + 25);
+    ctx.restore();
   }
-  
-  document.getElementById('game-over-screen').classList.remove('hidden');
 }
-
-// UI Event Listeners
-document.getElementById('btn-start').addEventListener('click', () => {
-  document.getElementById('start-screen').classList.add('hidden');
-  initGame();
-});
-
-document.getElementById('btn-restart').addEventListener('click', () => {
-  document.getElementById('game-over-screen').classList.add('hidden');
-  initGame();
-});
-
-document.getElementById('btn-restart-from-pause').addEventListener('click', () => {
-  document.getElementById('pause-screen').classList.add('hidden');
-  initGame();
-});
-
-document.getElementById('btn-menu').addEventListener('click', () => {
-  document.getElementById('game-over-screen').classList.add('hidden');
-  document.getElementById('start-screen').classList.remove('hidden');
-  gameState = 'START';
-});
-
-document.getElementById('btn-pause').addEventListener('click', () => {
-  if (gameState === 'PLAYING') {
-    gameState = 'PAUSED';
-    document.getElementById('pause-screen').classList.remove('hidden');
-  }
-});
-
-document.getElementById('btn-resume').addEventListener('click', () => {
-  document.getElementById('pause-screen').classList.add('hidden');
-  gameState = 'PLAYING';
-});
-
-let soundEnabled = true;
-document.getElementById('btn-sound').addEventListener('click', () => {
-  soundEnabled = !soundEnabled;
-  sounds.enabled = soundEnabled;
-  document.getElementById('btn-sound').innerText = soundEnabled ? '🔊' : '🔇';
-});
-
 </script>
 </body>
 </html>
