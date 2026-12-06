@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/alrayan-vpn.apk",
-      "destination": "/1-alrayan-vpn.apk"
+      "destination": "/4-alrayan-vpn.apk"
     },
     {
       "source": "/python-runtime/:path*",
