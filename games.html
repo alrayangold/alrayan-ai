@@ -166,7 +166,7 @@ async function run(edit){
     var j=await r.json();
     if(j.config){
       try{
-        if(!tpl3d)tpl3d=await fetch("/game3d-template.html",{cache:"force-cache"}).then(function(x){return x.text()});
+        if(!tpl3d)tpl3d=await fetch("/game3d-template.html?v=20261206b",{cache:"force-cache"}).then(function(x){return x.text()});
         cfg3d=j.config;
         code=tpl3d.replace("__CONFIG__",JSON.stringify(j.config).replace(/</g,"\\u003c"));
       }catch(e2){$("st").textContent="القالب 3D مش محمّل، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
