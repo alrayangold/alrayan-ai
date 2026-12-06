@@ -153,6 +153,30 @@ function closeTags(s){
   return s;
 }
 
+var EG_PLACES = [
+ "ميدان العباسية","شارع رمسيس","كوبري أكتوبر","كورنيش النيل","ميدان التحرير","شارع طلعت حرب",
+ "شارع قصر النيل","شارع سعد زغلول","ميدان العتبة","شارع الأزهر","شارع المعز","الحسين",
+ "السيدة زينب","مصر القديمة","المعادي","مدينة نصر","مصر الجديدة","شبرا","روض الفرج",
+ "الزاوية الحمراء","حدائق القبة","الزمالك","جاردن سيتي","بولاق أبو العلا","المطرية","عين شمس",
+ "شارع الهرم","ميدان الجيزة","شارع فيصل","الدقي","المهندسين","العجوزة","إمبابة","الوراق",
+ "6 أكتوبر","الشيخ زايد","الحوامدية","البدرشين","حلوان","كرداسة","أبو النمرس",
+ "محطة الرمل","كورنيش الإسكندرية","العجمي","سيدي بشر","المنتزه","باب شرقي",
+ "الطريق الدائري الإقليمي","محور 26 يوليو","كوبري 6 أكتوبر","ميدان لبنان","ميدان مصطفى محمود",
+ "شارع جامعة الدول العربية","ميدان سفنكس","شارع الجيش بالمنصورة","شارع البحر بطنطا",
+ "كورنيش أسوان","كورنيش الأقصر","شارع الجمهورية ببورسعيد","شارع الثلاثيني بالإسماعيلية",
+ "كورنيش المنيا","شارع الجمهورية بأسيوط"
+];
+function egShuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function egNames(cfg){
+  var pool = egShuffle(EG_PLACES.slice());
+  var st = cfg.stages || [];
+  if(!st.length){ st = cfg.stages = [{dist:2200},{dist:2600},{dist:2600}]; }
+  var n = Math.min(st.length, pool.length);
+  for (var i=0;i<n;i++){ st[i].name = pool[i]; }
+  cfg.streetNames = pool.slice(n, n+6);
+  return cfg;
+}
+
 async function run(edit){
   var d=$("d").value.trim();
   if(!d){$("st").textContent="اكتب وصف اللعبة الأول";return;}
@@ -165,6 +189,7 @@ async function run(edit){
     if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=false;$("ed").disabled=false;return;}
     var j=await r.json();
     if(j.config){
+      try{ j.config = egNames(j.config); }catch(e4){}
       try{
         if(!tpl3d)tpl3d=await fetch("/game3d-template.html",{cache:"no-cache"}).then(function(x){return x.text()});
         cfg3d=j.config;
