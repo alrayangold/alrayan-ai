@@ -79,6 +79,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070d;font-family:"C
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 var CFG = (function(){try{return JSON.parse(document.getElementById('game-info').textContent)}catch(e){return {}}})();
 CFG.stages = (CFG.stages && CFG.stages.length) ? CFG.stages : [
@@ -123,14 +124,24 @@ camera.position.set(0, 6.2, 12);
   var sky=new THREE.Mesh(new THREE.SphereGeometry(300,16,16),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,fog:false}));
   scene.add(sky);
 })();
-/* PBR environment for real reflections on car paint and glass */
+/* PBR environment: quick studio env first, real HDRI when it arrives */
+var pmrem = null;
 (function(){
   try{
-    var pm = new THREE.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture;
+    pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
     scene.environmentIntensity = 0.32;
   }catch(e){}
 })();
+new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sunset_jhbcentral_1k.hdr', function(hdr){
+  try{
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    var env = pmrem.fromEquirectangular(hdr).texture;
+    scene.environment = env;
+    scene.environmentIntensity = 0.55;
+    hdr.dispose();
+  }catch(e){}
+});
 scene.add(new THREE.HemisphereLight(0x9db2d4, 0x2b2419, 0.85));
 var sun = new THREE.DirectionalLight(0xffd9a0, 1.15); sun.position.set(-40,60,30);
 sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
@@ -172,14 +183,42 @@ for (var i=0;i<80;i++){
 
 /* textures */
 function facadeTex(base){
-  var c=document.createElement('canvas'); c.width=64; c.height=128;
+  var c=document.createElement('canvas'); c.width=128; c.height=256;
   var x=c.getContext('2d');
-  x.fillStyle=base; x.fillRect(0,0,64,128);
-  for(var r=0;r<6;r++) for(var k=0;k<3;k++){
-    x.fillStyle = Math.random()>.35 ? 'rgba(255,214,120,.85)' : 'rgba(20,24,32,.9)';
-    x.fillRect(8+k*18, 10+r*19, 11, 12);
+  x.fillStyle=base; x.fillRect(0,0,128,256);
+  /* plaster grain */
+  for(var n=0;n<900;n++){ x.fillStyle = Math.random()>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.05)'; x.fillRect(Math.random()*128, Math.random()*256, 2, 2); }
+  /* floor bands */
+  x.fillStyle='rgba(0,0,0,.16)';
+  for(var f=0;f<4;f++){ x.fillRect(0, f*64, 128, 3); }
+  for(var r=0;r<4;r++) for(var k=0;k<3;k++){
+    var wx=10+k*40, wy=8+r*64;
+    /* window recess */
+    x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(wx-2, wy-2, 26, 34);
+    /* glass with sky reflection */
+    var gg=x.createLinearGradient(wx, wy, wx+22, wy+30);
+    var lit = Math.random()>.55;
+    gg.addColorStop(0, lit? '#ffd88a' : '#8fb4d8');
+    gg.addColorStop(.55, lit? '#c99a3e' : '#3d5a75');
+    gg.addColorStop(1, lit? '#7a5a1c' : '#1b2836');
+    x.fillStyle=gg; x.fillRect(wx, wy, 22, 30);
+    /* frame + mullion */
+    x.strokeStyle='rgba(255,255,255,.28)'; x.lineWidth=1.5; x.strokeRect(wx, wy, 22, 30);
+    x.beginPath(); x.moveTo(wx+11, wy); x.lineTo(wx+11, wy+30); x.stroke();
+    /* sill */
+    x.fillStyle='rgba(255,255,255,.16)'; x.fillRect(wx-3, wy+31, 28, 3);
+    /* balcony rail for some windows */
+    if(r%2===0){
+      x.strokeStyle='rgba(30,30,30,.55)'; x.lineWidth=1;
+      for(var b=0;b<7;b++){ x.beginPath(); x.moveTo(wx-4+b*4.4, wy+33); x.lineTo(wx-4+b*4.4, wy+41); x.stroke(); }
+      x.fillStyle='rgba(20,20,20,.5)'; x.fillRect(wx-5, wy+32, 32, 2);
+    }
+    /* AC unit */
+    if(Math.random()>.7){ x.fillStyle='#c9cfd6'; x.fillRect(wx+14, wy+22, 10, 8); x.strokeStyle='rgba(0,0,0,.4)'; x.strokeRect(wx+14, wy+22, 10, 8); }
   }
-  x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,0,64,6);
+  /* satellite dish + laundry line hints */
+  x.fillStyle='rgba(220,225,230,.55)'; x.beginPath(); x.arc(110, 40, 6, 0, Math.PI*2); x.fill();
+  x.strokeStyle='rgba(255,255,255,.18)'; x.beginPath(); x.moveTo(0, 150); x.lineTo(128, 152); x.stroke();
   var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
 }
 function signTex(txt){
