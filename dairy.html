@@ -559,7 +559,7 @@ function update(dt) {
     speed += (targetSpd - speed) * dt * 2;
   }
   
-  stageProgress += speed * dt * 10;
+  stageProgress += speed * dt * 2.5;
   health = Math.max(0, health - dt * 0.8); // Fuel / health drain over time
   
   if (health <= 0) {
