@@ -93,6 +93,40 @@ GAME3D_SYSTEM = ("You are a senior 3D game developer and low-poly artist. Given 
                "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
 
 
+GAME3D_CFG_SYSTEM = ("أنت مصمم ألعاب 3D. هتاخد وصف لعبة بالعامية المصرية وترجّعه إعدادات JSON بس (مفيش كود خالص، مفيش شرح، JSON صالح بس). "
+    "المخرج بالشكل ده بالظبط: {\"title\":\"اسم اللعبة بالعربي\",\"subtitle\":\"سطر تشويقي قصير\",\"goal\":\"هدف اللعبة في سطر\","
+    "\"controls\":\"التحكم في سطر\",\"tips\":[\"نصيحة 1\",\"نصيحة 2\",\"نصيحة 3\"],"
+    "\"palette\":{\"sky1\":\"#rrggbb\",\"sky2\":\"#rrggbb\",\"road\":\"#rrggbb\",\"buildings\":[\"#rrggbb\",\"#rrggbb\",\"#rrggbb\"],\"neon\":\"#rrggbb\"},"
+    "\"stages\":[{\"name\":\"اسم المرحلة\",\"sign\":\"نص اللوحة على الشارع\",\"dist\":1600,\"spawn\":1.0,\"speed\":1.0},...]} "
+    "قواعد: 3 مراحل بالظبط، والمراحل تكون أماكن مصرية حقيقية (شارع الجيش، ميدان العباسية، كوبري أكتوبر، كورنيش النيل، صلاح سالم، شارع فيصل، المهندسين، الحسين، شبرا الخيمة، المنصورة، الإسكندرية...) واللوحة نص عربي قصير جداً. "
+    "dist تصاعدي (1400 إلى 2600)، spawn تصاعدي (1.0 إلى 1.6)، speed تصاعدي (1.0 إلى 1.35). palette يناسب الجو اللي في الوصف (ليل أزرق، غروب برتقالي، نهار فاتح). كل النصوص بالعربي المصري. ارجع JSON بس.")
+
+
+def gen3dcfg(desc, cur):
+    text = desc[:1200]
+    if cur:
+        text = "Current config JSON:\n" + cur[:4000] + "\n\nRequested change:\n" + text
+    payload = {"system_instruction": {"parts": [{"text": GAME3D_CFG_SYSTEM}]},
+               "contents": [{"role": "user", "parts": [{"text": text}]}],
+               "generationConfig": {"maxOutputTokens": 1500, "responseMimeType": "application/json"}}
+    data = gpost(payload, 22, 26, models=GAME_MODELS)
+    out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    out = re.sub(r"^```[a-zA-Z]*\s*", "", out)
+    out = re.sub(r"\s*```$", "", out)
+    cfg = json.loads(out)
+    if not isinstance(cfg, dict) or "stages" not in cfg:
+        raise ValueError("bad cfg")
+    st = [x for x in cfg.get("stages", []) if isinstance(x, dict)][:4]
+    for i, x in enumerate(st):
+        x["dist"] = max(600, min(4000, int(float(x.get("dist", 1600)))))
+        x["spawn"] = max(0.5, min(2.2, float(x.get("spawn", 1.0))))
+        x["speed"] = max(0.8, min(1.6, float(x.get("speed", 1.0))))
+        x["name"] = str(x.get("name", "مرحلة %d" % (i + 1)))[:40]
+        x["sign"] = str(x.get("sign", x["name"]))[:24]
+    cfg["stages"] = st or [{"name": "شارع رمسيس", "sign": "شارع رمسيس", "dist": 1600, "spawn": 1.0, "speed": 1.0}]
+    return cfg
+
+
 GAME_MODELS = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")
 
 EXPLAIN_SYSTEM = ("إنت بتشرح كود بايثون لصاحبه اللي مش مبرمج، بالعامية المصرية البسيطة. "
@@ -784,7 +818,12 @@ class handler(BaseHTTPRequestHandler):
                 gdesc = str(body.get("description", "")).strip()
                 if not gdesc:
                     return self._send({"error": "اكتب وصف اللعبة الأول"}, 400)
-                gcode = gengame(gdesc, str(body.get("code", "")), max_out=32768 if act == "game3d" else 16000, system=GAME3D_SYSTEM if act == "game3d" else None, tmax=46, total=50)
+                if act == "game3d":
+                    cfg = gen3dcfg(gdesc, str(body.get("code", "")))
+                    log_event("game3d", gdesc)
+                    self._send({"config": cfg})
+                    return
+                gcode = gengame(gdesc, str(body.get("code", "")), max_out=16000, tmax=46, total=50)
                 log_event("game", gdesc)
                 self._send({"code": gcode})
             except urllib.error.HTTPError as e:
