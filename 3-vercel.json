@@ -1,0 +1,285 @@
+{
+  "rewrites": [
+    {
+      "source": "/alrayan-vpn.apk",
+      "destination": "/4-alrayan-vpn.apk"
+    },
+    {
+      "source": "/python-runtime/:path*",
+      "destination": "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/:path*"
+    },
+    {
+      "source": "/py",
+      "destination": "/py.html"
+    },
+    {
+      "source": "/library",
+      "destination": "/library.html"
+    },
+    {
+      "source": "/games",
+      "destination": "/games.html"
+    },
+    {
+      "source": "/admin/social-api",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/admin/social",
+      "destination": "/social.html"
+    },
+    {
+      "source": "/manage",
+      "destination": "/manage.html"
+    },
+    {
+      "source": "/editor",
+      "destination": "/editor.html"
+    },
+    {
+      "source": "/ads",
+      "destination": "/api/ads"
+    },
+    {
+      "source": "/img/:id",
+      "destination": "/api/imgs?id=:id"
+    },
+    {
+      "source": "/imgs",
+      "destination": "/api/imgs"
+    },
+    {
+      "source": "/vplan",
+      "destination": "/api/vplan"
+    },
+    {
+      "source": "/ai-embed",
+      "destination": "/api/embed"
+    },
+    {
+      "source": "/s/:id",
+      "destination": "/api/site?id=:id"
+    },
+    {
+      "source": "/chat",
+      "destination": "/api/chat"
+    },
+    {
+      "source": "/image",
+      "destination": "/api/image"
+    },
+    {
+      "source": "/speak",
+      "destination": "/api/speak"
+    },
+    {
+      "source": "/admin-api",
+      "destination": "/api/admin"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/generate",
+      "destination": "/api/generate"
+    },
+    {
+      "source": "/req",
+      "destination": "/api/generate"
+    },
+    {
+      "source": "/builder",
+      "destination": "/builder.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/api/auth"
+    },
+    {
+      "source": "/history",
+      "destination": "/api/history"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/api/account"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/topup",
+      "destination": "/topup.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard.html"
+    },
+    {
+      "source": "/status",
+      "destination": "/status.html"
+    },
+    {
+      "source": "/topup-api",
+      "destination": "/api/account"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/account?remind=1",
+      "schedule": "0 7 * * *"
+    }
+  ],
+  "functions": {
+    "api/image.py": {
+      "maxDuration": 60
+    },
+    "api/chat.py": {
+      "maxDuration": 60
+    },
+    "api/speak.py": {
+      "maxDuration": 60
+    },
+    "api/vplan.py": {
+      "maxDuration": 60
+    },
+    "api/account.py": {
+      "maxDuration": 60
+    },
+    "api/generate.py": {
+      "maxDuration": 60
+    }
+  },
+  "headers": [
+    {
+      "source": "/learn.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/py-runner.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/tour.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/py",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/py.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/certificate.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/certificate.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/python-runtime/:path*",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ]
+}
