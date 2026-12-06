@@ -239,6 +239,27 @@ function signTex(txt){
   return new THREE.CanvasTexture(c);
 }
 
+/* ---- trees: GLB slots + procedural fallback ---- */
+var palms = [], trees = [];
+function fallbackPalm(g){
+  var tr = new THREE.Mesh(new THREE.CylinderGeometry(.32,.52,9,7), new THREE.MeshStandardMaterial({color:0x7a5533, roughness:.95}));
+  tr.position.y = 4.5; tr.castShadow = true; g.add(tr);
+  for (var p=0;p<7;p++){
+    var lf = new THREE.Mesh(new THREE.ConeGeometry(.7,4.4,4), new THREE.MeshStandardMaterial({color:0x2f7a45, roughness:.85, flatShading:true}));
+    var a = p*(Math.PI*2/7);
+    lf.position.set(Math.cos(a)*1.4, 9.2, Math.sin(a)*1.4);
+    lf.rotation.z = -Math.cos(a)*Math.PI/3.4;
+    lf.rotation.x =  Math.sin(a)*Math.PI/3.4;
+    lf.castShadow = true; g.add(lf);
+  }
+}
+function fallbackTree(g){
+  var tr = new THREE.Mesh(new THREE.CylinderGeometry(.26,.4,3.2,6), new THREE.MeshStandardMaterial({color:0x6b4a2f, roughness:.95}));
+  tr.position.y = 1.6; tr.castShadow = true; g.add(tr);
+  var cn = new THREE.Mesh(new THREE.IcosahedronGeometry(2.0,0), new THREE.MeshStandardMaterial({color:0x2d6b3c, roughness:.9, flatShading:true}));
+  cn.position.y = 4.3; cn.castShadow = true; g.add(cn);
+}
+
 /* buildings */
 var blds = [];
 var facades = C_BLD.map(facadeTex);
@@ -256,16 +277,19 @@ for (var i=0;i<26;i++){
     dome.position.set(m.position.x + side*7, 27, m.position.z - 3); scene.add(dome);
     blds.push(mn, dome);
   }
-  if (i%4===1){ /* palm */
-    var tr = new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,9,6), new THREE.MeshStandardMaterial({color:0x6b4a2f}));
-    tr.position.set(m.position.x - side*6, 4.5, m.position.z); scene.add(tr);
-    for(var p=0;p<5;p++){
-      var lf = new THREE.Mesh(new THREE.ConeGeometry(.9,5,5), new THREE.MeshStandardMaterial({color:0x2f7a45}));
-      lf.position.set(tr.position.x, 9, tr.position.z);
-      lf.rotation.z = Math.PI/2.4; lf.rotation.y = p*1.25; lf.position.x += Math.cos(p*1.25)*1.6; lf.position.z += Math.sin(p*1.25)*1.6;
-      scene.add(lf); blds.push(lf);
-    }
-    blds.push(tr);
+  if (i%4===1){ /* palm (real GLB, fallback until it loads) */
+    var pg = new THREE.Group();
+    pg.position.set(m.position.x - side*6.2, 0, m.position.z);
+    pg.rotation.y = Math.random()*Math.PI*2;
+    scene.add(pg); blds.push(pg); palms.push(pg);
+    fallbackPalm(pg);
+  }
+  if (i%7===3){ /* leafy street tree */
+    var tg = new THREE.Group();
+    tg.position.set(m.position.x + side*4.0, 0, m.position.z + 5);
+    tg.rotation.y = Math.random()*Math.PI*2;
+    scene.add(tg); blds.push(tg); trees.push(tg);
+    fallbackTree(tg);
   }
 }
 
@@ -392,6 +416,29 @@ var loader = new GLTFLoader();
   }, undefined, function(){ /* keep the procedural fallback */ });
 });
 attachPlayer();
+
+/* ---- real GLB trees (Kenney nature kit, CC0) ---- */
+(function(){
+  var NBASE = 'https://cdn.jsdelivr.net/gh/shorepine/kenney@main/3d/nature/';
+  function fitH(obj, targetH){
+    var box = new THREE.Box3().setFromObject(obj), size = new THREE.Vector3();
+    box.getSize(size);
+    obj.scale.setScalar(targetH / (size.y || 1));
+    box.setFromObject(obj);
+    var c = new THREE.Vector3(); box.getCenter(c);
+    obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= box.min.y;
+    obj.traverse(function(o){ if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; if(o.material){ o.material.envMapIntensity = .85; } } });
+    var w = new THREE.Group(); w.add(obj); return w;
+  }
+  function swap(list, file, h){
+    loader.load(NBASE + file, function(gltf){
+      var fitted = fitH(gltf.scene, h);
+      list.forEach(function(g){ g.clear(); g.add(fitted.clone(true)); });
+    }, undefined, function(){ /* keep the procedural fallback */ });
+  }
+  swap(palms, 'tree_palmDetailedTall.glb', 11);
+  swap(trees, 'tree_detailed.glb', 8.5);
+})();
 
 /* obstacle pool */
 var obs = [];
