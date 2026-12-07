@@ -335,12 +335,22 @@ function buildBlocks(zname){
     var sideN = ni%2 ? 1 : -1;
     if (zname==='corniche' && sideN===1) sideN = -1;
     var txn = signTex(pool[ni], '#8fe6ad');
-    var pf = new THREE.Mesh(new THREE.BoxGeometry(7.4,1.6,.16), new THREE.MeshStandardMaterial({color:0x0d3b24, emissive:0x0d3b24, emissiveIntensity:.6}));
-    var pp = new THREE.Mesh(new THREE.PlaneGeometry(7.1,1.3), new THREE.MeshBasicMaterial({map:txn}));
-    var zz2 = -16 - ni*30;
-    pf.position.set(sideN*(ROADW/2-0.4), 3.2, zz2); pf.rotation.y = sideN*0.30;
-    pp.position.set(sideN*(ROADW/2-0.4), 3.2, zz2 + 0.14); pp.rotation.y = sideN*0.30;
+    var pf = new THREE.Mesh(new THREE.BoxGeometry(10.4,2.1,.16), new THREE.MeshStandardMaterial({color:0x0d3b24, emissive:0x0d3b24, emissiveIntensity:.6}));
+    var pp = new THREE.Mesh(new THREE.PlaneGeometry(10.0,1.8), new THREE.MeshBasicMaterial({map:txn}));
+    var zz2 = -14 - ni*24;
+    pf.position.set(sideN*(ROADW/2-0.9), 4.3, zz2); pf.rotation.y = sideN*0.34;
+    pp.position.set(sideN*(ROADW/2-0.9), 4.3, zz2 + 0.14); pp.rotation.y = sideN*0.34;
     blocksG.add(pf); blocksG.add(pp); blockObjs.push(pf, pp);
+  }
+  /* shop signs follow the place */
+  var zsh = ZONE_SHOPS[zname] || ZONE_SHOPS.oldtown;
+  for (var sp=3; sp<shopPlates.length; sp++){
+    var pl = shopPlates[sp];
+    if (!pl || !pl.material) continue;
+    var prev = pl.material.map;
+    pl.material.map = signTex(zsh[(sp-3) % zsh.length], C_NEON);
+    pl.material.needsUpdate = true;
+    if (prev && prev.dispose) prev.dispose();
   }
 }
 function setZone(zname){
@@ -369,6 +379,14 @@ for (var li=0; li<7; li++){
 }
 /* Arabic shop signs, neon strips, distant skyline */
 var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','حلاق','بقالة','ميكانيكي','مخبز','قهوة','جزار'];
+var shopPlates = [];
+var ZONE_SHOPS = {
+  corniche:['أسماك مشوية','كافيه النيل','فندق','عصير قصب','بوفيه سمك','آيس كريم'],
+  oldtown:['عطارة','حلاق','بقالة','جزار','مخبز بلدي','كشري','قهوة بلدي','خضار'],
+  highway:['بنزين','كاوتش','مطعم','كافيه','توكيل سيارات','مغسلة'],
+  saeed:['كشري','فول وطعمية','بوفيه','ورشة','مخبز','عصير قصب','بقالة'],
+  modern:['مول','كافيه','بنك','صرافة','مطعم','جيم','سوبر ماركت']
+};
 (function(){
   for (var si=0; si<12; si++){
     var sideS = si%2 ? 1 : -1;
@@ -384,6 +402,7 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
     plate.rotation.y = sideS * 0.38;
     scene.add(frame); scene.add(plate);
     blds.push(frame, plate);
+    shopPlates.push(plate);
     /* glowing awning under the sign */
     var aw = new THREE.Mesh(new THREE.BoxGeometry(1.6,.16,7), new THREE.MeshStandardMaterial({color:0xffffff, emissive:new THREE.Color(C_NEON), emissiveIntensity:1.3}));
     aw.position.set(sideS*(ROADW/2-0.6), 3.9, zz);
