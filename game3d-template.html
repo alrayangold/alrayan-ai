@@ -265,7 +265,7 @@ function fallbackTree(g){
 var blds = [];
 var PALM_FIT = null, TREE_FIT = null;
 var ZONES = {
-  oldtown:{ fog:['#2b2434',34,180], tint:'#d9c6ae', h:[15,30], w:[7,11], gap:4.5, jitter:3, palm:.18, tree:0,
+  oldtown:{ fog:['#2b2434',30,170], tint:'#d9c6ae', h:[15,30], w:[7,11], gap:3.2, jitter:3, palm:.18, tree:0,
     pal:['#8d6f52','#a08262','#7a5f47','#9c8163'] },
   corniche:{ fog:['#7aa3c8',60,270], tint:'#cfe6ff', h:[8,17], w:[9,14], gap:10, jitter:5, palm:.85, tree:.25,
     pal:['#e9e3d6','#dfe7ec','#f0e8dc','#d6e0e8'] },
@@ -293,6 +293,7 @@ function buildBlocks(zname){
   var fac = Z.pal.map(facadeTex);
   for (var i=0;i<26;i++){
     var side = i%2 ? 1 : -1;
+    if (zname==='corniche' && side===1) continue;   /* open sea side */
     var h = Z.h[0] + Math.random()*(Z.h[1]-Z.h[0]);
     var w = Z.w[0] + Math.random()*(Z.w[1]-Z.w[0]);
     var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 9),
@@ -413,9 +414,9 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
 /* ---- zone props: sea / highway gantries / billboards ---- */
 (function(){
   var wg = new THREE.Group(); wg.visible = false;
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(120,440),
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(84,440),
     new THREE.MeshStandardMaterial({color:0x1d5878, roughness:.12, metalness:.6}));
-  water.rotation.x = -Math.PI/2; water.position.set(ROADW/2+62, .12, -160); wg.add(water);
+  water.rotation.x = -Math.PI/2; water.position.set(ROADW/2+42, .12, -160); wg.add(water);
   for (var i=0;i<44;i++){
     var rail = new THREE.Mesh(new THREE.BoxGeometry(.16,1.0,3.4), new THREE.MeshStandardMaterial({color:0xe4ebf1, roughness:.55}));
     rail.position.set(ROADW/2+6.4, 1.15, 20 - i*10); wg.add(rail);
