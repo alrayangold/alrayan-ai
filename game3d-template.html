@@ -276,6 +276,13 @@ var ZONES = {
   modern:{ fog:['#26334a',80,330], tint:'#bcd2ee', h:[28,60], w:[9,15], gap:11, jitter:6, palm:.22, tree:.18,
     pal:['#8fa4b8','#9fb4c6','#7d90a3','#a9bccd'] }
 };
+var ZONE_NAMES = {
+  corniche:['كورنيش النيل','محطة الرمل','كورنيش الإسكندرية','سيدي بشر','العجمي','المنتزه','باب شرقي'],
+  oldtown:['شارع المعز','الحسين','السيدة زينب','شارع الأزهر','الغورية','الدرب الأحمر','شارع رمسيس','باب الشعرية','الموسكي'],
+  highway:['الطريق الدائري','محور 26 يوليو','كوبري أكتوبر','كوبري 6 أكتوبر','الطريق الدائري الإقليمي','ميدان لبنان'],
+  saeed:['كورنيش المنيا','شارع الجمهورية بأسيوط','كورنيش الأقصر','كورنيش أسوان','شارع الجيش بقنا','سوهاج'],
+  modern:['مدينة نصر','المعادي','مصر الجديدة','شارع جامعة الدول العربية','ميدان سفنكس','الشيخ زايد','6 أكتوبر','الزمالك']
+};
 function zoneForPlace(name){
   var n = String(name||'');
   if(/كورنيش|سكندرية|الرمل|العجمي|سيدي بشر|المنتزه|باب شرقي|أسوان|الأقصر/.test(n)) return 'corniche';
@@ -320,6 +327,20 @@ function buildBlocks(zname){
       blocksG.add(tg); blockObjs.push(tg); trees.push(tg);
       if (TREE_FIT) tg.add(TREE_FIT.clone(true)); else fallbackTree(tg);
     }
+  }
+  /* street-name plates that match this zone */
+  var pool = (ZONE_NAMES[zname] || ZONE_NAMES.oldtown).slice();
+  for (var q=pool.length-1;q>0;q--){ var r=Math.floor(Math.random()*(q+1)); var t2=pool[q]; pool[q]=pool[r]; pool[r]=t2; }
+  for (var ni=0; ni<6 && ni<pool.length; ni++){
+    var sideN = ni%2 ? 1 : -1;
+    if (zname==='corniche' && sideN===1) sideN = -1;
+    var txn = signTex(pool[ni], '#8fe6ad');
+    var pf = new THREE.Mesh(new THREE.BoxGeometry(7.4,1.6,.16), new THREE.MeshStandardMaterial({color:0x0d3b24, emissive:0x0d3b24, emissiveIntensity:.6}));
+    var pp = new THREE.Mesh(new THREE.PlaneGeometry(7.1,1.3), new THREE.MeshBasicMaterial({map:txn}));
+    var zz2 = -16 - ni*30;
+    pf.position.set(sideN*(ROADW/2-0.4), 3.2, zz2); pf.rotation.y = sideN*0.30;
+    pp.position.set(sideN*(ROADW/2-0.4), 3.2, zz2 + 0.14); pp.rotation.y = sideN*0.30;
+    blocksG.add(pf); blocksG.add(pp); blockObjs.push(pf, pp);
   }
 }
 function setZone(zname){
@@ -368,18 +389,6 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
     aw.position.set(sideS*(ROADW/2-0.6), 3.9, zz);
     scene.add(aw); blds.push(aw);
   }
-  /* real Egyptian street-name plates (names supplied per generation) */
-  var SN = (CFG.streetNames || []).slice(0,6);
-  for (var ni=0; ni<SN.length; ni++){
-    var sideN = ni%2 ? 1 : -1;
-    var txn = signTex(SN[ni], '#8fe6ad');
-    var pf = new THREE.Mesh(new THREE.BoxGeometry(7.4,1.6,.16), new THREE.MeshStandardMaterial({color:0x0d3b24, emissive:0x0d3b24, emissiveIntensity:.6}));
-    var pp = new THREE.Mesh(new THREE.PlaneGeometry(7.1,1.3), new THREE.MeshBasicMaterial({map:txn}));
-    var zz2 = -16 - ni*30;
-    pf.position.set(sideN*(ROADW/2-0.4), 3.2, zz2); pf.rotation.y = sideN*0.30;
-    pp.position.set(sideN*(ROADW/2-0.4), 3.2, zz2 + 0.14); pp.rotation.y = sideN*0.30;
-    scene.add(pf); scene.add(pp); blds.push(pf, pp);
-  }
   /* neon strips on facades */
   for (var k=0;k<10;k++){
     var sd = k%2 ? 1 : -1;
@@ -414,9 +423,9 @@ var SHOPNAMES = ['كشري','فول وطعمية','عصير','صيدلية','ح�
 /* ---- zone props: sea / highway gantries / billboards ---- */
 (function(){
   var wg = new THREE.Group(); wg.visible = false;
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(84,440),
-    new THREE.MeshStandardMaterial({color:0x1d5878, roughness:.12, metalness:.6}));
-  water.rotation.x = -Math.PI/2; water.position.set(ROADW/2+42, .12, -160); wg.add(water);
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(64,440),
+    new THREE.MeshStandardMaterial({color:0x2f7fa8, roughness:.06, metalness:.75}));
+  water.rotation.x = -Math.PI/2; water.position.set(ROADW/2+33, .45, -160); wg.add(water);
   for (var i=0;i<44;i++){
     var rail = new THREE.Mesh(new THREE.BoxGeometry(.16,1.0,3.4), new THREE.MeshStandardMaterial({color:0xe4ebf1, roughness:.55}));
     rail.position.set(ROADW/2+6.4, 1.15, 20 - i*10); wg.add(rail);
