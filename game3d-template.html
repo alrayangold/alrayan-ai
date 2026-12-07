@@ -357,6 +357,7 @@ function setZone(zname){
   if (zname === curZone) return;
   curZone = zname;
   buildBlocks(zname);
+  if (typeof obs !== 'undefined' && obs.length) obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(pickKind(i))); });
   var Z = ZONES[zname] || ZONES.oldtown;
   scene.fog = new THREE.Fog(new THREE.Color(Z.fog[0]), Z.fog[1], Z.fog[2]);
   if (window.__skyMesh && window.__skyMesh.material) window.__skyMesh.material.color = new THREE.Color(Z.tint);
@@ -527,7 +528,7 @@ function normModel(obj, targetLen){
   return obj;
 }
 function makeVehicle(kind){
-  if (REAL) return makeReal(kind);
+  if (REAL || SPECIAL.tuktuk || SPECIAL.minibus) return makeReal(kind);
   var spec = { sedan:['sedan',4.4], van:['van',5.2], truck:['truck',7.2], taxi:['taxi',4.4], suv:['suv',4.7] }[kind] || ['sedan',4.4];
   if (MODELS[spec[0]]) return MODELS[spec[0]].clone(true);
   return buildVehicle(kind==='truck'?'truck':(kind==='van'?'bus':'car'));
@@ -539,15 +540,19 @@ var loader = new GLTFLoader();
   loader.load(BASE + k + '.glb', function(gltf){
     MODELS[k] = normModel(gltf.scene, len);
     if (k==='sedan') attachPlayer();
-    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(obsKinds[i%3])); });
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(pickKind(i))); });
   }, undefined, function(){ /* keep the procedural fallback */ });
 });
 attachPlayer();
 
 /* ---- realistic car: Khronos "Car Concept", CC-BY 4.0, optimised to 2.3 MB ---- */
 var REAL = null;
+var SPECIAL = { tuktuk:null, minibus:null };
 var PAINTS = ['#e8e8ec','#c2352b','#20262e','#e0b93f','#2f6fbf','#f2f2f4','#3f7d52','#8b8f96','#6b2f8a','#d97b2b','#1f7a6b','#b8b2a4'];
 function makeReal(kind){
+  if (kind==='tuktuk' && SPECIAL.tuktuk) return SPECIAL.tuktuk.clone(true);
+  if (kind==='minibus' && SPECIAL.minibus) return SPECIAL.minibus.clone(true);
+  if (!REAL) return buildVehicle('car');
   var g = REAL.clone(true);
   var hex = PAINTS[Math.floor(Math.random()*PAINTS.length)];
   g.traverse(function(o){
@@ -577,9 +582,22 @@ setTimeout(function(){
     REAL = normModel(gltf.scene, 4.5);
     REAL.rotation.y = Math.PI;
     player.clear(); player.add(makeReal('sedan'));
-    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(obsKinds[i%3])); });
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(pickKind(i))); });
   }, undefined, function(){ /* keep the Kenney cars if the big model fails */ });
 }, 1500);
+/* ---- Egyptian traffic: tuktuk + microbus (Grab3D, CC0) ---- */
+setTimeout(function(){
+  loader.load('1-tuktuk.glb', function(gltf){
+    SPECIAL.tuktuk = normModel(gltf.scene, 2.9);
+    SPECIAL.tuktuk.rotation.y = Math.PI;
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(pickKind(i))); });
+  }, undefined, function(){ /* skip */ });
+  loader.load('2-minibus.glb', function(gltf){
+    SPECIAL.minibus = normModel(gltf.scene, 5.4);
+    SPECIAL.minibus.rotation.y = Math.PI;
+    obs.forEach(function(o,i){ o.m.clear(); o.m.add(makeVehicle(pickKind(i))); });
+  }, undefined, function(){ /* skip */ });
+}, 2600);
 
 /* ---- real GLB trees (Kenney nature kit, CC0) ---- */
 (function(){
@@ -608,6 +626,12 @@ setTimeout(function(){
 /* obstacle pool */
 var obs = [];
 var obsKinds = ['bus','truck','car'];
+function pickKind(i){
+  var z = curZone || 'oldtown';
+  if (SPECIAL.minibus && i%3===0) return 'minibus';
+  if (SPECIAL.tuktuk && i%3===2 && (z==='oldtown' || z==='saeed')) return 'tuktuk';
+  return obsKinds[i%3];
+}
 for (var i=0;i<10;i++){
   var v = new THREE.Group(); v.visible=false; v.add(makeVehicle(obsKinds[i%3])); scene.add(v); obs.push({m:v, live:false, lane:0, near:false});
 }
