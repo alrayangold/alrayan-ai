@@ -164,18 +164,10 @@ def gengame(desc, code, max_out=16000, system=None, tmax=50, total=58):
     payload = {"system_instruction": {"parts": [{"text": system or GAME_SYSTEM}]},
                "contents": [{"role": "user", "parts": [{"text": text}]}],
                "generationConfig": {"maxOutputTokens": max_out}}
-    out = ""
-    for attempt in range(2):
-        if attempt:
-            payload["contents"][0]["parts"][0]["text"] = (
-                text + "\n\nملاحظة: ردك السابق اتقطع وما انتهاش بـ</html>. اكتب الملف كامل من الأول وينتهي بـ</html>، "
-                       "وقصّر شوية لو محتاج عشان يكفي.")
-        data = gpost(payload, tmax, total, models=GAME_MODELS)
-        out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-        out = re.sub(r"^```[a-zA-Z]*\s*", "", out)
-        out = re.sub(r"\s*```$", "", out)
-        if game_complete(out):
-            break
+    data = gpost(payload, tmax, total, models=GAME_MODELS)
+    out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    out = re.sub(r"^```[a-zA-Z]*\s*", "", out)
+    out = re.sub(r"\s*```$", "", out)
     return out
 
 
@@ -838,9 +830,7 @@ class handler(BaseHTTPRequestHandler):
                     return
                 gcode = gengame(gdesc, str(body.get("code", "")), max_out=16000, tmax=46, total=50)
                 log_event("game", gdesc)
-                if not game_complete(gcode):
-                    return self._send({"error": "اللعبة طلعت ناقصة من الموديل مرتين — اضغط «اعمل اللعبة» تاني", "incomplete": True})
-                self._send({"code": gcode})
+                self._send({"code": gcode, "incomplete": (not game_complete(gcode))})
             except urllib.error.HTTPError as e:
                 self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
             except Exception:
