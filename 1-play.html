@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>لعبة | الريان AI</title>
+<style>
+html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
+#f{border:0;width:100%;height:100%;display:block}
+#e{display:none;color:#f5c542;font-family:system-ui,sans-serif;padding:28px;text-align:center;line-height:1.8}
+#e a{color:#8ab4f8}
+#l{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#8ab4f8;font-family:system-ui,sans-serif;font-size:15px}
+</style></head><body>
+<div id="l">بنحمّل اللعبة…</div>
+<div id="e">اللينك مش مظبوط أو اللعبة مش موجودة.<br>تقدر تعمل لعبة جديدة من <a href="/games">صانع الألعاب</a>.</div>
+<iframe id="f" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-modals"></iframe>
+<script>
+(function(){
+  function b64bytes(s){
+    s=s.replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length%4) s+='=';
+    var bin=atob(s), arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    return arr;
+  }
+  function fail(){ document.getElementById('l').style.display='none'; document.getElementById('e').style.display='block'; }
+  function show(html){
+    if(!html || html.length<20){ fail(); return; }
+    document.getElementById('l').style.display='none';
+    document.getElementById('f').srcdoc=html;
+  }
+  var raw=(location.hash||'').replace(/^#/,'');
+  if(!raw) raw=new URLSearchParams(location.search).get('j')||'';
+  if(raw.indexOf('j=')===0) raw=raw.slice(2);
+  if(!raw){ fail(); return; }
+  if(raw.indexOf('z.')===0){
+    if(!window.DecompressionStream){ fail(); return; }
+    var bytes=b64bytes(raw.slice(2));
+    var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    new Response(stream).text().then(show).catch(fail);
+  } else {
+    var s2=raw.indexOf('.')===0?raw.slice(1):raw;
+    try{ show(new TextDecoder().decode(b64bytes(s2))); }catch(e){ fail(); }
+  }
+})();
+</script></body></html>
