@@ -26,7 +26,7 @@ p{margin:6px 0;color:#c3d2ea}.card{background:#0e2038;border:1px solid #1d3a63;b
 .st.p{background:#123a75;color:#cfe3ff}.st.a{background:#8fd3a7;color:#08130c}.st.r{background:#e57373;color:#1c0808}
 footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;border-top:1px solid #14263f}footer a{margin:0 8px;text-decoration:none;color:#7ab3ff}
 </style></head><body>
-<header><img src="/icon.png" alt=""><b>الريان AI</b><span class="sp"></span><a class="back" href="/topup">💳 نت كونكت</a><a class="back" href="/">الرئيسية</a></header><main>
+<header><img src="/icon.png" alt=""><b>الريان AI</b><span class="sp"></span><a class="back" href="/topup">💳 شحن الحساب</a><a class="back" href="/">الرئيسية</a></header><main>
 <h1>📊 لوحتي</h1>
 <p>اشتراكاتك ومواعيد التجديد في مكان واحد.</p>
 <div id="app"><div class="card">⏳ بنحضّر بياناتك...</div></div>
@@ -61,14 +61,14 @@ async function go(){
         h+='<div class="bar"><i class="'+(soon?"low":"")+'" style="width:'+pct+'%"></i></div><small style="color:#7d90b3">'+pct+'% من مدة اشتراكك فاضلة</small>';
       }
       h+='</div>';
-      h+=soon?'<div class="warn">⚠️ اشتراكك بيخلص '+(dw===1?"بكرة":dw===2?"بعد يومين":"النهارده")+'! جدّد دلوقتي عشان الخدمة متقفلش.</div>':'<div class="good">📅 موعد تجديدك: قبل يوم '+dstr(me.until)+'. جدّد في أي وقت من نت كونكت والمدة الجديدة بتتضاف على الباقي.</div>';
-      h+='<p style="text-align:center"><a class="btn" href="/topup">💳 جدّد اشتراكك من نت كونكت</a></p>';
+      h+=soon?'<div class="warn">⚠️ اشتراكك بيخلص '+(dw===1?"بكرة":dw===2?"بعد يومين":"النهارده")+'! جدّد دلوقتي عشان الخدمة متقفلش.</div>':'<div class="good">📅 موعد تجديدك: قبل يوم '+dstr(me.until)+'. جدّد في أي وقت والمدة الجديدة بتتضاف على الباقي.</div>';
+      h+='<p style="text-align:center"><a class="btn" href="/topup">💳 جدّد اشتراكك</a></p>';
     }else{
       h+='<div class="hero"><div class="ic">♾️</div><h2>اشتراكك فعّال</h2><div class="pk">'+esc(me.pkg||"باقة مدفوعة")+'</div><small>اشتراك مفتوح، من غير تاريخ انتهاء</small></div>';
-      h+='<p style="text-align:center"><a class="btn" href="/topup">💳 نت كونكت</a></p>';
+      h+='<p style="text-align:center"><a class="btn" href="/topup">💳 شحن الحساب</a></p>';
     }
   }else{
-    h+='<div class="hero"><div class="ic">🆓</div><h2>أنت على الباقة المجانية</h2><p>مفيش اشتراك مدفوع فعّال على حسابك دلوقتي.</p><p style="margin-top:14px"><a class="btn" href="/topup">💳 فعّل باقة من نت كونكت</a></p></div>';
+    h+='<div class="hero"><div class="ic">🆓</div><h2>أنت على الباقة المجانية</h2><p>مفيش اشتراك مدفوع فعّال على حسابك دلوقتي.</p><p style="margin-top:14px"><a class="btn" href="/topup">💳 فعّل باقة</a></p></div>';
   }
   $("app").innerHTML=h;
   try{

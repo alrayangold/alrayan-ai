@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a1a33"><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
-<title>نت كونكت | الريان AI</title>
+<title>الريان AI</title>
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(180deg,#0a1c38 0,#07101f 340px);background-color:#07101f;color:#e9effb;line-height:1.9;min-height:100vh}
 header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(10,25,50,.85);border-bottom:1px solid #1d3a63;backdrop-filter:blur(6px)}
 header img{width:34px;height:34px;border-radius:10px}header b{color:#7ab3ff;font-size:17px}header a.back{margin-right:auto;color:#9ec5ff;text-decoration:none;font-size:14px;border:1px solid #2b4f7e;padding:6px 12px;border-radius:10px}
@@ -66,7 +66,7 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <button class="re" id="sRe">🔄 إعادة قياس السرعة</button>
 </div>
 <div class="warn" id="expw" style="display:none"></div>
-<h1>💳 نت كونكت</h1>
+<h1>💳 شحن الحساب</h1>
 <p>اختار الباقة اللي تناسبك، حوّل قيمتها بالمحفظة، وارفع سكرين شوت للتحويل.</p>
 <div class="warn">⚠️ <b>ملحوظة مهمة:</b> لو الاشتراك ماتدفعش، هيتم تطبيق غرامة تصل لـ 50 جنيه زائد جميع الاشتراكات السابقة اللي ماتدفعتش، وهيتم قفل الحساب. لو حابب تلغي اشتراكك كلم الرقم ده: <a href="tel:01017864852" dir="ltr">01017864852</a></div>
 <div class="note">ملحوظة: التفعيل مش تلقائي، بيتم بعد مراجعة يدوية من الإدارة للتحويل، وممكن ياخد شوية وقت.</div>
@@ -74,7 +74,7 @@ footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;bor
 <div class="ringwrap"><div class="bigring" id="bigring"></div><div class="ringin" id="ringin"><img src="/icon.png" alt="الريان"></div></div>
 <h3 id="bigt">طلبك تحت المراجعة ⏳</h3>
 <p id="bigs">استنى شوية، الإدارة بتراجع التحويل وهيتفعل فور الموافقة.</p>
-<div class="brand">الريان AI • نت كونكت</div>
+<div class="brand">الريان AI</div>
 <button class="dismiss" id="bigx" style="display:none">حسنًا</button>
 </div>
 <div class="card" id="tcard" style="border-color:#2b4f7e"><b style="color:#9ec5ff;font-size:17px" id="ttitle">🎁 تجربة مجانية يومين</b>
@@ -181,7 +181,7 @@ function cycleMsgs(){
   msgs.push("تجربة مجانية يومين 🎁");
   msgs.push("حوّل بفودافون كاش أو أي محفظة 📲");
   msgs.push("تفعيل بعد مراجعة سريعة ⚡");
-  if(!msgs.length)msgs.push("نت كونكت من الريان");
+  if(!msgs.length)msgs.push("شحن الحساب من الريان");
   const el=$("bigt");const g=CYC_G;
   const show=()=>{el.style.opacity=0;setTimeout(()=>{if(g!==CYC_G)return;el.textContent=msgs[CYC_I%msgs.length];el.style.opacity=1;CYC_I++;},300);};
   show();CYCLE=setInterval(show,2600);

@@ -23,9 +23,9 @@ p{margin:6px 0;color:#c3d2ea}.card{background:#0e2038;border:1px solid #1d3a63;b
 .note{font-size:13px;color:#a8c3ec;background:#0d1f3a;border:1px solid #1d3a63;border-radius:12px;padding:10px 12px;margin:10px 0}
 footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;border-top:1px solid #14263f}footer a{margin:0 8px;text-decoration:none;color:#7ab3ff}
 </style></head><body>
-<header><img src="/icon.png" alt=""><b>الريان AI</b><span class="sp"></span><a class="back" href="/topup">💳 نت كونكت</a><a class="back" href="/">الرئيسية</a></header><main>
+<header><img src="/icon.png" alt=""><b>الريان AI</b><span class="sp"></span><a class="back" href="/topup">💳 شحن الحساب</a><a class="back" href="/">الرئيسية</a></header><main>
 <h1>📡 حالة الشبكة</h1>
-<p>فحص حقيقي ولحظي من جهازك لسيرفرات نت كونكت. <span id="upd" style="color:#7ab3ff"></span></p>
+<p>فحص حقيقي ولحظي من جهازك لسيرفرات الخدمة. <span id="upd" style="color:#7ab3ff"></span></p>
 <div class="card" id="svcs"><div class="svc"><span class="dot"></span><div class="nm"><b>جاري الفحص...</b></div></div></div>
 <div class="big"><div class="num" id="spd">—</div><div class="unit">كيلوبايت/ثانية — سرعة تحميل السيرفر على جهازك دلوقتي</div>
 <small id="spdd">اضغط الزر لقياس السرعة الفعلية</small>
@@ -52,7 +52,7 @@ async function check(){
   const kv=Array.isArray(d.pkgs);
   const wallet=!!d.wallet;
   const rows=[
-    {nm:"🌐 الموقع",sub:"صفحات نت كونكت والريان AI",ok:true,val:"اتحمّل في "+pg+" مللي ثانية"},
+    {nm:"🌐 الموقع",sub:"صفحات الخدمة والريان AI",ok:true,val:"اتحمّل في "+pg+" مللي ثانية"},
     {nm:"⚙️ سيرفر الطلبات (API)",sub:"استقبال طلبات الشحن والتجربة",ok:p.ok,val:p.ok?p.ms+" مللي ثانية":"مش بيرد"},
     {nm:"🗄️ التخزين",sub:"بيانات الباقات والطلبات",ok:kv,val:kv?"شغال ("+pkgs+" باقات متاحة)":"في مشكلة"},
     {nm:"💳 خدمة الشحن",sub:"محفظة التحويل والباقات",ok:kv&&wallet&&pkgs>0,val:kv?(wallet&&pkgs>0?"شغالة":"متوقفة مؤقتًا"):"—"},
