@@ -14,6 +14,10 @@ html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
 <iframe id="f" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-modals"></iframe>
 <script>
 (function(){
+  // Games run in a sandboxed frame (opaque origin), so localStorage/sessionStorage
+  // throw a SecurityError and kill the game script. Give them a safe in-memory stand-in.
+  var GUARD='<script>(function(){function mk(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}};}function fix(n){var inst=mk();try{window[n].getItem("__probe");}catch(e){try{Object.defineProperty(window,n,{configurable:true,get:function(){return inst;},set:function(){}});}catch(_){}}}fix("localStorage");fix("sessionStorage");try{document.cookie;}catch(e){try{Object.defineProperty(document,"cookie",{configurable:true,get:function(){return "";},set:function(){}});}catch(_){}}})();<\/script>';
+
   function b64bytes(s){
     s=s.replace(/-/g,'+').replace(/_/g,'/');
     while(s.length%4) s+='=';
@@ -22,10 +26,17 @@ html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
     return arr;
   }
   function fail(){ document.getElementById('l').style.display='none'; document.getElementById('e').style.display='block'; }
+  function inject(html){
+    var m=html.match(/<head[^>]*>/i);
+    if(m && m.index!==undefined) return html.slice(0,m.index+m[0].length)+GUARD+html.slice(m.index+m[0].length);
+    var b=html.match(/<body[^>]*>/i);
+    if(b && b.index!==undefined) return html.slice(0,b.index+b[0].length)+GUARD+html.slice(b.index+b[0].length);
+    return GUARD+html;
+  }
   function show(html){
     if(!html || html.length<20){ fail(); return; }
     document.getElementById('l').style.display='none';
-    document.getElementById('f').srcdoc=html;
+    document.getElementById('f').srcdoc=inject(html);
   }
   var raw=(location.hash||'').replace(/^#/,'');
   if(!raw) raw=new URLSearchParams(location.search).get('j')||'';
