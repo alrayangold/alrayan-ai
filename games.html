@@ -181,10 +181,22 @@ function b64u(str){
   var b=btoa(unescape(encodeURIComponent(str)));
   return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
-function showShare(cfg){
+async function pack2d(txt){
+  if(window.CompressionStream){
+    try{
+      var bytes=new TextEncoder().encode(txt);
+      var cs=new CompressionStream('deflate-raw');
+      var buf=await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer();
+      var u8=new Uint8Array(buf), bin='';
+      for(var i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
+      return 'z.'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }catch(e){}
+  }
+  return '.'+b64u(txt);
+}
+function showShare(url){
   try{
-    if(!cfg||!cfg.stages) return;
-    var url=location.origin+'/game3d.html#c='+b64u(JSON.stringify(cfg));
+    if(!url) return;
     var box=document.getElementById('sharebox');
     if(!box){
       box=document.createElement('div');
@@ -231,11 +243,11 @@ async function run(edit){
         if(!tpl3d)tpl3d=await fetch("/game3d-template.html",{cache:"no-cache"}).then(function(x){return x.text()});
         cfg3d=j.config;
         code=tpl3d.replace("__CONFIG__",JSON.stringify(j.config).replace(/</g,"\\u003c"));
-        showShare(cfg3d);
+        showShare(location.origin+'/game3d.html#c='+b64u(JSON.stringify(cfg3d)));
       }catch(e2){$("st").textContent="القالب 3D مش محمّل، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
     } else if(j.code){
       code=closeTags(j.code);cfg3d=null;
-      var _sb=document.getElementById('sharebox'); if(_sb) _sb.style.display='none';
+      try{ showShare(location.origin+'/play.html#j='+await pack2d(code)); }catch(e5){}
     } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
     $("pv").srcdoc=code;$("code").textContent=code;
     showInfo(code);
