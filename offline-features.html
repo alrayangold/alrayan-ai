@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختار ميزات ريان Ai</title>
+<meta name="theme-color" content="#0B0B0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0B0B0D;color:#EDEDF2;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+line-height:1.7;min-height:100vh;padding:22px 16px 140px}
+.wrap{width:100%;max-width:480px;margin:0 auto}
+.logo{font-size:28px;font-weight:900;color:#F5C542;letter-spacing:.5px;text-align:center}
+.sub{font-size:14px;color:#B9B9C4;text-align:center;margin:4px 0 6px}
+.hint{font-size:12.5px;color:#8A8A96;text-align:center;margin-bottom:18px}
+.list{display:grid;gap:10px}
+.item{position:relative;display:block;background:#17171C;border:1px solid #24242B;border-radius:14px;padding:12px 13px;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.item:active{transform:scale(.995)}
+.item input{position:absolute;opacity:0;width:0;height:0}
+.row{display:flex;align-items:flex-start;gap:10px}
+.box{flex:0 0 auto;width:22px;height:22px;border-radius:7px;border:1.5px solid #3A3A44;background:#0F0F13;margin-top:2px;
+display:flex;align-items:center;justify-content:center;transition:all .15s ease}
+.box svg{width:13px;height:13px;opacity:0;transform:scale(.6);transition:all .15s ease}
+.txt{flex:1 1 auto}
+.name{font-size:15px;font-weight:700;color:#EDEDF2}
+.line{font-size:13px;color:#A9A9B6;margin-top:2px}
+.tag{flex:0 0 auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:3px;white-space:nowrap}
+.t-fast{background:rgba(63,185,80,.14);color:#5FD873;border:1px solid rgba(63,185,80,.3)}
+.t-mid{background:rgba(245,197,66,.14);color:#F5C542;border:1px solid rgba(245,197,66,.32)}
+.t-heavy{background:rgba(229,83,75,.14);color:#F08A84;border:1px solid rgba(229,83,75,.32)}
+.item input:checked ~ .row .box{background:#F5C542;border-color:#F5C542}
+.item input:checked ~ .row .box svg{opacity:1;transform:scale(1)}
+.item:has(input:checked){border-color:#F5C542;background:#1D1A10}
+.item input:focus-visible ~ .row .box{outline:2px solid #F5C542;outline-offset:2px}
+.note{font-size:11.5px;color:#6F6F7B;text-align:center;margin-top:16px}
+.bar{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(180deg,rgba(11,11,13,0) 0%,#0B0B0D 28%);padding:14px 16px 18px}
+.bar-in{max-width:480px;margin:0 auto}
+.count{font-size:12.5px;color:#B9B9C4;text-align:center;margin-bottom:8px;min-height:20px}
+.count b{color:#F5C542}
+.btn{display:block;width:100%;background:#F5C542;color:#0B0B0D;font-family:inherit;font-size:17px;font-weight:900;
+padding:15px 18px;border-radius:14px;text-decoration:none;text-align:center;border:0;cursor:pointer;transition:transform .15s ease,opacity .15s ease}
+.btn:active{transform:scale(.98)}
+.btn.off{opacity:.45}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="logo">ريان Ai</div>
+  <p class="sub">اختار الميزات اللي عايزها في التطبيق الأوفلاين</p>
+  <p class="hint">دوس على اللي يعجبك — تقدر تختار أكتر من ميزة.</p>
+
+  <div class="list" id="list">
+    <label class="item">
+      <input type="checkbox" value="مفكرة سريعة ببحث فوري" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مفكرة سريعة ببحث فوري</span><span class="line">تكتب ملاحظاتك وتلاقي أي كلمة فيها في لحظة.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="مهام وتذكيرات أوفلاين" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مهام وتذكيرات أوفلاين</span><span class="line">التطبيق يفكّرك بمواعيدك وهو مش واصل بالنت.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="حاسبة مصاريف وديون" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">حاسبة مصاريف وديون</span><span class="line">تعرف فلوسك فاضلة كام وقسط الشهر وصل لكام.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="فاتورة محل جاهزة للطباعة" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">فاتورة محل جاهزة للطباعة</span><span class="line">تعمل فاتورة لعميلك وتطبعها من غير نت.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="مولّد أفكار وقوالب رسائل" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مولّد أفكار وقوالب رسائل</span><span class="line">يجهزلك كلام جاهز للبوست أو رسالة العميل في ثانية.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="بطاقات تعلّم (فلاش كاردز)" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">بطاقات تعلّم (فلاش كاردز)</span><span class="line">تراجع درسك في دقايق وتشوف اللي حفظته واللي لسه.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="قاموس عربي إنجليزي جوه التطبيق" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">قاموس عربي إنجليزي جوه التطبيق</span><span class="line">ترجمة الكلمة على طول من غير ما تفتح نت.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="تصحيح إملائي عربي" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">تصحيح إملائي عربي</span><span class="line">يصلّح غلطات الكتابة قبل ما تبعت الرسالة.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="قارئ PDF ببحث" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">قارئ PDF ببحث</span><span class="line">تفتح ملفاتك وتدوّر على أي كلمة جواها بسرعة.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="مكتبة القرآن والتفسير كاملة" data-tag="تقيل على الموبايل">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مكتبة القرآن والتفسير كاملة</span><span class="line">تقرا وتسمع من غير نت خالص (بتاخد مساحة أكبر).</span></span>
+      <span class="tag t-heavy">تقيل على الموبايل</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="تحويل الكلام لنص" data-tag="تقيل على الموبايل">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">تحويل الكلام لنص</span><span class="line">تتكلم والتطبيق يكتب اللي قلته أوفلاين.</span></span>
+      <span class="tag t-heavy">تقيل على الموبايل</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="قراءة نص من صورة" data-tag="تقيل على الموبايل">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">قراءة نص من صورة</span><span class="line">تصوّر ورقة أو لافتة والتطبيق يطلعلك الكلام منها.</span></span>
+      <span class="tag t-heavy">تقيل على الموبايل</span></span>
+    </label>
+  </div>
+
+  <p class="note">كل الأفكار دي شغالة أوفلاين بالكامل على موبايل ٢ جيجا رام وأندرويد ٧، من غير نت ولا أي خدمة مدفوعة.</p>
+</main>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="count" id="count">لسه ما اخترتش حاجة</div>
+    <a class="btn off" id="send" href="#" rel="noopener">ابعت اختياراتي</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var PHONE = "16507537943";
+  var list = document.getElementById("list");
+  var count = document.getElementById("count");
+  var send = document.getElementById("send");
+
+  function picked(){
+    return Array.prototype.slice.call(list.querySelectorAll("input:checked"));
+  }
+
+  function refresh(){
+    var items = picked();
+    if (!items.length){
+      count.textContent = "لسه ما اخترتش حاجة";
+      send.className = "btn off";
+      send.setAttribute("href", "#");
+      return;
+    }
+    count.innerHTML = "اخترت <b>" + items.length + "</b> من 12 ميزة";
+    var msg = "اختياراتي لميزات تطبيق ريان Ai الأوفلاين:\n";
+    items.forEach(function(el, i){
+      msg += (i + 1) + ". " + el.value + " (" + el.getAttribute("data-tag") + ")\n";
+    });
+    send.className = "btn";
+    send.setAttribute("href", "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg));
+  }
+
+  list.addEventListener("change", refresh);
+  send.addEventListener("click", function(e){
+    if (!picked().length){
+      e.preventDefault();
+      count.innerHTML = "اختار ميزة واحدة على الأقل الأول";
+    }
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
