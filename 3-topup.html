@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1a33"><meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
+<title>الريان AI</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(180deg,#0a1c38 0,#07101f 340px);background-color:#07101f;color:#e9effb;line-height:1.9;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(10,25,50,.85);border-bottom:1px solid #1d3a63;backdrop-filter:blur(6px)}
+header img{width:34px;height:34px;border-radius:10px}header b{color:#7ab3ff;font-size:17px}header a.back{margin-right:auto;color:#9ec5ff;text-decoration:none;font-size:14px;border:1px solid #2b4f7e;padding:6px 12px;border-radius:10px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{color:#fff;font-size:26px;margin:8px 0 4px;background:linear-gradient(90deg,#9ec5ff,#3d8bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+p{margin:6px 0;color:#c3d2ea}.card{background:#0e2038;border:1px solid #1d3a63;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 18px rgba(2,8,20,.35)}
+.pkg{cursor:pointer;transition:border-color .15s,box-shadow .15s}.pkg:hover{border-color:#3d8bff}.pkg.sel{border-color:#3d8bff;box-shadow:0 0 0 2px rgba(61,139,255,.3),0 4px 18px rgba(2,8,20,.35)}
+.pkg b{color:#9ec5ff;font-size:18px}.pkg .pr{color:#fff;font-weight:bold;font-size:20px}
+.btn{display:inline-block;background:linear-gradient(135deg,#4f9dff,#2563eb);color:#fff;font-weight:bold;padding:13px 22px;border-radius:12px;border:0;font-size:16px;cursor:pointer;text-decoration:none;box-shadow:0 4px 14px rgba(37,99,235,.35)}
+.btn:disabled{opacity:.5;cursor:default}.btn.s{background:#16283f;color:#dbe7fb;box-shadow:none}
+input[type=tel],input[type=text]{width:100%;background:#0a1830;border:1px solid #24466e;color:#fff;border-radius:12px;padding:13px;font-size:16px;outline:none}
+input:focus{border-color:#3d8bff;box-shadow:0 0 0 2px rgba(61,139,255,.2)}
+label{display:block;font-size:14px;color:#9db3d4;margin:10px 0 5px}
+.wallet{font-size:26px;font-weight:bold;color:#7ab3ff;letter-spacing:1px;text-align:center;background:#0a1830;border:1px dashed #2b4f7e;border-radius:12px;padding:12px;margin:8px 0;user-select:all}
+.note{font-size:13px;color:#a8c3ec;background:#0d1f3a;border:1px solid #1d3a63;border-radius:12px;padding:10px 12px;margin:10px 0}
+.warn{font-size:14px;color:#ffc9c2;background:#2a1218;border:1px solid #7e2b33;border-radius:12px;padding:12px 14px;margin:12px 0}
+.warn b{color:#ff8a80}.warn a{color:#ffb4ab;font-weight:bold;text-decoration:none;border-bottom:1px dotted #ffb4ab}
+.err{color:#ff8a80;font-size:14px;min-height:20px;margin:8px 0}
+.ok{color:#8fd3a7;font-size:14px;margin:8px 0}
+.st{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:8px;font-size:13px;background:#16283f}
+.st.p{background:#123a75;color:#cfe3ff}.st.a{background:#8fd3a7;color:#08130c}.st.r{background:#e57373;color:#1c0808}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(207,227,255,.35);border-top-color:#cfe3ff;border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#prev{max-width:100%;max-height:220px;border-radius:12px;margin-top:8px;display:none}
+.bigp{display:none;text-align:center;padding:30px 16px 24px;margin:14px 0;background:radial-gradient(ellipse at 50% 0%,#122c54 0,#0b1a30 70%);border:1px solid rgba(96,165,250,.35);border-radius:22px;box-shadow:0 12px 40px rgba(3,10,25,.6),inset 0 1px 0 rgba(147,197,253,.15);position:relative;overflow:hidden}
+.bigp::before{content:"";position:absolute;top:-60%;left:-25%;width:60%;height:220%;background:linear-gradient(105deg,transparent 30%,rgba(147,197,253,.09) 50%,transparent 70%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(340%)}}
+.ringwrap{position:relative;width:128px;height:128px;margin:4px auto 16px}
+.ringwrap::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(from 0deg,#2563eb,#60a5fa,#22d3ee,#2563eb);filter:blur(16px);opacity:.45;animation:rot 1.1s linear infinite}
+.ringwrap::after{content:"";position:absolute;inset:15px;border-radius:50%;border:1px dashed rgba(96,165,250,.45);animation:rot 9s linear infinite reverse}
+.bigring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#2563eb,#60a5fa,#22d3ee,#93c5fd,#2563eb);animation:rot 1.1s linear infinite;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}
+.ringin{position:absolute;inset:9px;border-radius:50%;background:#0b1a30;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 18px rgba(37,99,235,.35)}
+.ringin img{width:64px;height:64px;border-radius:18px}
+.bigp h3{margin:6px 0 2px;font-size:22px;font-weight:800;color:#fff;transition:opacity .3s;min-height:32px;text-shadow:0 2px 14px rgba(37,99,235,.45)}
+.bigp p{color:#a8c3ec;font-size:14px;margin:2px 0}
+.bigp .brand{color:#7ab3ff;font-weight:700;font-size:13px;letter-spacing:1.5px;margin-top:12px;opacity:.9}
+.bigp.done .bigring{animation:none;background:#1f9d55}
+.bigp.done .ringwrap::before{animation:none;background:#1f9d55;opacity:.35}
+.bigp.bad .bigring{animation:none;background:#e5484d}
+.bigp.bad .ringwrap::before{animation:none;background:#e5484d;opacity:.35}
+.bigp .resicon{position:absolute;inset:9px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:#0b1a30}
+.bigp .dismiss{margin-top:12px;background:#16283f;color:#dbe7fb;border:0;border-radius:10px;padding:8px 18px;font-size:14px;cursor:pointer}
+.sub{text-align:center;padding:20px 16px 16px;background:radial-gradient(ellipse at 50% 0%,#122c54 0,#0b1a30 70%);border:1px solid rgba(96,165,250,.35);border-radius:22px;box-shadow:0 12px 40px rgba(3,10,25,.6),inset 0 1px 0 rgba(147,197,253,.15);position:relative;overflow:hidden;margin:4px 0 12px}
+.sub::before{content:"";position:absolute;top:-60%;left:-25%;width:60%;height:220%;background:linear-gradient(105deg,transparent 30%,rgba(147,197,253,.09) 50%,transparent 70%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+.sub .pk{color:#fff;font-weight:800;font-size:19px;text-shadow:0 2px 14px rgba(37,99,235,.45)}
+.sub .grid3{display:flex;gap:8px;margin-top:12px}
+.sub .cell{flex:1;background:#0a1830;border:1px solid #1d3a63;border-radius:14px;padding:10px 4px;min-width:0}
+.sub .cell .ic{font-size:22px}
+.sub .cell .v{font-size:19px;font-weight:800;color:#fff;margin-top:2px}
+.sub .cell .l{font-size:12px;color:#7d90b3}
+.sub small{color:#a8c3ec}
+.sub .re{background:none;border:1px solid #2b4f7e;color:#9ec5ff;border-radius:10px;padding:5px 14px;font-size:12.5px;cursor:pointer;margin-top:10px}
+footer{text-align:center;color:#7d90b3;font-size:13px;padding:20px 16px 30px;border-top:1px solid #14263f}footer a{margin:0 8px;text-decoration:none;color:#7ab3ff}
+</style></head><body>
+<header><img src="/icon.png" alt=""><b>الريان AI</b><span style="flex:1"></span><a class="back" style="margin-right:0" href="/dashboard">📊 لوحتي</a><a class="back" style="margin-right:0" href="/">الرئيسية</a></header><main>
+<div class="sub" id="subc" style="display:none">
+<div class="pk" id="subpk">—</div>
+<div class="grid3">
+<div class="cell"><div class="ic">📦</div><div class="v" id="sPkg">—</div><div class="l">باقتك المفعلة</div></div>
+<div class="cell"><div class="ic">⏳</div><div class="v" id="sDays">—</div><div class="l">الأيام المتبقية</div></div>
+<div class="cell"><div class="ic">⚡</div><div class="v" id="sSpd"><span class="spin"></span></div><div class="l">سرعة النت عندك</div></div>
+</div>
+<div><small id="sSpdd">بنقيس السرعة الحقيقية من السيرفر...</small></div>
+<button class="re" id="sRe">🔄 إعادة قياس السرعة</button>
+</div>
+<div class="warn" id="expw" style="display:none"></div>
+<h1>💳 شحن الحساب</h1>
+<p>اختار الباقة اللي تناسبك، حوّل قيمتها بالمحفظة، وارفع سكرين شوت للتحويل.</p>
+<div class="warn">⚠️ <b>ملحوظة مهمة:</b> لو الاشتراك ماتدفعش، هيتم تطبيق غرامة تصل لـ 50 جنيه زائد جميع الاشتراكات السابقة اللي ماتدفعتش، وهيتم قفل الحساب. لو حابب تلغي اشتراكك كلم الرقم ده: <a href="tel:01017864852" dir="ltr">01017864852</a></div>
+<div class="note">ملحوظة: التفعيل مش تلقائي، بيتم بعد مراجعة يدوية من الإدارة للتحويل، وممكن ياخد شوية وقت.</div>
+<div class="bigp" id="bigp" style="display:block">
+<div class="ringwrap"><div class="bigring" id="bigring"></div><div class="ringin" id="ringin"><img src="/icon.png" alt="الريان"></div></div>
+<h3 id="bigt">طلبك تحت المراجعة ⏳</h3>
+<p id="bigs">استنى شوية، الإدارة بتراجع التحويل وهيتفعل فور الموافقة.</p>
+<div class="brand">الريان AI</div>
+<button class="dismiss" id="bigx" style="display:none">حسنًا</button>
+</div>
+<div class="card" id="tcard" style="border-color:#2b4f7e"><b style="color:#9ec5ff;font-size:17px" id="ttitle">🎁 تجربة مجانية يومين</b>
+<p style="margin:4px 0" id="tdesc">جرّب الباقة المدفوعة يومين ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.</p>
+<div class="err" id="terr"></div>
+<div class="ok" id="tok"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="tph" placeholder="01012345678" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><button class="btn" id="tgo">اطلب التجربة</button></div></div>
+<div id="step1"><h2 style="color:#9ec5ff;font-size:17px;margin:14px 0 6px">١) اختار الباقة</h2><div id="pkgs"><div class="card">⏳ جاري التحميل...</div></div></div>
+<div id="step2" style="display:none">
+<h2 style="color:#9ec5ff;font-size:17px;margin:14px 0 6px">٢) حوّل الفلوس</h2>
+<div class="card"><p>حوّل <b id="amount" style="color:#7ab3ff"></b> جنيه بفودافون كاش أو أي محفظة إلكترونية على الرقم ده:</p>
+<div class="wallet" id="wallet" dir="ltr"></div>
+<button class="btn s" id="copy" style="width:100%">📋 نسخ الرقم</button></div>
+<h2 style="color:#9ec5ff;font-size:17px;margin:14px 0 6px">٣) ابعت الطلب</h2>
+<div class="card">
+<label for="ph">📱 رقم الموبايل اللي متسجل بيه في الموقع</label>
+<input type="tel" id="ph" placeholder="01012345678" inputmode="tel" dir="ltr" style="text-align:right">
+<label for="shot">🧾 سكرين شوت التحويل</label>
+<input type="file" id="shot" accept="image/*" style="width:100%;color:#9db3d4">
+<img id="prev" alt="">
+<div class="err" id="err"></div>
+<button class="btn" id="send" style="width:100%">إرسال الطلب</button>
+<div class="ok" id="okmsg"></div>
+</div></div>
+<div id="mine"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">طلباتك</h2><div id="reqs"><div class="card">مفيش طلبات لسه</div></div></div>
+<div id="trackbox"><h2 style="color:#9ec5ff;font-size:17px;margin:18px 0 6px">📍 تتبع طلبك</h2><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="tel" id="trph" placeholder="رقم الموبايل اللي قدّمت بيه" inputmode="tel" dir="ltr" style="text-align:right;flex:1;min-width:180px"><input type="text" id="trid" placeholder="رقم الطلب (لو على جهاز تاني)" dir="ltr" style="text-align:right;flex:1;min-width:150px"><button class="btn" id="trgo">تتبع</button></div><div class="err" id="trerr"></div><div id="trres" style="margin-top:8px"></div><small style="color:#9db3d4">🔒 حماية لبياناتك: لو مسجل دخول بنفس الرقم هتظهرلك طلباتك على طول. لو على جهاز تاني، اكتب رقم الموبايل + رقم الطلب (بيظهر تحت كل طلب عندك).</small></div></div>
+</main><footer><a href="/about">من نحن</a><a href="/contact">تواصل معنا</a><a href="/privacy">الخصوصية</a><a href="/terms">الشروط</a><a href="/status">📡 حالة الشبكة</a><div style="margin-top:8px">وكالة الريان جولد بلس © 2026</div></footer>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PKGS=[],WALLET="",SEL=null,IMG="",MSGS=[];
+const SV={chat:"شات",image:"صور",builder:"مواقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو",vision:"تحليل صور"};
+const ids=()=>{try{return JSON.parse(localStorage.getItem("topids")||"[]")}catch(e){return[]}};
+const saveId=i=>{const a=ids();a.unshift(i);localStorage.setItem("topids",JSON.stringify(a.slice(0,20)))};
+const clearDism=()=>{try{localStorage.removeItem("topdismiss")}catch(e){}};
+async function api(action,extra){
+  const r=await fetch("/topup-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...(extra||{})})});
+  const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
+}
+function limText(p){
+  const L=p.limits||{},ks=Object.keys(L);
+  let h="";
+  if(p.days)h+="باقة مدفوعة "+p.days+" يوم";
+  if(ks.length)h+=(h?" + ":"")+ks.map(k=>SV[k]+" "+(L[k]<0?"بلا حد":L[k]+" يوميًا")).join("، ");
+  return h;
+}
+async function load(){
+  const {ok,d}=await api("pkgs");
+  if(!ok){$("pkgs").innerHTML='<div class="card">حصل خطأ في التحميل، حدّث الصفحة</div>';return;}
+  PKGS=d.pkgs;WALLET=d.wallet;MSGS=d.msgs||[];BUYERS=d.buyers||[];(function(){var ann=d.ann||{};if(!ann.on||!ann.text)return;var eA=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};var bar=document.createElement("div");bar.style.cssText="position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(135deg,#f5c518,#d4a017);color:#000;font-weight:bold;overflow:hidden;padding:7px 0;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.4)";if(ann.text.length>40){bar.innerHTML='<div style="display:inline-block;white-space:nowrap;animation:annslide 18s linear infinite">'+eA(ann.text)+' &nbsp;✦&nbsp; '+eA(ann.text)+' &nbsp;✦&nbsp; </div><style>@keyframes annslide{from{transform:translateX(0)}to{transform:translateX(50%%)}}</style>';}else{bar.style.textAlign="center";bar.textContent=ann.text;}document.body.appendChild(bar);document.body.style.paddingTop=((parseInt(getComputedStyle(document.body).paddingTop)||0)+34)+"px";})();$("wallet").textContent=WALLET;
+  const td=d.trial_days||2,dn=td===1?"يوم واحد":td===2?"يومين":td<=10?td+" أيام":td+" يوم";
+  $("ttitle").textContent="🎁 تجربة مجانية "+dn;
+  $("tdesc").textContent="جرّب الباقة المدفوعة "+dn+" ببلاش. اكتب رقمك وابعت الطلب، والتفعيل بعد موافقة الإدارة.";
+  $("tcard").style.display=d.trial_on===false?"none":"block";
+  if(CYCLE){stopCycle();cycleMsgs();}
+  $("pkgs").innerHTML=PKGS.length?PKGS.map(p=>'<div class="card pkg" data-id="'+p.id+'"><b>'+esc(p.name)+'</b> <span class="pr">'+p.price+' جنيه</span>'+(p.desc?'<br><small>'+esc(p.desc)+'</small>':'')+(limText(p)?'<br><small style="color:#7ab3ff">'+esc(limText(p))+'</small>':'')+'</div>').join(""):'<div class="card">مفيش باقات متاحة دلوقتي، جرّب بعدين</div>';
+}
+$("pkgs").onclick=e=>{
+  const c=e.target.closest(".pkg");if(!c)return;
+  document.querySelectorAll(".pkg").forEach(x=>x.classList.toggle("sel",x===c));
+  SEL=PKGS.find(p=>p.id===c.dataset.id);
+  $("amount").textContent=SEL.price;
+  $("step2").style.display="block";$("step2").scrollIntoView({behavior:"smooth"});
+};
+$("copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(WALLET);$("copy").textContent="✅ اتنسخ";setTimeout(()=>$("copy").textContent="📋 نسخ الرقم",1500);};
+$("shot").onchange=()=>{
+  $("err").textContent="";IMG="";$("prev").style.display="none";
+  const f=$("shot").files[0];if(!f)return;
+  if(!f.type.startsWith("image/")){$("err").textContent="الملف لازم يكون صورة";return;}
+  const im=new Image();
+  im.onload=()=>{
+    const k=Math.min(1,1000/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    IMG=c.toDataURL("image/jpeg",.75);
+    if(IMG.length>480000){IMG="";$("err").textContent="الصورة كبيرة، خد سكرين شوت أوضح وأصغر";return;}
+    $("prev").src=IMG;$("prev").style.display="block";
+  };
+  im.onerror=()=>{$("err").textContent="الصورة مش شغالة، جرّب غيرها";};
+  im.src=URL.createObjectURL(f);
+};
+$("send").onclick=async()=>{
+  $("err").textContent="";$("okmsg").textContent="";
+  if(!SEL){$("err").textContent="اختار باقة الأول";return;}
+  const ph=$("ph").value.trim();
+  if(!ph){$("err").textContent="اكتب رقم الموبايل";return;}
+  if(!IMG){$("err").textContent="ارفع سكرين شوت التحويل";return;}
+  $("send").disabled=true;$("send").textContent="⏳ بيبعت...";
+  const {ok,d}=await api("submit",{pkg:SEL.id,phone:ph,img:IMG});
+  $("send").disabled=false;$("send").textContent="إرسال الطلب";
+  if(!ok){$("err").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
+  saveId(d.id);clearDism();
+  $("okmsg").textContent="✅ وصلنا طلبك! التفعيل بيتم بعد مراجعة يدوية، تقدر تتابع الحالة تحت.";
+  $("shot").value="";$("prev").style.display="none";IMG="";
+  loadStatus();
+};
+let CYCLE=null,CYC_I=0,CYC_G=0;
+function stopCycle(){CYC_G++;if(CYCLE){clearInterval(CYCLE);CYCLE=null;}}
+function cycleMsgs(){
+  const msgs=[];
+  PKGS.forEach(p=>msgs.push(p.name+" بـ "+p.price+" جنيه"));
+  MSGS.forEach(m=>msgs.push(m));
+  BUYERS.forEach(b=>msgs.push("🎉 "+b.name+(b.pkg?" اشترى "+b.pkg:"")));
+  msgs.push("تجربة مجانية يومين 🎁");
+  msgs.push("حوّل بفودافون كاش أو أي محفظة 📲");
+  msgs.push("تفعيل بعد مراجعة سريعة ⚡");
+  if(!msgs.length)msgs.push("شحن الحساب من الريان");
+  const el=$("bigt");const g=CYC_G;
+  const show=()=>{el.style.opacity=0;setTimeout(()=>{if(g!==CYC_G)return;el.textContent=msgs[CYC_I%msgs.length];el.style.opacity=1;CYC_I++;},300);};
+  show();CYCLE=setInterval(show,2600);
+}
+function bigPanel(reqs){
+  const p=$("bigp");p.style.display="block";
+  const r=reqs.length?reqs[0]:null;
+  const dism=(()=>{try{return localStorage.getItem("topdismiss")||""}catch(e){return""}})();
+  if(r&&r.status==="pending"){
+    stopCycle();
+    p.className="bigp";
+    $("bigt").style.opacity=1;
+    $("bigt").textContent="طلبك تحت المراجعة ⏳";
+    $("bigs").textContent="استنى شوية، الإدارة بتراجع "+(r.kind==="trial"?"طلب التجربة":"التحويل")+" وهيتفعل فور الموافقة.";
+    $("ringin").innerHTML='<img src="/icon.png" alt="الريان">';
+    $("bigx").style.display="none";
+    return;
+  }
+  if(r&&dism!==r.id){
+    stopCycle();
+    $("bigt").style.opacity=1;
+    const acc=r.status==="accepted";
+    p.className="bigp "+(acc?"done":"bad");
+    $("bigt").textContent=acc?"تم تفعيل باقتك ✅":"طلبك اترفض ❌";
+    $("bigs").textContent=acc?("مبروك! "+r.pname+" شغالة دلوقتي على رقمك."+(r.code?" 🔑 الكود السري: "+r.code:"")):("السبب: "+(r.reason||"راجع الإدارة"))+" — تقدر تقدم طلب جديد في أي وقت.";
+    $("ringin").innerHTML='<div class="resicon">'+(acc?"🎉":"😞")+"</div>";
+    $("bigx").style.display="inline-block";
+    $("bigx").onclick=()=>{try{localStorage.setItem("topdismiss",r.id)}catch(e){}loadStatus();};
+    return;
+  }
+  p.className="bigp";
+  $("ringin").innerHTML='<img src="/icon.png" alt="الريان">';
+  $("bigs").textContent="";
+  $("bigx").style.display="none";
+  if(!CYCLE)cycleMsgs();
+}
+async function loadStatus(){
+  const {ok,d}=await api("status",{ids:ids()});
+  if(!ok)return;
+  bigPanel(d.reqs);
+  const st={pending:'<span class="st p"><span class="spin"></span>قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
+  $("reqs").innerHTML=d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?"":" — "+r.price+" جنيه")+' '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.status==="accepted"&&r.code?'<br><small>🔑 الكود السري: <b>'+esc(r.code)+'</b></small>':'')+'<br><small>رقم الطلب: <b dir="ltr">'+esc(r.id)+'</b> — '+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات لسه</div>';
+}
+$("trgo").onclick=async()=>{
+  $("trerr").textContent="";$("trres").innerHTML="";
+  const ph=$("trph").value.trim();
+  const oid=$("trid").value.trim();
+  if(!ph){$("trerr").textContent="اكتب رقم الموبايل";return;}
+  $("trgo").disabled=true;
+  const {ok,d}=await api("track",{phone:ph,id:oid});
+  $("trgo").disabled=false;
+  if(!ok||(d&&d.error)){$("trerr").textContent=(d&&d.error)||"حصل خطأ، جرّب تاني";return;}
+  const st={pending:'<span class="st p">⏳ قيد المراجعة</span>',accepted:'<span class="st a">✅ اتفعّل</span>',rejected:'<span class="st r">❌ اترفض</span>'};
+  $("trres").innerHTML=d.reqs&&d.reqs.length?d.reqs.map(r=>'<div class="card"><b>'+esc(r.pname||(r.kind==="trial"?"التجربة المجانية":"باقة"))+'</b> '+(st[r.status]||"")+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+'<br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small></div>').join(""):'<div class="card">مفيش طلبات على الرقم ده</div>';
+};
+$("tgo").onclick=async()=>{
+  $("terr").textContent="";$("tok").textContent="";
+  const ph=$("tph").value.trim();
+  if(!ph){$("terr").textContent="اكتب رقم الموبايل";return;}
+  $("tgo").disabled=true;
+  const {ok,d}=await api("trial",{phone:ph});
+  $("tgo").disabled=false;
+  if(!ok){$("terr").textContent=d.error||"حصل خطأ، جرّب تاني";return;}
+  saveId(d.id);clearDism();
+  $("tok").textContent="✅ وصلنا طلب التجربة! التفعيل بعد موافقة الإدارة، تابع الحالة تحت.";
+  loadStatus();
+};
+(async()=>{
+  load();loadStatus();setInterval(loadStatus,20000);
+  try{const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"action":"me"}'});const d=await r.json();if(d.phone){$("ph").value=d.phone;$("tph").value=d.phone;}
+  if(d.plan==="paid"&&d.until){const left=d.until-Date.now()/1000;
+    if(left>0&&left<172800){const dd=Math.ceil(left/86400);
+      $("expw").style.display="block";
+      $("expw").innerHTML="⏰ <b>باقتك "+(d.pkg?"("+d.pkg+") ":"")+"بتخلص "+(dd===0?"النهارده":dd===1?"بكرة":"بعد يومين")+" ("+new Date(d.until*1000).toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})+")!</b> جدّد من هنا والمدة الجديدة هتتضاف على الباقي.";}}}catch(e){}
+})();
+</script><script>
+let _testing=false;
+async function subSpeed(){
+  if(_testing)return;_testing=true;
+  $("sSpd").innerHTML='<span class="spin"></span>';$("sSpdd").textContent="بنقيس بتحميل بيانات حقيقية من السيرفر...";
+  let bytes=0,ms=0,okn=0;
+  for(let i=0;i<3;i++){
+    const t=performance.now();
+    try{const r=await fetch("/?st="+Date.now()+i,{cache:"no-store"});const b=await r.blob();bytes+=b.size;ms+=performance.now()-t;okn++;}catch(e){}
+  }
+  _testing=false;
+  if(!okn){$("sSpd").textContent="—";$("sSpdd").textContent="القياس فشل، اتأكد من النت ودوس إعادة";return;}
+  const kbps=bytes/1024/(ms/1000);
+  $("sSpd").textContent=kbps>=1000?(kbps/1024).toFixed(2)+" م.ب/ث":Math.round(kbps)+" ك.ب/ث";
+  $("sSpdd").textContent="قياس حقيقي من السيرفر لجهازك دلوقتي ("+Math.round(bytes/1024)+" كيلوبايت)";
+}
+$("sRe").onclick=subSpeed;
+(async()=>{
+  try{
+    const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"action":"me"}'});const d=await r.json();
+    if(!d.phone)return;
+    $("subc").style.display="block";
+    const paid=d.plan==="paid";
+    $("subpk").textContent=paid?"✅ اشتراكك فعّال":"🆓 أنت على الباقة المجانية";
+    $("sPkg").textContent=paid?(d.pkg||"مدفوعة"):"مجانية";
+    if(paid&&d.until){
+      const left=d.until-Date.now()/1000;
+      if(left>0){const dl=Math.ceil(left/86400);$("sDays").textContent=dl===1?"يوم واحد":dl===2?"يومين":dl<=10?dl+" أيام":dl+" يوم";}
+      else $("sDays").textContent="خلصت";
+    }else if(paid){$("sDays").textContent="∞ مفتوح";}
+    else $("sDays").textContent="—";
+    subSpeed();
+  }catch(e){}
+})();
+</script></body></html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="robots" content="noindex"><link rel="icon" href="/icon.png">
+<title>لوحة التحكم | الريان AI</title>
+<style>
+:root{--g:#f5c542;--g2:#d9a300;--bg:#0b0b0d;--p:#141416;--p2:#1c1c20;--bd:#2a2618;--tx:#ece8de;--mut:#9b9482}
+*{box-sizing:border-box}
+html,body{width:100%;overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(180deg,#1a1508 0,#0b0b0d 340px);background-color:var(--bg);color:var(--tx);line-height:1.8;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(20,20,22,.88);border-bottom:1px solid var(--bd);backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
+header img{width:34px;height:34px;border-radius:10px}
+header .brand{display:flex;flex-direction:column;line-height:1.3}
+header .brand b{color:var(--g);font-size:17px}
+header .brand small{color:var(--mut);font-size:12px}
+header .sp{flex:1}
+header a.back{color:#ffdf8e;text-decoration:none;font-size:14px;border:1px solid #4a3d14;padding:6px 12px;border-radius:10px;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+h1{color:#fff;font-size:26px;margin:8px 0 4px;background:linear-gradient(90deg,#ffe9a8,#f5c542 55%,#d9a300);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+h2{font-size:17px;color:var(--g);margin:20px 0 8px}
+p{margin:6px 0;color:#cfc8b8}
+input,textarea,select{background:#0f0f12;border:1px solid var(--bd);color:#fff;border-radius:12px;padding:12px;font-size:16px;max-width:100%;outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 2px rgba(245,197,66,.18)}
+input[type=checkbox]{accent-color:var(--g)}
+input[type=file]{padding:9px}
+button{background:linear-gradient(135deg,#f5c542,#d9a300);color:#111;font-weight:bold;padding:11px 16px;border-radius:12px;border:0;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(217,168,0,.22)}
+button:disabled{opacity:.5;cursor:default}
+button.s{background:var(--p2);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+button.r{background:linear-gradient(135deg,#e57373,#c62828);color:#fff;box-shadow:none}
+button.g{background:linear-gradient(135deg,#a5d6a7,#43a047);color:#08130c;box-shadow:none}
+.card{background:var(--p);border:1px solid var(--bd);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grid .card{margin:0;text-align:center}
+.big{font-size:28px;font-weight:800;color:var(--g)}
+.q{border-bottom:1px solid #221e12;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.q:last-child{border-bottom:0}
+small{color:var(--mut)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.tabs button{flex:1 1 auto;padding:10px 12px;font-size:14px;white-space:nowrap}
+.tabs button.on{background:linear-gradient(135deg,#f5c542,#d9a300);color:#111;box-shadow:0 4px 14px rgba(217,168,0,.25)}
+.tabs button.s{background:var(--p2);color:var(--tx);border:1px solid var(--bd)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row>*{flex:1 1 auto}
+.badge{display:inline-block;padding:2px 10px;border-radius:8px;font-size:12px;background:var(--p2);border:1px solid var(--bd);color:var(--tx)}
+.badge.paid{background:linear-gradient(135deg,#f5c542,#d9a300);color:#111;border:0;font-weight:bold}
+.badge.ban{background:#e57373;color:#1c0808;border:0;font-weight:bold}
+.lim{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end;margin-top:8px}
+.lim input{width:100%;padding:9px}
+.hero{text-align:center;padding:30px 18px 24px;background:radial-gradient(ellipse at 50% 0%,#241d0c 0,#141416 70%);border:1px solid rgba(245,197,66,.35);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(245,197,66,.15);position:relative;overflow:hidden;max-width:420px;margin:40px auto}
+.hero::before{content:"";position:absolute;top:-60%;left:-25%;width:60%;height:220%;background:linear-gradient(105deg,transparent 30%,rgba(245,197,66,.08) 50%,transparent 70%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(340%)}}
+.hero .ic{font-size:52px;line-height:1.2}
+.hero h2{margin:6px 0 2px;font-size:22px;font-weight:800;color:#fff;text-shadow:0 2px 14px rgba(217,168,0,.45)}
+.hero small{color:var(--mut)}
+.hero input{width:100%;margin:6px 0}
+.hero button{width:100%;margin-top:8px}
+#err{color:#ff8a80;font-size:14px;min-height:20px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:20px 16px 30px;border-top:1px solid #1c1a12}footer a{margin:0 8px;text-decoration:none;color:#ffdf8e}
+#cert label{display:block;margin:12px 0;font-size:14px}#cert input:not([type=color]){display:block;width:100%;font:inherit;padding:11px;margin:6px 0;background:var(--p2);color:var(--tx);border:1px solid var(--bd);border-radius:9px}#cert input[type=color]{display:block;width:100px;height:42px;margin:8px 0}</style></head><body>
+<header><img src="/icon.png" alt=""><div class="brand"><b>الريان AI</b><small>لوحة تحكم الإدارة</small></div><span class="sp"></span><a class="back" href="/admin/social">📮 مركز السوشيال</a><a class="back" href="/">الرئيسية</a></header>
+<main>
+<div id="login" class="hero"><div class="ic">👑</div><h2>لوحة تحكم الريان AI</h2><small>منطقة الإدارة فقط — سجّل دخولك للمتابعة</small>
+<div style="margin-top:14px"><input id="un" placeholder="اسم المستخدم" autocomplete="username">
+<input id="pw" type="password" placeholder="كلمة سر الأدمن" autocomplete="current-password">
+<button id="go">دخول</button><p id="err"></p></div></div>
+<div id="app" style="display:none">
+  <h1>👑 لوحة التحكم</h1>
+  <p>إدارة المستخدمين والأكواد والإعلانات والباقات من مكان واحد.</p>
+  <div class="tabs"><button class="on" data-t="stats">📊 إحصائيات</button><button class="s" data-t="users">👥 المستخدمين</button><button class="s" data-t="codes">🎟️ أكواد</button><button class="s" data-t="ads">📣 إعلانات</button><button class="s" data-t="cfg">⚙️ الباقات والخدمات</button><button class="s" data-t="top">💳 شحن الحساب</button><button class="s" data-t="mail">✉️ رسالة الكود</button><button class="s" data-t="cert">🏅 الشهادات</button><button class="s" data-t="emp">🧑‍💼 الموظف</button><button class="s" data-t="inv">🚪 الدخول بالدعوة</button><button class="s" data-t="log">📜 سجل العمليات</button></div>
+  <div id="stats"></div><div id="users" style="display:none"></div><div id="codes" style="display:none"></div><div id="ads" style="display:none"></div><div id="cfg" style="display:none"></div><div id="top" style="display:none"></div><div id="mail" style="display:none"></div><div id="log" style="display:none"></div><div id="cert" style="display:none"></div><div id="emp" style="display:none"></div><div id="inv" style="display:none"></div>
+</div>
+</main>
+<footer><div>تم إنشاؤه بواسطة وكالة الريان جولد بلس</div><div><a href="/">الرئيسية</a></div></footer>
+<script src="/certificate.js?v=1"></script><script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let CRED=null;
+const SV={chat:"شات",image:"صور",builder:"موقع",voice:"صوت",pedit:"تعديل صور",vedit:"تعديل فيديو",vision:"تحليل صور"};
+async function api(action,extra){
+  const r=await fetch("/admin-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
+  const d=await r.json();return {ok:r.ok,d};
+}
+async function login(){
+  CRED={username:$("un").value,password:$("pw").value};$("err").textContent="";
+  const {ok,d}=await api("stats");
+  if(!ok){$("err").textContent=d.error||"خطأ";CRED=null;return;}
+  $("login").style.display="none";$("app").style.display="block";renderStats(d);
+}
+function renderStats(d){
+  let h='<div class="card">الذكاء الاصطناعي: <b>'+esc(d.gemini)+'</b> | الموديل: '+esc(d.model)+' | التخزين: <b>'+(d.storage?"شغال":"مش متوصل")+'</b></div>';
+  if(d.totals){
+    h+='<div class="grid"><div class="card">مستخدمين<div class="big">'+d.totals.users+'</div></div><div class="card">رسائل<div class="big">'+d.totals.chat+'</div></div><div class="card">صور<div class="big">'+d.totals.image+'</div></div><div class="card">صوت<div class="big">'+d.totals.voice+'</div></div></div>';
+    h+='<h2>آخر 7 أيام (رسائل)</h2><div class="card">'+d.days.map(x=>esc(x.day)+': <b>'+x.chat+'</b>').join('<br>')+'</div>';
+    h+='<h2>آخر الأسئلة</h2><div class="card">'+(d.recent_chat.length?d.recent_chat.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+    h+='<h2>آخر طلبات الصور</h2><div class="card">'+(d.recent_image.length?d.recent_image.map(x=>'<div class="q">'+esc(x.q)+'<br><small>'+new Date(x.t*1000).toLocaleString("ar-EG")+'</small></div>').join(""):"لسه مفيش")+'</div>';
+  }
+  h+='<h2>📊 التقرير اليومي</h2><div class="card"><small>ملخص آخر 24 ساعة — جاهز للنسخ أو الإرسال لصاحب الموقع.</small><div class="row"><button id="dr_go">📊 اعرض تقرير آخر 24 ساعة</button></div><pre id="dr_out" dir="rtl" style="white-space:pre-wrap;margin-top:10px;font-size:13px;line-height:1.7"></pre><div class="row"><button id="dr_copy" style="display:none">📋 انسخ التقرير</button></div><hr style="border-color:#26241a;margin:12px 0"><small>إيميل صاحب الموقع (بيتبعت عليه التقرير اليومي):</small><div class="row"><input id="dr_mail" dir="ltr" placeholder="owner@example.com"><button id="dr_save">💾 احفظ</button><button id="dr_send">📧 ابعت التقرير دلوقتي</button></div><small id="dr_msg"></small></div>';
+  $("stats").innerHTML=h;
+  $("dr_go").onclick=async()=>{$("dr_out").textContent="⏳ جاري التجميع...";const r=await api("dailyrep");if(!r.ok){$("dr_out").textContent="خطأ في التحميل";return;}$("dr_out").textContent=r.d.text||"";const c=$("dr_copy");c.style.display="block";c.onclick=()=>{navigator.clipboard.writeText(r.d.text||"").then(()=>{c.textContent="✅ اتنسخ";});};};
+  api("ownerrep_get").then(r=>{if(r.ok)$("dr_mail").value=r.d.email||"";});
+  $("dr_save").onclick=async()=>{const r=await api("ownerrep_set",{email:$("dr_mail").value.trim()});$("dr_msg").textContent=r.ok?"✅ اتحفظ":"❌ "+(r.d.error||"خطأ");};
+  $("dr_send").onclick=async()=>{$("dr_msg").textContent="⏳ جاري الإرسال...";const r=await api("dailyrep_send",{email:$("dr_mail").value.trim()});$("dr_msg").textContent=r.ok?("✅ اتبعت على "+(r.d.to||"")):("❌ "+(r.d.error||"خطأ"));};
+}
+async function loadUsers(){
+  $("users").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("users");
+  if(!ok){$("users").innerHTML='<div class="card">خطأ</div>';return;}
+  let h='<div class="card"><b>➕ إضافة شخص بالإيميل</b><div class="row"><input id="addu_em" type="email" placeholder="name@mail.com" dir="ltr" style="flex:1;min-width:170px"><button id="addu_go" class="g">إضافة وإرسال لينك</button></div><small>الحساب بيتعمل فورًا وبيتحسب في العداد، والشخص بيدخل بلينك على إيمه (صالح مرة واحدة و30 دقيقة) — من غير كود ولا باسورد.</small><div id="addu_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card">عدد المستخدمين: <b>'+d.count+'</b> <small>(أحدث 300)</small></div>';
+  d.users.forEach(u=>{
+    h+='<div class="card" data-sub="'+u.sub+'"><b dir="ltr">'+esc(u.name)+'</b> <span class="badge '+(u.plan==="paid"?"paid":"")+'">'+(u.plan==="paid"?"مدفوع"+(u.until?" لحد "+new Date(u.until*1000).toLocaleDateString("ar-EG"):""):"مجاني")+'</span>'+(u.banned?' <span class="badge ban">موقوف</span>':'')
+     +'<br><small>سجّل: '+(u.created?new Date(u.created*1000).toLocaleDateString("ar-EG"):"-")+'</small>'
+     +'<br><small>النهارده: '+Object.keys(SV).map(k=>SV[k]+' '+u.today[k]).join(' | ')+'</small>'
+     +'<br><small>الإجمالي: '+Object.keys(SV).map(k=>SV[k]+' '+u.total[k]).join(' | ')+'</small>'
+     +'<div class="row"><button class="g" data-a="plan" data-v="'+(u.plan==="paid"?"free":"paid")+'">'+(u.plan==="paid"?"رجّعه مجاني":"خليه مدفوع")+'</button>'
+     +'<button class="s" data-a="ban" data-v="'+(u.banned?"0":"1")+'">'+(u.banned?"فك الإيقاف":"إيقاف")+'</button>'
+     +'<button class="r" data-a="del">حذف</button></div></div>';
+  });
+  $("users").innerHTML=h;
+}
+$("users").onclick=async e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const sub=b.closest("[data-sub]").dataset.sub,a=b.dataset.a;
+  if(a==="del"&&!confirm("حذف المستخدم وكل محادثاته نهائيًا؟"))return;
+  b.disabled=true;
+  if(a==="plan")await api("setplan",{sub,plan:b.dataset.v});
+  if(a==="ban")await api("ban",{sub,banned:b.dataset.v==="1"});
+  if(a==="del")await api("delete",{sub});
+  loadUsers();
+};
+$("users").addEventListener("click",async e=>{
+  const b=e.target.closest("#addu_go");if(!b)return;
+  const m=$("addu_msg"),em=$("addu_em").value.trim();
+  if(!em||em.indexOf("@")<0){m.textContent="❌ اكتب إيميل صحيح";return;}
+  b.disabled=true;m.textContent="⏳ جاري الإضافة والإرسال...";
+  const r=await api("adduser_email",{email:em});
+  b.disabled=false;
+  if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+  m.innerHTML="✅ اتضاف <b dir=\"ltr\">"+esc(r.d.email)+"</b> — "+(r.d.mode==="sent"?"اللينك اتبعت على إيمه دلوقتي":"اللينك في طابور الإرسال، ممكن يتأخر شوية")+(r.d.users?" | العداد بقى <b>"+r.d.users+"</b>":"");
+  $("addu_em").value="";
+  setTimeout(()=>loadUsers(),3000);
+});
+
+async function empapi(action,extra){
+  const r=await fetch("/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...CRED,action,...(extra||{})})});
+  const d=await r.json().catch(()=>({}));return {ok:r.ok,d};
+}
+
+async function loadInv(){
+  $("inv").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await empapi("inv_get");
+  if(!ok){$("inv").innerHTML='<div class="card">خطأ: '+esc(d.error||"")+'</div>';return;}
+  let h='<div class="card"><b>🚪 الدخول بالدعوة</b><div style="margin:8px 0">الحالة دلوقتي: '+(d.on?'<b style="color:#f5c542">مفتوح بالدعوة بس</b>':'<b style="color:#7ee787">التسجيل مفتوح للجميع (عادي)</b>')+'</div>'
+   +'<div class="row"><button id="inv_toggle" class="'+(d.on?"r":"g")+'">'+(d.on?"إلغاء — رجّع التسجيل للجميع":"تشغيل — التسجيل بالدعوة بس")+'</button></div>'
+   +'<small>لما يكون شغال: أي حد عنده حساب قديم بيدخل عادي، وكل مستخدم عنده 3 دعوات يبعتها لأصحابه من الموقع (زر «🎟️ دعوة أصدقاء» في قائمة ⋯). المدعو بيفتح اللينك اللي في الإيميل ويسجّل بنفس الإيميل. أي حد جديد من غير دعوة مش هيعرف يسجّل.</small>'
+   +'<div id="inv_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card"><b>الأرقام:</b> دعوات اتعملت: '+(d.created||0)+' | دعوات استُخدمت: '+(d.used||0)+'</div>';
+  const w = await empapi("wl_get");
+  const rows = (w.ok && w.d && w.d.waiting) ? w.d.waiting : [];
+  let wh = '<div class="card"><b>⏳ قائمة الانتظار (' + ((w.d && w.d.count) || 0) + ')</b>';
+  if (!rows.length) wh += '<div style="margin-top:8px;color:#7d8696">مفيش حد مستني دلوقتي.</div>';
+  rows.forEach(function (r) {
+    wh += '<div class="row" style="margin-top:8px"><span dir="ltr" style="flex:1">' + esc(r.email) + '</span>'
+      + '<button class="g" data-wl="ok" data-em="' + esc(r.email) + '">موافقة وإرسال دعوة</button>'
+      + '<button class="r" data-wl="del" data-em="' + esc(r.email) + '">حذف</button></div>';
+  });
+  wh += '<div id="wl_msg" style="margin-top:8px"></div></div>';
+  h += wh;
+  $("inv").innerHTML=h;
+}
+$("inv").addEventListener("click",async e=>{
+  const wb=e.target.closest("button[data-wl]");
+  if(wb){
+    const em=wb.dataset.em,m=$("wl_msg");
+    wb.disabled=true;m.textContent="⏳ جاري التنفيذ...";
+    const r=await empapi(wb.dataset.wl==="ok"?"wl_approve":"wl_del",{email:em});
+    m.textContent=r.ok?(wb.dataset.wl==="ok"?"✅ اتبعتت الدعوة على "+em:"🗑️ اتحذف"):("❌ "+(r.d.error||"حصل خطأ"));
+    setTimeout(()=>loadInv(),1200);
+    return;
+  }
+  if(e.target.id!=="inv_toggle")return;
+  const m=$("inv_msg");m.textContent="⏳ جاري التغيير...";
+  const cur=($("inv_toggle").textContent.indexOf("إلغاء")===0);
+  const r=await empapi("inv_set",{on:!cur});
+  if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+  loadInv();
+});
+async function loadEmp(){
+  $("emp").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await empapi("emp_get");
+  if(!ok){$("emp").innerHTML='<div class="card">خطأ: '+esc(d.error||"")+'</div>';return;}
+  const c=d.cfg||{},lr=d.lastres;
+  let h='<div class="card"><b>🧑‍💼 الموظف</b><div class="row"><input id="emp_em" type="email" dir="ltr" placeholder="you@mail.com" style="flex:1;min-width:170px" value="'+esc(c.email||"")+'"><input id="emp_tm" type="time" value="'+(c.time||"09:00")+'" style="width:120px"><button id="emp_save" class="g">حفظ</button></div>'
+   +'<small>الموظف بيفحص الموقع كل يوم في الوقت ده (توقيت القاهرة) ويبعت تقرير «الأخطاء والصح» على الإيميل ده. التشغيل بيحصل أول ما الموقع ياخد أي طلب بعد الوقت ده، مش بالثانية.</small>'
+   +'<div class="row" style="margin-top:8px"><button id="emp_run">▶ شغّل الفحص دلوقتي (اختبار)</button></div><div id="emp_msg" style="margin-top:8px"></div></div>';
+  h+='<div class="card"><b>آخر تشغيل:</b> '+(d.last?esc(d.last):"—")+(lr?(' | صفحات: '+lr.stats.pages+' | تمام: '+lr.stats.ok+' | أخطاء: '+lr.stats.real+' | إنذارات كاذبة: '+lr.stats.false+' | '+(lr.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور")):"")+'</div>';
+  $("emp").innerHTML=h;
+}
+$("emp").addEventListener("click",async e=>{
+  if(e.target.id==="emp_save"){
+    const m=$("emp_msg");m.textContent="⏳ جاري الحفظ...";
+    const r=await empapi("emp_set",{email:$("emp_em").value.trim(),time:$("emp_tm").value,on:true});
+    m.textContent=r.ok?"✅ اتحفظ — الموظف هيبعت تقرير كل يوم في الوقت ده":("❌ "+(r.d.error||"حصل خطأ"));
+    return;
+  }
+  if(e.target.id==="emp_run"){
+    const m=$("emp_msg");m.textContent="⏳ الموظف بيفحص الموقع دلوقتي... (ممكن ياخد 20-40 ثانية)";
+    const r=await empapi("emp_run");
+    if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
+    if(r.d.skipped){m.textContent="⚠️ متشغلش: "+r.d.skipped;return;}
+    m.textContent="✅ خلص | صفحات: "+r.d.stats.pages+" | تمام: "+r.d.stats.ok+" | أخطاء: "+r.d.stats.real+" | إنذارات كاذبة: "+r.d.stats.false+" | "+(r.d.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور");
+  }
+});
+async function loadCodes(newList){
+  const {ok,d}=await api("codes");if(!ok)return;
+  const st={unused:"متاح",used:"مستخدم",expired:"منتهي"};
+  let h='<div class="card"><b>إنشاء كود تفعيل</b><div class="row"><input type="number" id="cd_days" value="30" min="1" max="365" style="width:90px"><span>يوم</span><button id="cd_go">إنشاء كود</button></div><small>كل كود يُستخدم مرة واحدة وصالح 90 يوم لحد ما يتفعّل. انسخه وابعته للعميل بعد ما يدفعلك.</small></div>';
+  if(newList)h+='<div class="card" style="border:2px solid #f5c542"><b>الكود الجديد (انسخه دلوقتي):</b>'+newList.map(c=>'<div dir="ltr" style="font-size:22px;font-weight:bold;letter-spacing:1px;margin:6px 0;user-select:all">'+esc(c)+'</div>').join("")+'</div>';
+  h+=d.codes.map(c=>'<div class="card"><b dir="ltr">'+esc(c.code)+'</b> <span class="badge '+(c.status==="unused"?"paid":"")+'">'+st[c.status]+'</span><br><small>'+(c.days||"?")+' يوم | اتعمل '+(c.created?new Date(c.created*1000).toLocaleDateString("ar-EG"):"-")+'</small>'+(c.used_by?'<br><small>استخدمه: <span dir="ltr">'+esc(c.used_by)+'</span> يوم '+new Date(c.used_at*1000).toLocaleDateString("ar-EG")+'</small>':'')+'</div>').join("")||'<div class="card">مفيش أكواد</div>';
+  $("codes").innerHTML=h;
+  $("cd_go").onclick=async()=>{$("cd_go").disabled=true;const r=await api("newcode",{days:parseInt($("cd_days").value||"30",10),count:1});if(r.ok)loadCodes(r.d.new);};
+}
+async function loadCfg(){
+  const {ok,d}=await api("getcfg");if(!ok)return;
+  let h='<h2>تشغيل / إيقاف الخدمات</h2><div class="card">'+Object.keys(SV).map(k=>'<label style="display:block;margin:8px 0"><input type="checkbox" id="sv_'+k+'" '+(d.services[k]?"checked":"")+' style="width:20px;height:20px"> '+SV[k]+'</label>').join("")+'<label style="display:block;margin:8px 0"><input type="checkbox" id="sv_embed" '+(d.services.embed!==false?"checked":"")+' style="width:20px;height:20px"> 🤖 الشات الذكي داخل المواقع المتولدة (زرار الطوارئ)</label></div>';
+  h+='<h2>الحد اليومي لكل مستخدم</h2><small>اكتب -1 يعني بلا حد. بيتصفّر منتصف الليل بتوقيت القاهرة (تقريبًا).</small>';
+  ["free","paid"].forEach(p=>{
+    h+='<div class="card"><b>'+(p==="free"?"الباقة المجانية":"الباقة المدفوعة")+'</b><div class="lim">'+Object.keys(SV).map(k=>'<div><small>'+SV[k]+'</small><input type="number" min="-1" id="l_'+p+'_'+k+'" value="'+d.limits[p][k]+'"></div>').join("")+'</div></div>';
+  });
+  h+='<button id="savecfg" style="width:100%;margin-top:8px">💾 حفظ</button><p id="cmsg"></p>';
+  h+='<h2>🔓 فك حظر التسجيل</h2><div class="card"><small>لو عميل (أو إنت) شاف رسالة «محاولات كتير، جرّب بعد ساعة» في صفحة التسجيل، دوس هنا لمسح عدّاد المحاولات فورًا. بيمسح حظر التسجيل بس، باقي الحماية شغالة.</small><div class="row"><button id="rl_go">🔓 فك حظر التسجيل دلوقتي</button></div><small id="rl_m"></small></div>';
+  $("cfg").innerHTML=h;
+  $("savecfg").onclick=async()=>{
+    const cfg={services:{embed:$("sv_embed").checked},limits:{free:{},paid:{}}};
+    Object.keys(SV).forEach(k=>{cfg.services[k]=$("sv_"+k).checked;["free","paid"].forEach(p=>{cfg.limits[p][k]=parseInt($("l_"+p+"_"+k).value||"0",10);});});
+    const r=await api("setcfg",{cfg});$("cmsg").textContent=r.ok?"✅ اتحفظ":"❌ حصل خطأ";
+  };
+  $("rl_go").onclick=async()=>{$("rl_go").disabled=true;const r=await api("clearrl");$("rl_m").textContent=r.ok?("✅ اتفك الحظر — اتمسح "+r.d.deleted+" عدّاد. التسجيل شغال دلوقتي"):"❌ "+(r.d.error||"خطأ");$("rl_go").disabled=false;};
+}
+
+const fd=ts=>ts?new Date(ts*1000).toISOString().slice(0,10):"";
+const td=v=>v?Math.floor(new Date(v+"T23:59:59Z").getTime()/1000):null;
+async function loadAds(){
+  const r=await api("adslist");if(!r.ok){$("ads").textContent="خطأ";return;}
+  const {ads,cfg,now}=r.d;
+  let h='<div class="card"><b>⚙️ إعدادات المكافأة</b><div class="lim"><div><small>مدة المشاهدة (ثانية)</small><input type="number" id="ac_s" min="5" max="60" value="'+cfg.seconds+'"></div><div><small>محاولات صور للمكافأة</small><input type="number" id="ac_r" min="1" max="5" value="'+cfg.reward+'"></div><div><small>حد المستخدم يوميًا</small><input type="number" id="ac_u" min="0" max="50" value="'+cfg.user_cap+'"></div><div><small>حد الشبكة (IP) يوميًا</small><input type="number" id="ac_i" min="0" max="200" value="'+cfg.ip_cap+'"></div></div><button id="ac_go" style="width:100%;margin-top:8px">💾 حفظ الإعدادات</button> <small id="ac_m"></small></div>';
+  h+='<div class="card"><b>➕ إعلان جديد</b><div id="adform"></div></div>';
+  h+=ads.map(a=>{const st=!a.on?"⏸️ موقوف":(a.end&&a.end<now?"⌛ انتهى":(a.start&&a.start>now?"🕒 لسه مبدأش":"✅ شغال"));return '<div class="card">'+(a.img?'<img src="'+esc(a.img)+'" style="max-width:100%;max-height:120px;border-radius:8px"><br>':'')+'<b>'+esc(a.title||"(بدون عنوان)")+'</b>'+(a.video?' 🎬':'')+(a.phone?' 📞':'')+' <small>'+st+'</small><br><small>'+esc(a.text)+'</small><br><small>ترتيب '+a.order+' | من '+(fd(a.start)||"-")+' إلى '+(fd(a.end)||"-")+'</small><div class="row"><button data-e="'+a.id+'">✏️ تعديل</button><button data-t="'+a.id+'">'+(a.on?"⏸️ إيقاف":"▶️ تشغيل")+'</button><button data-d="'+a.id+'">🗑️ حذف</button></div></div>';}).join("");
+  $("ads").innerHTML=h;
+  const form=(a)=>{a=a||{on:true,order:0};
+    $("adform").innerHTML='<input id="af_t" placeholder="العنوان" maxlength="80" value="'+esc(a.title||"")+'" style="width:100%;margin:4px 0"><textarea id="af_x" placeholder="النص" maxlength="300" style="width:100%;margin:4px 0">'+esc(a.text||"")+'</textarea><input id="af_i" placeholder="رابط صورة https:// (أو ارفع صورة تحت)" value="'+esc(a.img&&a.img.startsWith("https")?a.img:"")+'" style="width:100%;margin:4px 0"><input type="file" id="af_f" accept="image/*" style="width:100%;margin:4px 0"><input id="af_l" placeholder="رابط الإعلان https:// (اختياري)" value="'+esc(a.link||"")+'" style="width:100%;margin:4px 0"><input id="af_v" placeholder="رابط فيديو https:// (اختياري — mp4 مباشر أو لينك يوتيوب)" value="'+esc(a.video||"")+'" style="width:100%;margin:4px 0"><input id="af_p" placeholder="رقم تليفون المحل (اختياري — يظهر زرار اتصال)" value="'+esc(a.phone||"")+'" style="width:100%;margin:4px 0"><div class="row"><label>من <input type="date" id="af_s" value="'+fd(a.start)+'"></label><label>إلى <input type="date" id="af_e" value="'+fd(a.end)+'"></label></div><div class="row"><label>أو عدد أيام من النهارده <input type="number" id="af_n" min="1" max="365" placeholder="مثلاً 7" style="width:90px"></label><label>ترتيب <input type="number" id="af_o" min="0" max="999" value="'+(a.order||0)+'" style="width:80px"></label><label><input type="checkbox" id="af_on" '+(a.on?"checked":"")+' style="width:20px;height:20px"> شغال</label></div><button id="af_go" style="width:100%;margin-top:8px">💾 حفظ الإعلان</button> <small id="af_m"></small>';
+    let up=a.img&&a.img.startsWith("data:")?a.img:"";
+    $("af_f").onchange=()=>{const f=$("af_f").files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");const k=Math.min(1,600/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);up=c.toDataURL("image/jpeg",.7);$("af_m").textContent="الصورة جاهزة";};im.src=URL.createObjectURL(f);};
+    $("af_go").onclick=async()=>{let st=td($("af_s").value),en=td($("af_e").value);const n=parseInt($("af_n").value||"0",10);if(n>0){st=now;en=now+n*86400;}
+      const r=await api("adsave",{ad:{id:a.id,title:$("af_t").value,text:$("af_x").value,img:up||$("af_i").value.trim(),link:$("af_l").value.trim(),video:$("af_v").value.trim(),phone:$("af_p").value.trim(),on:$("af_on").checked,order:parseInt($("af_o").value||"0",10),start:st,end:en}});
+      if(r.ok)loadAds();else $("af_m").textContent="❌ "+(r.d.error||"خطأ");};};
+  form();
+  $("ac_go").onclick=async()=>{const r=await api("adcfgset",{cfg:{seconds:+$("ac_s").value,reward:+$("ac_r").value,user_cap:+$("ac_u").value,ip_cap:+$("ac_i").value}});$("ac_m").textContent=r.ok?"✅ اتحفظ":"❌ خطأ";};
+  $("ads").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.d&&confirm("تحذف الإعلان؟")){await api("addel",{id:b.dataset.d});loadAds();}
+    if(b.dataset.t){const a=ads.find(x=>x.id===b.dataset.t);a.on=!a.on;await api("adsave",{ad:a});loadAds();}
+    if(b.dataset.e){form(ads.find(x=>x.id===b.dataset.e));$("adform").scrollIntoView();}};
+}
+async function loadMail(){
+  $("mail").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("mailtplget");
+  if(!ok){$("mail").innerHTML='<div class="card">خطأ</div>';return;}
+  let h='<div class="card"><b>✉️ رسالة كود التحقق</b><br><small>دي الرسالة اللي بتوصل للمستخدم على إيميله بعد التسجيل. اكتب <b dir="ltr">{CODE}</b> في المكان اللي يظهر فيه الكود. العنوان والنص بيتحفظوا وبيشتغلوا في أي كود جديد على طول.</small>'
+   +'<input id="mt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
+   +'<textarea id="mt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(d.tpl.body)+'</textarea>'
+   +'<div class="row"><button id="mt_go">💾 حفظ الرسالة</button><button class="s" id="mt_def">↩️ رجوع للأساسية</button></div><small id="mt_m"></small></div>';
+  h+='<div class="card"><b>🧪 تجربة الإرسال</b><br><small>اكتب إيميلك وابعت كود تجريبي بنفس الرسالة المحفوظة بالظبط، كأنه كود حقيقي. بيوصل خلال دقيقة تقريبًا، وبص في Spam لو مالقيتهوش.</small>'
+   +'<div class="row"><input id="mt_e" type="email" placeholder="name@example.com" dir="ltr"><button class="g" id="mt_t">إرسال كود تجريبي</button></div><small id="mt_tm"></small></div>';
+  $("mail").innerHTML=h;
+  const r2=await api("remtplget");
+  if(r2.ok){
+    $("mail").insertAdjacentHTML("beforeend",'<div class="card"><b>⏰ رسالة تذكير انتهاء الباقة</b><br><small>دي الرسالة اللي بتوصل للعميل على إيميله قبل ما باقته تخلص (بـ 48 ساعة وقبلها بـ 6 ساعات كمان). الحاجات دي بتتبدل لوحدها: <b dir="ltr">{NAME}</b> اسم العميل، <b dir="ltr">{PKG}</b> اسم الباقة، <b dir="ltr">{LEFT}</b> الوقت المتبقي (بكرة / بعد يومين / بعد 6 ساعات)، <b dir="ltr">{DATE}</b> و <b dir="ltr">{TIME}</b> تاريخ وساعة الانتهاء.</small>'
+     +'<input id="rt_s" placeholder="عنوان الرسالة" maxlength="150" value="'+esc(r2.d.tpl.subject)+'" style="width:100%;margin:8px 0 4px">'
+     +'<textarea id="rt_b" rows="9" maxlength="2000" style="width:100%;margin:4px 0">'+esc(r2.d.tpl.body)+'</textarea>'
+     +'<div class="row"><button id="rt_go">💾 حفظ رسالة التذكير</button><button class="s" id="rt_def">↩️ رجوع للأساسية</button></div><small id="rt_m"></small>'
+     +'<div class="note" style="margin-top:10px"><b>معاينة ببيانات تجريبية:</b><br><span id="rt_pv" style="white-space:pre-wrap"></span></div>'
+     +'<div class="row" style="margin-top:8px"><button class="g" id="rt_t">🧪 إرسال تذكير تجريبي</button></div><small id="rt_tm">بيبعت الرسالة دي على نفس الإيميل اللي فوق كأنها حقيقية، ببيانات عميل افتراضي (محمد / نت 30 يوم / بكرة).</small></div>');
+    const pv=()=>{let t=$("rt_b").value;const R={"{NAME}":"محمد","{PKG}":"نت 30 يوم","{LEFT}":"بكرة","{DATE}":"03/12/2026","{TIME}":"14:30"};for(const k in R)t=t.split(k).join(R[k]);let sj=$("rt_s").value;for(const k in R)sj=sj.split(k).join(R[k]);$("rt_pv").textContent="📧 "+sj+"\n\n"+t;};
+    $("rt_b").oninput=pv;$("rt_s").oninput=pv;pv();
+    $("rt_go").onclick=async()=>{$("rt_go").disabled=true;const r=await api("remtplset",{tpl:{subject:$("rt_s").value,body:$("rt_b").value}});$("rt_m").textContent=r.ok?"✅ اتحفظت — أي تذكير جديد هيتبعت بالرسالة دي":"❌ "+(r.d.error||"خطأ");$("rt_go").disabled=false;};
+    $("rt_def").onclick=()=>{$("rt_s").value=r2.d.def.subject;$("rt_b").value=r2.d.def.body;pv();$("rt_m").textContent="رجّعنا النص الأساسي، دوس حفظ عشان يتطبق";};
+    $("rt_t").onclick=async()=>{const em=$("mt_e").value;if(!em){$("rt_tm").textContent="❌ اكتب إيميلك الأول في خانة تجربة الإرسال فوق";return;}$("rt_t").disabled=true;
+      const r=await api("remtest",{email:em});
+      $("rt_tm").textContent=r.ok?(r.d.mode==="sent"?"✅ اتبعت التذكير التجريبي، المفروض يوصل خلال دقيقة":"✅ اتبعت للطابور"):"❌ "+(r.d.error||"خطأ");
+      $("rt_t").disabled=false;};
+  }
+  $("mt_go").onclick=async()=>{$("mt_go").disabled=true;
+    const r=await api("mailtplset",{tpl:{subject:$("mt_s").value,body:$("mt_b").value}});
+    $("mt_m").textContent=r.ok?"✅ اتحفظت، أي كود جديد هيوصل بالرسالة دي":"❌ "+(r.d.error||"خطأ");
+    $("mt_go").disabled=false;};
+  $("mt_def").onclick=()=>{$("mt_s").value=d.def.subject;$("mt_b").value=d.def.body;$("mt_m").textContent="رجّعنا النص الأساسي، دوس حفظ عشان يتطبق";};
+  $("mt_t").onclick=async()=>{$("mt_t").disabled=true;
+    const r=await api("mailtest",{email:$("mt_e").value});
+    $("mt_tm").textContent=r.ok?(r.d.mode==="sent"?"✅ اتبعت فورًا، المفروض يوصل خلال دقيقة":"✅ اتبعت للطابور، هيوصل خلال حوالي 5 دقايق"):"❌ "+(r.d.error||"خطأ");
+    $("mt_t").disabled=false;};
+}
+const SVK=Object.keys(SV);
+let TOPD=null;
+async function loadTop(){
+  $("top").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("toplist");
+  if(!ok){$("top").innerHTML='<div class="card">خطأ</div>';return;}
+  TOPD=d;
+  let h='<h2>💰 رقم المحفظة (فودافون كاش)</h2><div class="card"><div class="row"><input id="tw" dir="ltr" placeholder="01092897494" value="'+esc(d.wallet)+'"><button id="tw_go">💾 حفظ</button></div><small id="tw_m">الرقم ده بيظهر للعميل في صفحة الشحن.</small></div>';
+  h+='<div class="card"><div class="row"><b>🎁 التجربة المجانية</b><button id="tt_go" class="'+(d.trial_on===false?'g':'r')+'">'+(d.trial_on===false?'▶️ تشغيل التجربة':'⏸️ إيقاف التجربة')+'</button></div><div class="row"><label>عدد أيام التجربة<input type="number" id="td_n" min="1" max="30" value="'+(d.trial_days||2)+'" style="width:80px"></label><button id="td_go">💾 حفظ الأيام</button></div><small id="td_m"></small><small id="tt_m">'+(d.trial_on===false?'التجربة متوقفة: كارت التجربة مخفي من صفحة الشحن وأي طلب تجربة بيترفض.':'التجربة شغالة: كارت التجربة ظاهر في صفحة الشحن.')+'</small></div>';
+  h+='<div class="card"><b>🎉 ناس اشترت (بتظهر في الدايرة)</b><textarea id="tb_x" rows="4" style="width:100%;margin:6px 0" placeholder="سطر لكل واحد: الاسم | الباقة&#10;مثال:&#10;محمد احمد | نت 30 يوم&#10;سارة | نت يوم">'+esc((d.buyers||[]).map(b=>b.name+(b.pkg?" | "+b.pkg:"")).join("\n"))+'</textarea><div class="row"><button id="tb_go">💾 حفظ الأسماء</button></div><small id="tb_m">الأسماء دي بتلف في الدايرة الكبيرة في صفحة الشحن كده: «🎉 محمد احمد اشترى نت 30 يوم» (حد أقصى 20 سطر). سيبها فاضية لو مفيش.</small></div>';
+  h+='<div class="card"><b>📢 شريط الإعلانات فوق الموقع</b><input id="an_x" style="width:100%;margin:6px 0" placeholder="مثال: عرض خاص النهاردة 🔥 خصم على كل الباقات" value="'+esc((d.ann&&d.ann.text)||"")+'"><div class="row"><button id="an_go">💾 حفظ الشريط</button><button id="an_t" class="'+(d.ann&&d.ann.on?"r":"g")+'">'+(d.ann&&d.ann.on?"⏸️ إيقاف الشريط":"▶️ تشغيل الشريط")+'</button></div><small id="an_m">الشريط بيظهر فوق في الرئيسية وصفحة الشحن — لو طويل بيتحرك لوحده. الشريط '+(d.ann&&d.ann.on?'<b style="color:#22c55e">شغال</b>':'<b style="color:#ef4444">متوقف</b>')+' دلوقتي.</small></div>';
+  h+='<div class="card"><b>💬 كلام الدايرة الكبيرة</b><textarea id="tm_x" rows="4" style="width:100%;margin:6px 0" placeholder="سطر لكل رسالة، مثال:&#10;عرض خاص النهاردة 🔥&#10;شحن فوري قبل الماتشات ⚽">'+esc((d.msgs||[]).join("\n"))+'</textarea><div class="row"><button id="tm_go">💾 حفظ الكلام</button></div><small id="tm_m">السطور دي بتلف جوه الدايرة الكبيرة في صفحة الشحن جنب أسعار الباقات والرسايل الأساسية (حد أقصى 12 سطر، 80 حرف للسطر). سيبها فاضية لو عايز الأساسية بس.</small></div>';
+  h+='<h2>📦 الباقات</h2><div class="card"><b>➕ باقة جديدة / تعديل</b><div id="pkform"></div></div>';
+  h+='<div id="pklist">'+d.pkgs.map(p=>'<div class="card"><b>'+esc(p.name)+'</b> — '+p.price+' جنيه '+(p.on?'<span class="badge paid">ظاهرة</span>':'<span class="badge">مخفية</span>')+'<br><small>'+esc(p.desc||"")+'</small><br><small>'+(p.days?p.days+' يوم':'بدون مدة')+(p.limits&&Object.keys(p.limits).length?' | حدود خاصة: '+Object.keys(p.limits).map(k=>SV[k]+' '+(p.limits[k]<0?'∞':p.limits[k])).join('، '):'')+'</small><div class="row"><button data-pe="'+p.id+'">✏️ تعديل</button><button data-pd="'+p.id+'" class="r">🗑️ حذف</button></div></div>').join("")+'</div>';
+  h+='<h2>🧾 طلبات الشحن</h2><div id="rqlist">'+(d.reqs.length?d.reqs.map(r=>'<div class="card" data-rid="'+r.id+'"><b>'+esc(r.pname)+'</b>'+(r.kind==="trial"?' <span class="badge paid">🎁 تجربة</span>':' — '+r.price+' جنيه')+' | <span dir="ltr">'+esc(r.phone)+'</span><br><small>'+new Date(r.ts*1000).toLocaleString("ar-EG")+'</small> '+(r.status==="pending"?'<span class="badge paid">⏳ معلّق</span>':r.status==="accepted"?'<span class="badge paid">✅ مقبول</span>':'<span class="badge ban">❌ مرفوض</span>')+(r.reason?'<br><small>السبب: '+esc(r.reason)+'</small>':'')+(r.img?'<br><img src="'+r.img+'" style="max-width:100%;max-height:140px;border-radius:8px;margin-top:6px;cursor:pointer" onclick="this.style.maxHeight=this.style.maxHeight===\'none\'?\'140px\':\'none\'">':'')+(r.status==="pending"?'<div class="row"><input placeholder="سبب الرفض (اختياري)" class="rsn"><input placeholder="🔑 الكود السري (اختياري، بيظهر للعميل بعد القبول)" class="cde"><button class="g" data-ra="1">✅ قبول وتفعيل</button><button class="r" data-rr="1">❌ رفض</button></div>':'')+'</div>').join(""):'<div class="card">مفيش طلبات</div>')+'</div>';
+  $("top").innerHTML=h;
+  $("tw_go").onclick=async()=>{const r=await api("topwallet",{wallet:$("tw").value});$("tw_m").textContent=r.ok?"✅ اتحفظ":"❌ "+(r.d.error||"خطأ");};
+  $("tt_go").onclick=async()=>{const r=await api("toptrial",{on:!(TOPD.trial_on!==false)});if(r.ok)loadTop();else $("tt_m").textContent="❌ "+(r.d.error||"خطأ");};
+  $("td_go").onclick=async()=>{const r=await api("topdays",{days:+$("td_n").value});if(r.ok){$("td_m").textContent="✅ اتحفظ: التجربة بقت "+r.d.trial_days+" يوم";loadTop();}else $("td_m").textContent="❌ "+(r.d.error||"خطأ");};
+  $("an_go").onclick=async()=>{const r=await api("annset",{text:$("an_x").value,on:!!(TOPD.ann&&TOPD.ann.on)});$("an_m").textContent=r.ok?"✅ اتحفظ":"❌ "+(r.d.error||"خطأ");};
+  $("an_t").onclick=async()=>{const cur=!!(TOPD.ann&&TOPD.ann.on);const r=await api("annset",{text:$("an_x").value,on:!cur});if(r.ok)loadTop();else $("an_m").textContent="❌ "+(r.d.error||"خطأ");};
+  $("tb_go").onclick=async()=>{const bs=$("tb_x").value.split("\n").map(x=>x.trim()).filter(x=>x).map(x=>{const p=x.split(/\s*[|\u060C-]\s*/);return{name:(p[0]||"").trim(),pkg:(p.slice(1).join(" ")||"").trim()};});const r=await api("topbuyers",{buyers:bs});$("tb_m").textContent=r.ok?"✅ اتحفظ — هتظهر في الدايرة خلال ثواني":"❌ "+(r.d.error||"خطأ");};
+  $("tm_go").onclick=async()=>{const ms=$("tm_x").value.split("\n").map(x=>x.trim()).filter(x=>x);const r=await api("topmsgs",{msgs:ms});$("tm_m").textContent=r.ok?"✅ اتحفظ — هيتلف في الدايرة خلال ثواني":"❌ "+(r.d.error||"خطأ");};
+  pkform();
+  $("pklist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.pd&&confirm("تحذف الباقة؟")){await api("pkgdel",{id:b.dataset.pd});loadTop();}
+    if(b.dataset.pe){pkform(d.pkgs.find(x=>x.id===b.dataset.pe));$("pkform").scrollIntoView();}};
+  $("rqlist").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    const card=b.closest("[data-rid]"),rid=card.dataset.rid;
+    if(b.dataset.ra){if(!confirm("قبول الطلب وتفعيل الباقة على الرقم ده؟"))return;b.disabled=true;
+      const r=await api("topact",{id:rid,decision:"accept",code:card.querySelector(".cde").value});
+      if(!r.ok){alert(r.d.error||"خطأ");b.disabled=false;return;}loadTop();}
+    if(b.dataset.rr){b.disabled=true;
+      const r=await api("topact",{id:rid,decision:"reject",reason:card.querySelector(".rsn").value});
+      if(!r.ok){alert(r.d.error||"خطأ");b.disabled=false;return;}loadTop();}};
+}
+function pkform(p){
+  p=p||{on:true,days:30,limits:{}};
+  $("pkform").innerHTML='<input id="pk_n" placeholder="اسم الباقة (مثال: الباقة الذهبية)" maxlength="80" value="'+esc(p.name||"")+'" style="width:100%;margin:4px 0">'
+   +'<div class="row"><label>السعر (جنيه)<input type="number" id="pk_p" min="0" value="'+(p.price||0)+'" style="width:100px"></label><label>المدة (يوم، 0 = بدون)<input type="number" id="pk_d" min="0" max="3650" value="'+(p.days||0)+'" style="width:100px"></label><label><input type="checkbox" id="pk_on" '+(p.on?"checked":"")+' style="width:20px;height:20px"> ظاهرة</label></div>'
+   +'<textarea id="pk_x" placeholder="وصف الباقة (بتديه إيه)" maxlength="300" style="width:100%;margin:4px 0">'+esc(p.desc||"")+'</textarea>'
+   +'<small>حدود يومية خاصة (اختياري): سيبها فاضية يبقى شغال بحدود الباقة المدفوعة العادية، واكتب -1 يعني بلا حد.</small>'
+   +'<div class="lim">'+SVK.map(k=>'<div><small>'+SV[k]+'</small><input type="number" min="-1" id="pkl_'+k+'" value="'+(p.limits&&p.limits[k]!==undefined?p.limits[k]:"")+'" placeholder="عادي"></div>').join("")+'</div>'
+   +'<div class="row"><button id="pk_go">💾 حفظ الباقة</button>'+(p.id?'<button class="s" id="pk_cancel">إلغاء التعديل</button>':'')+'</div><small id="pk_m"></small>';
+  $("pk_go").onclick=async()=>{
+    const limits={};SVK.forEach(k=>{const v=$("pkl_"+k).value.trim();if(v!=="")limits[k]=parseInt(v,10);});
+    const r=await api("pkgsave",{pkg:{id:p.id||"",name:$("pk_n").value,price:+$("pk_p").value||0,days:+$("pk_d").value||0,desc:$("pk_x").value,on:$("pk_on").checked,limits}});
+    if(r.ok)loadTop();else $("pk_m").textContent="❌ "+(r.d.error||"خطأ");};
+  if(p.id)$("pk_cancel").onclick=()=>pkform();
+}
+const ACTAR={users:"فتح المستخدمين",clearrl:"فك حظر التسجيل",adsave:"حفظ إعلان",addel:"حذف إعلان",adcfgset:"إعدادات إعلان",topwallet:"تعديل محفظة",toptrial:"التجربة المجانية",topdays:"أيام التجربة",topmsgs:"رسائل التجربة",annset:"إعلان علوي",pkgsave:"حفظ باقة",pkgdel:"حذف باقة",topact:"عملية شحن الحساب",socsave:"حفظ سوشيال",socdel:"حذف سوشيال",mailtplset:"حفظ قالب رسالة",remtplset:"حفظ قالب تذكير",adduser_email:"إضافة مستخدم بالإيميل",mailtest:"إرسال رسالة تجريبية",remtest:"إرسال تذكير تجريبي",newcode:"إنشاء كود",setcfg:"حفظ إعدادات الخدمات",setplan:"تغيير باقة مستخدم",ban:"إيقاف/فك إيقاف مستخدم",delete:"حذف مستخدم",panel_save:"حفظ لوحة موقع",data_set:"حفظ بيانات موقع"};
+async function loadLog(){
+  $("log").innerHTML='<div class="card">⏳ جاري التحميل...</div>';
+  const {ok,d}=await api("actlog");
+  if(!ok){$("log").innerHTML='<div class="card">خطأ في التحميل</div>';return;}
+  const items=d.items||[];
+  let h='<div class="card"><b>📜 سجل عمليات الأدمن</b><br><small>آخر '+items.length+' عملية (بتتحفظ آخر 500). كل عملية بتتسجل بوقتها وبمين عملها.</small><div class="row"><button id="lg_r">🔄 تحديث</button></div></div>';
+  if(!items.length)h+='<div class="card">لسه مفيش عمليات مسجلة — أي عملية جديدة من هنا هتظهر فورًا.</div>';
+  h+=items.map(x=>'<div class="card"><b>'+esc(ACTAR[x.a]||x.a)+'</b> <span class="badge">'+esc(x.u||"-")+'</span><br><small>'+new Date((x.t||0)*1000).toLocaleString("ar-EG")+(x.d?' | <span dir="ltr">'+esc(x.d)+'</span>':'')+'</small></div>').join("");
+  $("log").innerHTML=h;
+  $("lg_r").onclick=loadLog;
+}
+
+async function loadCert(){
+  $("cert").innerHTML='<div class="card">جاري التحميل...</div>';
+  const {ok,d}=await api("certcfg_get");
+  if(!ok){$("cert").textContent=d.error||"خطأ";return;}
+  const labels={title:"العنوان",issuer:"جهة الإصدار",tagline:"الشعار",body:"كلمة التقدير",seal:"نص ختم الوكالة",accent:"اللون"};
+  let h='<div class="card"><h2>محرر الشهادات</h2><p>التعديل ينطبق على الشهادات الجديدة. لا تستخدم اسم جهة رسمية أو اعتماد أو شراكة غير موثقة. الاسم والدرس والتاريخ والرقم يضافوا تلقائيًا.</p>';
+  for(let k in labels)h+='<label>'+labels[k]+'<input id="cert_'+k+'" '+(k==='accent'?'type="color"':'maxlength="'+(k==='body'?240:100)+'"')+' value="'+esc(d.config[k]||'')+'"></label>';
+  h+='<button id="certsave">حفظ القالب على السيرفر</button><div id="certmsg" role="status"></div><canvas id="certpreview" style="width:100%;height:auto;margin-top:16px"></canvas></div>';
+  $("cert").innerHTML=h;
+  function config(){let c={};for(let k in labels)c[k]=$("cert_"+k).value;return c;}
+  function preview(){drawCertificate($("certpreview"),{name:"اسم المتعلّم",course:"إتمام درس تعلّم بايثون",config:config()},true);}
+  for(let k in labels)$("cert_"+k).oninput=preview;
+  $("certsave").onclick=async()=>{let b=$("certsave");b.disabled=true;try{let r=await api("certcfg_set",{config:config()});$("certmsg").textContent=r.ok?"تم الحفظ ✓، التعديل للشهادات الجديدة فقط":r.d.error||"الحفظ فشل";}catch(e){$("certmsg").textContent="الحفظ فشل، جرّب تاني";}finally{b.disabled=false;}};
+  preview();
+}
+
+document.querySelector(".tabs").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll(".tabs button").forEach(x=>x.className=x===b?"on":"s");
+  ["stats","users","codes","ads","cfg","mail","top","log","cert","emp","inv"].forEach(t=>$(t).style.display=t===b.dataset.t?"block":"none");
+  if(b.dataset.t==="users")loadUsers();if(b.dataset.t==="codes")loadCodes();if(b.dataset.t==="cfg")loadCfg();if(b.dataset.t==="ads")loadAds();if(b.dataset.t==="mail")loadMail();if(b.dataset.t==="top")loadTop();if(b.dataset.t==="log")loadLog();if(b.dataset.t==="cert")loadCert();if(b.dataset.t==="emp")loadEmp();if(b.dataset.t==="inv")loadInv();
+  if(b.dataset.t==="stats")api("stats").then(r=>r.ok&&renderStats(r.d));
+};
+$("go").onclick=login;
+$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+</script></body></html>
