@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>لعبة | الريان AI</title>
+<style>
+html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
+#f{border:0;width:100%;height:100%;display:block}
+#e{display:none;color:#f5c542;font-family:system-ui,sans-serif;padding:28px;text-align:center;line-height:1.8}
+#e a{color:#8ab4f8}
+</style></head><body>
+<div id="e">اللينك مش مظبوط أو اللعبة مش موجودة.<br>تقدر تعمل لعبة جديدة من <a href="/games">صانع الألعاب</a>.</div>
+<iframe id="f" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<script>
+(function(){
+  function b64d(s){
+    s=s.replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length%4) s+='=';
+    return decodeURIComponent(escape(atob(s)));
+  }
+  var raw=(location.hash||'').replace(/^#/,'');
+  if(raw.indexOf('c=')===0) raw=raw.slice(2);
+  if(!raw) raw=new URLSearchParams(location.search).get('c')||'';
+  var cfg=null;
+  try{ cfg=JSON.parse(b64d(raw)); }catch(e){ cfg=null; }
+  if(!cfg||!cfg.stages){
+    document.getElementById('f').style.display='none';
+    document.getElementById('e').style.display='block';
+    return;
+  }
+  if(cfg.title) document.title=cfg.title+' | الريان AI';
+  fetch('/game3d-template.html',{cache:'no-cache'})
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      document.getElementById('f').srcdoc=t.replace('__CONFIG__',JSON.stringify(cfg).replace(/</g,'\\u003c'));
+    })
+    .catch(function(){
+      document.getElementById('f').style.display='none';
+      document.getElementById('e').style.display='block';
+    });
+})();
+</script></body></html>
