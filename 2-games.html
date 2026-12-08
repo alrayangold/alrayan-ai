@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صانع الألعاب | الريان AI</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;overflow-x:hidden}
+body{font-family:"Cairo",system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px}
+h1{color:#f5c542;font-size:18px;text-align:center;margin:6px 0 12px}
+a{color:#8ab4f8}
+textarea{width:100%;min-height:100px;border-radius:10px;border:0;padding:12px;font-size:16px;font-family:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:10px;background:#f5c542;font-weight:bold;font-size:15px;color:#111;white-space:nowrap}
+button.mode{background:#2a2f3a;color:#ccc}button.mode.on{background:#a5d6a7;color:#111}
+button.s{background:#8ab4f8}button.g{background:#a5d6a7}
+iframe{width:100%;height:64vh;border:2px solid #2a2f3a;border-radius:10px;background:#0b0b0d;touch-action:none}
+pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:10px;max-height:40vh;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+#st{color:#f5c542;min-height:22px}
+.tip{font-size:13px;color:#999;text-align:center;margin:2px 0 8px}
+/* الألعاب المصرية */
+.sec{background:linear-gradient(160deg,#1a1d24,#12151a);border:1px solid #2a2f3a;border-radius:14px;padding:12px;margin:14px 0}
+.sec h2{font-size:16px;color:#f5c542;margin:0 0 2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sec .sub{font-size:12px;color:#8b93a1;margin:0 0 10px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#20242d;border:1px solid #2f3542;border-radius:12px;padding:10px;color:#eee;font-weight:normal;text-align:right;cursor:pointer;transition:.18s;white-space:normal;flex:initial}
+.card:hover{border-color:#f5c542;transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.card .ico{font-size:22px;line-height:1.1}
+.card .nm{font-weight:bold;font-size:14px;color:#fff}
+.card .ds{font-size:11px;color:#9aa3b2;line-height:1.45}
+.card .bd{align-self:flex-start;margin-top:4px;font-size:10px;background:#f5c542;color:#111;border-radius:6px;padding:1px 6px;font-weight:bold}
+.card .bd.d3{background:#8ab4f8}
+.chip{flex:0 0 auto;background:#20242d;color:#ccc;border:1px solid #2f3542;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:normal}
+.chip.on{background:#a5d6a7;color:#111;border-color:#a5d6a7;font-weight:bold}
+/* وصف اللعبة */
+.info{display:none;background:#171a21;border:1px solid #2a2f3a;border-radius:12px;padding:12px;margin:10px 0}
+.info h3{margin:0 0 6px;font-size:16px;color:#f5c542}
+.info .g{font-size:14px;line-height:1.7;margin:0 0 8px;color:#dfe3ea}
+.info .k{font-size:12px;color:#8b93a1;margin:8px 0 2px}
+.info ul{margin:2px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.7;color:#cfd5df}
+.info .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.info .pill{font-size:11px;background:#232833;border:1px solid #333a47;color:#c7cedb;border-radius:20px;padding:3px 9px}
+</style></head><body>
+<h1>🎮 صانع الألعاب</h1>
+<p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
+
+<div class="sec" id="egsec">
+  <h2>🇪🇬 عمل ألعاب مصرية</h2>
+  <p class="sub">ألعاب من شارعنا: الدائري، التوك توك، الميكروباص والحواري — دوس على أي لعبة وهتتعمل على طول وتلعبها هنا.</p>
+  <div class="cards" id="egcards"></div>
+</div>
+
+<div class="sec">
+  <h2>🎨 صانع الألعاب</h2>
+  <p class="sub">اوصف اللعبة اللي في دماغك — الريان يعملهالك وتلعبها هنا على طول، ولو عايز تغيّر أي حاجة اكتبها بالكلام.</p>
+  <textarea id="d" placeholder="مثال: لعبة صاروخ بيتفادى نيازك ويجمع نجوم، وكل نجمة بـ10 نقاط، والسرعة بتزيد كل شوية"></textarea>
+  <div class="row" style="margin-top:8px">
+    <button type="button" id="egt" class="chip">🇪🇬 خلي الجو مصري</button>
+    <button type="button" id="m2d" class="mode on">🎮 لعبة 2D</button>
+    <button type="button" id="m3d" class="mode">🕹️ لعبة 3D</button>
+  </div>
+  <div class="row"><button id="go">✨ اعمل اللعبة</button><button id="ed" class="s">✏️ عدّل بالكلام</button></div>
+  <div id="st"></div>
+</div>
+
+<iframe id="pv" sandbox="allow-scripts allow-modals"></iframe>
+
+<div id="info" class="info">
+  <h3 id="if-t"></h3>
+  <p class="g" id="if-g"></p>
+  <div class="k">التحكم</div>
+  <div class="g" id="if-c" style="font-size:13px;margin:0"></div>
+  <div id="if-tips"></div>
+  <div class="pills" id="if-p"></div>
+</div>
+
+<div class="row"><button id="newb" class="g">🆕 لعبة جديدة</button><button id="dl" class="g">⬇️ نزّل ملف اللعبة</button><button id="sh" class="s">👁️ الكود</button></div>
+<pre id="code" style="display:none"></pre>
+<script>
+var code="";var m3=false;var egWanted=false;var lastPrompt="";var cfg3d=null;var tpl3d="";
+function $(i){return document.getElementById(i);}
+
+/* عالم الشارع المصري — بيتضاف على أي لعبة */
+var EGY_WORLD="\n\nالموقع المصري (لأي نوع لعبة، مش سواقة بس): خلّي اللعبة في شوارع وأماكن مصرية حقيقية وواضحة. استخدم أسماء شوارع وأماكن مصرية حقيقية مكتوبة بالعربي على الكانفس (لوحات إرشاد، لافتات محلات، محطات، أسماء المراحل) زي: شارع الجيش، ميدان العباسية، شارع رمسيس، ميدان التحرير، صلاح سالم، كوبري أكتوبر، كورنيش النيل، شارع فيصل، الدقي، المهندسين، السيدة زينب، الحسين، شبرا الخيمة، القناطر الخيرية، بنها، المنصورة، الإسكندرية، العتبة، المطرية، حلوان. خلّي المراحل تتنقل بين أماكن حقيقية مختلفة عشان اللعبة تحس إنها كل مصر مش طريق واحد. المشهد لازم يبان مصري على طول: عمارات طوب أحمر ببلكونات ومشابك غسيل ودشات، مآذن وقباب، لوحات محلات بالعربي (كشري، فول وطعمية، عصير، صيدلية، حلاق، ميكانيكي، بقالة)، شماسي وأكشاك، عربيات فاكهة، نخل، توك توك وميكروباصات وعربيات قديمة ونقل، مطبات وحفر، رصيف مكسور، إشارات مرور، منظر النيل أو كوبري، تراب وشمس غاربة صفرا، جرافيك عالي التفاصيل ومتدرجات وإضاءة وظلال وبارالاكس وحركة جو.";
+
+var EGY=[
+ {ico:"🛣️",nm:"طريق الدائري",ds:"سرعة على الدائري: غرز، مطبات، وميكروباصات",m3:false,
+  p:"لعبة عربية على الطريق الدائري في القاهرة بالليل: بتسوق عربية سريعة في 3 مراحل، بتفادي الميكروباصات والعربيات النقل والمطبات والحفر، وبتجمع بنزين وفلوس، وكل مرحلة أسرع وأصعب، وفيه نجوم للغرز القريبة (Near Miss) وكومبو. جرافيك: كوبري وأعمدة نور، لوحات إرشادات عربية، عمارات مضيئة، لافتات محلات، عربيات نقل وميكروباصات وتوك توك، خطوط طريق متحركة، سرعة وحركة كاميرا وإضاءة نيون."},
+ {ico:"🛺",nm:"توك توك",ds:"وصّل الطلبات في الحواري من غير ما تخبط",m3:false,
+  p:"لعبة توك توك في حواري القاهرة: بتسوق توك توك وتوصّل طلبات (فول، كشري، عصير، خضار) من المحل للعمارة قبل ما الوقت يخلص، بتفادي المطبات والكلاب والعربيات الكارو والناس، وبتجمع بقشيش. 3 مراحل: حارة ضيقة، سوق شعبي، وكوبري النيل. جرافيك: حواري وطوب أحمر، بلكونات وغسيل، لوحات محلات عربية، أكشاك، عربية فاكهة، نخل، تراب، إضاءة غروب، وأصوات كلاكس."},
+ {ico:"🚐",nm:"ميكروباص (3D)",ds:"ميكروباص بيلم راكبين على الكوبري",m3:true,
+  p:"لعبة 3D بميكروباص مصري على كوبري في القاهرة: بتسوق الميكروباص وتلم راكبين من المحطات في 3 مراحل، وبتفادى العربيات والتوك توك والمطبات، والراكبين بيدفعوا وبعضهم بيستعجل. جرافيك 3D: عمارات مصرية ببلكونات ودشات ومآذن، لوحات عربية على المحلات، نخل، كوبري بأسوار، إضاءة غروب وضباب، وعربيات low-poly ملوّنة."},
+ {ico:"🍅",nm:"سوق شعبي",ds:"لمّ الطماطم والفلوس قبل الزحمة",m3:false,
+  p:"لعبة سوق شعبي مصري: انت تاجر فاكهة وخضار، بتمسك الطماطم والخضار اللي بتتطاير من العربية وتلمّها في الصندوق، بتفادي الحاجات الواقعة اللي بتضيّع الوقت، والزباين بتيجي تسأل عن السعر، وكل مرحلة الزحمة بتزيد. 3 مراحل: سوق الفجر، سوق الجمعة، والسوق قبل العيد. جرافيك: ألوان خضار وفاكهة متدرجة، أكشاك خشب، شمسيات ملوّنة، تراب، ناس، ولوحات أسعار عربية."},
+ {ico:"🏃",nm:"حواري القاهرة",ds:"جري في الحواري ولمّ الكراتين",m3:false,
+  p:"لعبة جري في حواري القاهرة: عيل بيجري على السطوح والحواري بيلم كراتين ويقفز فوق أسطح ويستخبى من العيّاط، 3 مراحل بتزيد سرعة وأماكن قفز، وكومبو للجري المتواصل. جرافيك: أسطح وبلكونات وغسيل ودشات، مآذن في البعيد، سماء غروب، غبار، وأصوات شارع."},
+ {ico:"☕",nm:"قهوة بلدي",ds:"جرسون بيوزّع الشاي من غير ما يكبّر",m3:false,
+  p:"لعبة قهوة بلدي مصرية: انت الجرسون، بتاخد الطلبات (شاي، قهوة، عرقسوس) وبتوصلها للطربيزات قبل ما تبرد، بتفادى الكراسي والناس والطاولات، وبتجمع بقشيش. 3 مراحل: قهوة هادية، مباراة كورة، وليلة رمضان. جرافيك: قهوة بلدي بكراسي خشب، طربيزات، شيشة، دومات وأضواء رمضان، لوحات عربية، ودخان شاي."}
+];
+
+(function(){
+  var w=$("egcards");
+  EGY.forEach(function(g,i){
+    var b=document.createElement("button");
+    b.className="card";b.type="button";
+    b.innerHTML='<span class="ico">'+g.ico+'</span><span class="nm">'+g.nm+'</span><span class="ds">'+g.ds+'</span><span class="bd'+(g.m3?" d3":"")+'">'+(g.m3?"3D":"2D")+'</span>';
+    b.onclick=function(){
+      $("d").value=g.p+EGY_WORLD;setMode(g.m3);egWanted=true;syncEg();
+      $("d").scrollIntoView({behavior:"smooth",block:"center"});
+      run(false);
+    };
+    w.appendChild(b);
+  });
+})();
+
+function setMode(v){m3=!!v;$("m3d").classList.toggle("on",m3);$("m2d").classList.toggle("on",!m3);}
+$("m2d").onclick=function(){setMode(false);};
+$("m3d").onclick=function(){setMode(true);};
+function syncEg(){$("egt").classList.toggle("on",egWanted);$("egt").textContent=egWanted?"🇪🇬 الجو مصري: شغال":"🇪🇬 خلي الجو مصري";}
+$("egt").onclick=function(){egWanted=!egWanted;syncEg();
+  var d=$("d");var v=d.value;
+  if(egWanted){if(v.indexOf("شارع مصري أصيل")<0)d.value=v+EGY_WORLD;}
+  else{d.value=v.split("\n\nالعالم والجرافيك: خلّي اللعبة في شارع مصري أصيل")[0];}
+};
+
+function showInfo(src){
+  var box=$("info");box.style.display="none";
+  var m=src.match(/<script[^>]*id=["']game-info["'][^>]*>([\s\S]*?)<\/script>/i);
+  var j=null;
+  if(m){try{j=JSON.parse(m[1].trim());}catch(e){j=null;}}
+  if(!j){
+    var t=src.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    if(!t)return;
+    j={title:t[1].replace(/<[^>]+>/g,"").trim()};
+  }
+  $("if-t").textContent=j.title||"اللعبة";
+  var g=$("if-g");if(j.goal){g.textContent=j.goal;g.style.display="block";}else{g.style.display="none";}
+  var c=$("if-c");if(j.controls){c.textContent=j.controls;c.style.display="block";}else{c.style.display="none";}
+  var tl=$("if-tips");tl.innerHTML="";
+  if(j.tips&&j.tips.length){
+    var h='<div class="k">نصايح</div><ul>';
+    (Array.isArray(j.tips)?j.tips:[j.tips]).slice(0,4).forEach(function(t){h+="<li>"+t+"</li>";});
+    tl.innerHTML=h+"</ul>";
+  }
+  var p=$("if-p");p.innerHTML="";
+  if(j.stages)p.innerHTML+='<span class="pill">المراحل: '+j.stages+'</span>';
+  if(j.features&&j.features.length)(Array.isArray(j.features)?j.features:[j.features]).slice(0,6).forEach(function(f){p.innerHTML+='<span class="pill">'+f+'</span>';});
+  box.style.display="block";
+}
+
+function closeTags(s){
+  if(/<\/html>\s*$/i.test(s))return s;
+  if(/<\/body>/i.test(s)===false)s+="\n</body>";
+  if(/<\/html>/i.test(s)===false)s+="\n</html>";
+  return s;
+}
+
+var EG_PLACES = [
+ "ميدان العباسية","شارع رمسيس","كوبري أكتوبر","كورنيش النيل","ميدان التحرير","شارع طلعت حرب",
+ "شارع قصر النيل","شارع سعد زغلول","ميدان العتبة","شارع الأزهر","شارع المعز","الحسين",
+ "السيدة زينب","مصر القديمة","المعادي","مدينة نصر","مصر الجديدة","شبرا","روض الفرج",
+ "الزاوية الحمراء","حدائق القبة","الزمالك","جاردن سيتي","بولاق أبو العلا","المطرية","عين شمس",
+ "شارع الهرم","ميدان الجيزة","شارع فيصل","الدقي","المهندسين","العجوزة","إمبابة","الوراق",
+ "6 أكتوبر","الشيخ زايد","الحوامدية","البدرشين","حلوان","كرداسة","أبو النمرس",
+ "محطة الرمل","كورنيش الإسكندرية","العجمي","سيدي بشر","المنتزه","باب شرقي",
+ "الطريق الدائري الإقليمي","محور 26 يوليو","كوبري 6 أكتوبر","ميدان لبنان","ميدان مصطفى محمود",
+ "شارع جامعة الدول العربية","ميدان سفنكس","شارع الجيش بالمنصورة","شارع البحر بطنطا",
+ "كورنيش أسوان","كورنيش الأقصر","شارع الجمهورية ببورسعيد","شارع الثلاثيني بالإسماعيلية",
+ "كورنيش المنيا","شارع الجمهورية بأسيوط"
+];
+function egShuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function egNames(cfg){
+  var pool = egShuffle(EG_PLACES.slice());
+  var st = cfg.stages || [];
+  if(!st.length){ st = cfg.stages = [{dist:2200},{dist:2600},{dist:2600}]; }
+  var n = Math.min(st.length, pool.length);
+  for (var i=0;i<n;i++){ st[i].name = pool[i]; }
+  cfg.streetNames = pool.slice(n, n+6);
+  return cfg;
+}
+
+function b64u(str){
+  var b=btoa(unescape(encodeURIComponent(str)));
+  return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function showShare(cfg){
+  try{
+    if(!cfg||!cfg.stages) return;
+    var url=location.origin+'/game3d.html#c='+b64u(JSON.stringify(cfg));
+    var box=document.getElementById('sharebox');
+    if(!box){
+      box=document.createElement('div');
+      box.id='sharebox';
+      box.style.cssText='margin-top:10px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.35);border-radius:12px;padding:10px';
+      var t=document.createElement('div');
+      t.style.cssText='font-size:13px;color:#f5c542;font-weight:700;margin-bottom:7px';
+      t.textContent='🔗 لينك اللعبة — ابعته لأي حد يفتحها ويلعبها من غير تسجيل دخول';
+      var row=document.createElement('div');
+      row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      var inp=document.createElement('input');
+      inp.id='shareurl';inp.readOnly=true;
+      inp.style.cssText='flex:1;min-width:160px;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:#0f1115;color:#8ab4f8;font-size:12px;direction:ltr';
+      var cp=document.createElement('button');
+      cp.type='button';cp.textContent='📋 انسخ اللينك';
+      cp.style.cssText='padding:9px 14px;border-radius:9px;border:0;background:linear-gradient(180deg,#ffd964,#f5c542);color:#111;font-weight:800;font-size:13px;cursor:pointer';
+      cp.onclick=function(){
+        try{inp.focus();inp.select();inp.setSelectionRange(0,99999);}catch(e){}
+        try{document.execCommand('copy');}catch(e){}
+        if(navigator.clipboard&&navigator.clipboard.writeText){try{navigator.clipboard.writeText(inp.value);}catch(e){}}
+        cp.textContent='✅ اتنسخ';setTimeout(function(){cp.textContent='📋 انسخ اللينك';},1600);
+      };
+      row.appendChild(inp);row.appendChild(cp);box.appendChild(t);box.appendChild(row);
+      var st=document.getElementById('st');st.parentNode.insertBefore(box,st.nextSibling);
+    }
+    box.style.display='block';
+    document.getElementById('shareurl').value=url;
+  }catch(e){}
+}
+async function run(edit){
+  var d=$("d").value.trim();
+  if(!d){$("st").textContent="اكتب وصف اللعبة الأول";return;}
+  if(edit&&!code){$("st").textContent="اعمل لعبة الأول وبعدين عدّلها";return;}
+  $("st").textContent=edit?"⏳ بعدّل اللعبة... ثواني":(m3?"⏳ بعمل لعبة 3D بجرافيك عالي... ممكن توصل دقيقتين":"⏳ بعمل اللعبة بجرافيك عالي... ممكن توصل دقيقة ونص");
+  $("go").disabled=true;$("ed").disabled=true;
+  lastPrompt=d;
+  try{
+    var r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:m3?"game3d":"game",description:d,code:edit?(m3&&cfg3d?JSON.stringify(cfg3d):code):""})});
+    if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=false;$("ed").disabled=false;return;}
+    var j=await r.json();
+    if(j.config){
+      try{ j.config = egNames(j.config); }catch(e4){}
+      try{
+        if(!tpl3d)tpl3d=await fetch("/game3d-template.html",{cache:"no-cache"}).then(function(x){return x.text()});
+        cfg3d=j.config;
+        code=tpl3d.replace("__CONFIG__",JSON.stringify(j.config).replace(/</g,"\\u003c"));
+        showShare(cfg3d);
+      }catch(e2){$("st").textContent="القالب 3D مش محمّل، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
+    } else if(j.code){
+      code=closeTags(j.code);cfg3d=null;
+      var _sb=document.getElementById('sharebox'); if(_sb) _sb.style.display='none';
+    } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
+    $("pv").srcdoc=code;$("code").textContent=code;
+    showInfo(code);
+    $("st").textContent=(j.config||/<\/html>\s*$/i.test(j.code))?"✅ اللعبة جاهزة — العب فوق! عايز تغيّر حاجة؟ اكتبها واضغط «عدّل بالكلام».":"⚠️ اللعبة جاهزة بس الكود طلع ناقص شوية — لو فيها مشكلة اضغط «اعمل اللعبة» تاني.";
+  }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
+  $("go").disabled=false;$("ed").disabled=false;
+}
+$("go").onclick=function(){run(false);};
+$("ed").onclick=function(){run(true);};
+$("newb").onclick=function(){code="";cfg3d=null;$("d").value="";$("pv").srcdoc="";$("code").textContent="";$("info").style.display="none";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
+$("dl").onclick=function(){if(!code){$("st").textContent="مفيش لعبة لسه";return;}var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));a.download="game.html";a.click();};
+$("sh").onclick=function(){$("code").style.display=$("code").style.display==="none"?"block":"none";};
+syncEg();
+</script><script src="/tour.js" defer></script>
+</body></html>
