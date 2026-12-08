@@ -219,11 +219,14 @@ function showShare(url){
         if(navigator.clipboard&&navigator.clipboard.writeText){try{navigator.clipboard.writeText(inp.value);}catch(e){}}
         cp.textContent='✅ اتنسخ';setTimeout(function(){cp.textContent='📋 انسخ اللينك';},1600);
       };
-      row.appendChild(inp);row.appendChild(cp);box.appendChild(t);box.appendChild(row);
+      var op=document.createElement('a');
+      op.id='shareopen';op.target='_blank';op.rel='noopener';op.textContent='▶️ افتح اللعبة';
+      op.style.cssText='padding:9px 14px;border-radius:9px;border:0;background:#2b6cff;color:#fff;font-weight:800;font-size:13px;text-decoration:none;display:inline-block';
+      row.appendChild(inp);row.appendChild(cp);row.appendChild(op);box.appendChild(t);box.appendChild(row);
       var st=document.getElementById('st');st.parentNode.insertBefore(box,st.nextSibling);
     }
     box.style.display='block';
-    document.getElementById('shareurl').value=url;
+    document.getElementById('shareurl').value=url;document.getElementById('shareopen').href=url;
   }catch(e){}
 }
 async function run(edit){
@@ -262,12 +265,23 @@ async function run(edit){
       code=closeTags(j.code);cfg3d=null;
       try{ showShare(location.origin+'/play.html#j='+await pack2d(code)); }catch(e5){}
     } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
-    $("pv").srcdoc=code;$("code").textContent=code;
+    $("pv").srcdoc=withGuard(code);$("code").textContent=code;
     showInfo(code);
     $("st").textContent=(j.config||/<\/html>\s*$/i.test(j.code))?"✅ اللعبة جاهزة — العب فوق! عايز تغيّر حاجة؟ اكتبها واضغط «عدّل بالكلام».":"⚠️ اللعبة جاهزة بس الكود طلع ناقص شوية — لو فيها مشكلة اضغط «اعمل اللعبة» تاني.";
   }catch(e){$("st").textContent="مفيش اتصال بالسيرفر أو الطلب أخد وقت طويل، جرّب تاني";}
   $("go").disabled=false;$("ed").disabled=false;
 }
+
+function withGuard(html){
+  var GUARD='<script>(function(){function mk(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}};}function fix(n){var inst=mk();try{window[n].getItem("__probe");}catch(e){try{Object.defineProperty(window,n,{configurable:true,get:function(){return inst;},set:function(){}});}catch(_){}}}fix("localStorage");fix("sessionStorage");try{document.cookie;}catch(e){try{Object.defineProperty(document,"cookie",{configurable:true,get:function(){return "";},set:function(){}});}catch(_){}}})();<\/script>';
+  if(!html) return html;
+  var m=html.match(/<head[^>]*>/i);
+  if(m && m.index!==undefined) return html.slice(0,m.index+m[0].length)+GUARD+html.slice(m.index+m[0].length);
+  var b=html.match(/<body[^>]*>/i);
+  if(b && b.index!==undefined) return html.slice(0,b.index+b[0].length)+GUARD+html.slice(b.index+b[0].length);
+  return GUARD+html;
+}
+window.__withGuard=withGuard;
 $("go").onclick=function(){run(false);};
 $("ed").onclick=function(){run(true);};
 $("newb").onclick=function(){code="";cfg3d=null;$("d").value="";$("pv").srcdoc="";$("code").textContent="";$("info").style.display="none";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
