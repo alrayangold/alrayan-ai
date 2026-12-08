@@ -246,6 +246,19 @@ async function run(edit){
         showShare(location.origin+'/game3d.html#c='+b64u(JSON.stringify(cfg3d)));
       }catch(e2){$("st").textContent="القالب 3D مش محمّل، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
     } else if(j.code){
+      if(j.incomplete){
+        if(!edit&&!window.__retried){
+          window.__retried=true;
+          $("go").disabled=false;$("ed").disabled=false;
+          $("st").textContent="الكود طلع ناقص — بعيد المحاولة مرة واحدة...";
+          return run(edit);
+        }
+        $("pv").srcdoc="";$("code").textContent="";
+        var _sb2=document.getElementById('sharebox'); if(_sb2) _sb2.style.display='none';
+        $("st").textContent="اللعبة طلعت ناقصة من الموديل مرتين — اضغط «اعمل اللعبة» تاني.";
+        $("go").disabled=false;$("ed").disabled=false;return;
+      }
+      window.__retried=false;
       code=closeTags(j.code);cfg3d=null;
       try{ showShare(location.origin+'/play.html#j='+await pack2d(code)); }catch(e5){}
     } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
