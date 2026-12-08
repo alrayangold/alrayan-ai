@@ -15,7 +15,13 @@ line-height:1.7;min-height:100vh;padding:22px 16px 140px}
 .wrap{width:100%;max-width:480px;margin:0 auto}
 .logo{font-size:28px;font-weight:900;color:#F5C542;letter-spacing:.5px;text-align:center}
 .sub{font-size:14px;color:#B9B9C4;text-align:center;margin:4px 0 6px}
-.hint{font-size:12.5px;color:#8A8A96;text-align:center;margin-bottom:18px}
+.hint{font-size:12.5px;color:#8A8A96;text-align:center;margin-bottom:6px}
+.prog{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#8A8A96;margin-bottom:14px}
+.prog b{color:#5FD873}
+.sec{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:13px;font-weight:700;color:#F5C542}
+.sec:first-of-type{margin-top:8px}
+.sec span{flex:0 0 auto}
+.sec i{flex:1 1 auto;height:1px;background:#24242B;display:block}
 .list{display:grid;gap:10px}
 .item{position:relative;display:block;background:#17171C;border:1px solid #24242B;border-radius:14px;padding:12px 13px;cursor:pointer;transition:border-color .15s ease,background .15s ease}
 .item:active{transform:scale(.995)}
@@ -31,10 +37,16 @@ display:flex;align-items:center;justify-content:center;transition:all .15s ease}
 .t-fast{background:rgba(63,185,80,.14);color:#5FD873;border:1px solid rgba(63,185,80,.3)}
 .t-mid{background:rgba(245,197,66,.14);color:#F5C542;border:1px solid rgba(245,197,66,.32)}
 .t-heavy{background:rgba(229,83,75,.14);color:#F08A84;border:1px solid rgba(229,83,75,.32)}
+.t-done{background:rgba(63,185,80,.16);color:#5FD873;border:1px solid rgba(63,185,80,.35)}
 .item input:checked ~ .row .box{background:#F5C542;border-color:#F5C542}
 .item input:checked ~ .row .box svg{opacity:1;transform:scale(1)}
 .item:has(input:checked){border-color:#F5C542;background:#1D1A10}
 .item input:focus-visible ~ .row .box{outline:2px solid #F5C542;outline-offset:2px}
+.item.done{background:#12150F;border-color:#22301F;cursor:default}
+.item.done .name{color:#D8D8DE}
+.item.done .line{color:#8E8E9A}
+.item.done .box.on{background:#5FD873;border-color:#5FD873}
+.item.done .box.on svg{opacity:1;transform:scale(1)}
 .note{font-size:11.5px;color:#6F6F7B;text-align:center;margin-top:16px}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#0B0B0D;border-top:1px solid #1C1C22;padding:12px 16px 16px}
 .bar-in{max-width:480px;margin:0 auto}
@@ -51,68 +63,14 @@ padding:15px 18px;border-radius:14px;text-decoration:none;text-align:center;bord
   <div class="logo">ريان Ai</div>
   <p class="sub">اختار الميزات اللي عايزها في التطبيق الأوفلاين</p>
   <p class="hint">دوس على اللي يعجبك — تقدر تختار أكتر من ميزة.</p>
+  <div class="prog"><b>خلصت 8 ميزات</b> · فاضل تختار من 14 فكرة جديدة</div>
 
+  <div class="sec"><span>اختار من الأفكار الجديدة</span><i></i></div>
   <div class="list" id="list">
-    <label class="item">
-      <input type="checkbox" value="مفكرة سريعة ببحث فوري" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">مفكرة سريعة ببحث فوري</span><span class="line">تكتب ملاحظاتك وتلاقي أي كلمة فيها في لحظة.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="مهام وتذكيرات أوفلاين" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">مهام وتذكيرات أوفلاين</span><span class="line">التطبيق يفكّرك بمواعيدك وهو مش واصل بالنت.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="حاسبة مصاريف وديون" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">حاسبة مصاريف وديون</span><span class="line">تعرف فلوسك فاضلة كام وقسط الشهر وصل لكام.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="فاتورة محل جاهزة للطباعة" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">فاتورة محل جاهزة للطباعة</span><span class="line">تعمل فاتورة لعميلك وتطبعها من غير نت.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="مولّد أفكار وقوالب رسائل" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">مولّد أفكار وقوالب رسائل</span><span class="line">يجهزلك كلام جاهز للبوست أو رسالة العميل في ثانية.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="بطاقات تعلّم (فلاش كاردز)" data-tag="سريع">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">بطاقات تعلّم (فلاش كاردز)</span><span class="line">تراجع درسك في دقايق وتشوف اللي حفظته واللي لسه.</span></span>
-      <span class="tag t-fast">سريع</span></span>
-    </label>
-
     <label class="item">
       <input type="checkbox" value="قاموس عربي إنجليزي جوه التطبيق" data-tag="متوسط">
       <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
       <span class="txt"><span class="name">قاموس عربي إنجليزي جوه التطبيق</span><span class="line">ترجمة الكلمة على طول من غير ما تفتح نت.</span></span>
-      <span class="tag t-mid">متوسط</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="تصحيح إملائي عربي" data-tag="متوسط">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">تصحيح إملائي عربي</span><span class="line">يصلّح غلطات الكتابة قبل ما تبعت الرسالة.</span></span>
-      <span class="tag t-mid">متوسط</span></span>
-    </label>
-
-    <label class="item">
-      <input type="checkbox" value="قارئ PDF ببحث" data-tag="متوسط">
-      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
-      <span class="txt"><span class="name">قارئ PDF ببحث</span><span class="line">تفتح ملفاتك وتدوّر على أي كلمة جواها بسرعة.</span></span>
       <span class="tag t-mid">متوسط</span></span>
     </label>
 
@@ -136,6 +94,127 @@ padding:15px 18px;border-radius:14px;text-decoration:none;text-align:center;bord
       <span class="txt"><span class="name">تلخيص نص طويل</span><span class="line">يحوّل صفحة كلام لنقط مختصرة تقراها في دقيقة.</span></span>
       <span class="tag t-mid">متوسط</span></span>
     </label>
+
+    <label class="item">
+      <input type="checkbox" value="ماسح مستندات (كاميرا إلى PDF)" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">ماسح مستندات (كاميرا إلى PDF)</span><span class="line">تصوّر ورقك والتطبيق يطلعلك ملف PDF مرتب تبعته أو تطبعه.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="مواقيت الصلاة والقبلة" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مواقيت الصلاة والقبلة</span><span class="line">يعرف مواعيد الصلاة واتجاه القبلة من مكانك بحساب جوه التطبيق، من غير نت.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="حاسبة تسعير وخصومات للمحل" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">حاسبة تسعير وخصومات للمحل</span><span class="line">تحسب سعر البيع والخصم والربح قبل ما تقول السعر للعميل.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="إدارة مخزون المحل" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">إدارة مخزون المحل</span><span class="line">تعرف كل صنف فاضل منه كام، والتطبيق ينبهك قبل ما يخلص.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="ماسح باركود وكود QR" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">ماسح باركود وكود QR</span><span class="line">تقرا الباركود أو الكود بسرعة وتسجّل الصنف من غير ما تكتبه.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="قارئ كتب EPUB" data-tag="متوسط">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">قارئ كتب EPUB</span><span class="line">تفتح كتبك على الموبايل بوضع ليلي وتكمّل من نفس الصفحة.</span></span>
+      <span class="tag t-mid">متوسط</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="ضاغط صور وفيديو" data-tag="تقيل على الموبايل">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">ضاغط صور وفيديو</span><span class="line">تصغّر الصور والفيديوهات قبل ما تبعتها، وتوفر باقة النت والمساحة.</span></span>
+      <span class="tag t-heavy">تقيل على الموبايل</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="حاسبة رواتب وأجور يومية" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">حاسبة رواتب وأجور يومية</span><span class="line">تحسب حق كل عامل بالأيام والساعات والخصم من غير ما تفتكر.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="أدعية وأذكار مع تنبيه يومي" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">أدعية وأذكار مع تنبيه يومي</span><span class="line">وردك اليومي جاهز والتطبيق ينبهك في نفس الوقت كل يوم.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+
+    <label class="item">
+      <input type="checkbox" value="متابعة العادات اليومية" data-tag="سريع">
+      <span class="row"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">متابعة العادات اليومية</span><span class="line">تعلّم عادة جديدة وتشوف سلسلة أيامك محافظة عليها.</span></span>
+      <span class="tag t-fast">سريع</span></span>
+    </label>
+  </div>
+
+  <div class="sec"><span>✓ خلصت خلاص في التطبيق</span><i></i></div>
+  <div class="list" id="done">
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مفكرة سريعة ببحث فوري</span><span class="line">تكتب ملاحظاتك وتلاقي أي كلمة فيها في لحظة.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مهام وتذكيرات أوفلاين</span><span class="line">التطبيق يفكّرك بمواعيدك وهو مش واصل بالنت.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">حاسبة مصاريف وديون</span><span class="line">تعرف فلوسك فاضلة كام وقسط الشهر وصل لكام.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">فاتورة محل جاهزة للطباعة</span><span class="line">تعمل فاتورة لعميلك وتطبعها من غير نت.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">مولّد أفكار وقوالب رسائل</span><span class="line">يجهزلك كلام جاهز للبوست أو رسالة العميل في ثانية.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">بطاقات تعلّم (فلاش كاردز)</span><span class="line">تراجع درسك في دقايق وتشوف اللي حفظته واللي لسه.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">تصحيح إملائي عربي</span><span class="line">يصلّح غلطات الكتابة قبل ما تبعت الرسالة.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
+
+    <div class="item done">
+      <span class="row"><span class="box on"><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></span>
+      <span class="txt"><span class="name">قارئ PDF ببحث</span><span class="line">تفتح ملفاتك وتدوّر على أي كلمة جواها بسرعة.</span></span>
+      <span class="tag t-done">✓ خلصت</span></span>
+    </div>
   </div>
 
   <p class="note">كل الأفكار دي شغالة أوفلاين بالكامل على موبايل ٢ جيجا رام وأندرويد ٧، من غير نت ولا أي خدمة مدفوعة.</p>
@@ -151,6 +230,7 @@ padding:15px 18px;border-radius:14px;text-decoration:none;text-align:center;bord
 <script>
 (function(){
   var PHONE = "16507537943";
+  var TOTAL = 14;
   var list = document.getElementById("list");
   var count = document.getElementById("count");
   var send = document.getElementById("send");
@@ -167,7 +247,7 @@ padding:15px 18px;border-radius:14px;text-decoration:none;text-align:center;bord
       send.setAttribute("href", "#");
       return;
     }
-    count.innerHTML = "اخترت <b>" + items.length + "</b> من 12 ميزة";
+    count.innerHTML = "اخترت <b>" + items.length + "</b> من " + TOTAL + " ميزة";
     var msg = "اختياراتي لميزات تطبيق ريان Ai الأوفلاين:\n";
     items.forEach(function(el, i){
       msg += (i + 1) + ". " + el.value + " (" + el.getAttribute("data-tag") + ")\n";
