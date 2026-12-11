@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# صفحات إدارة أو خاصة — مش محتاجة تتفهرس
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /account
+Disallow: /history
+Disallow: /manage
+Disallow: /topup
+Disallow: /img/
+Disallow: /s/
+
+Sitemap: https://alrayan-ai.vercel.app/sitemap.xml
