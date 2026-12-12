@@ -377,6 +377,106 @@ def run_reminders(now):
             kv(["DEL", flag])
     return {"ok": True, "checked": len(users), "in_window": in_window, "sent": sent, "failed": failed, "already_sent": skipped}
 
+def send_owner_report_daily():
+    """Send the daily owner report once per day. Called by the daily cron; dedupe via ownerrep_last."""
+    now = int(time.time())
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    try:
+        r0 = kv(["GET", "ownerrep"])
+        to = str(((r0[0].get("result") if r0 else "") or "")).strip().lower()[:200]
+    except Exception:
+        to = ""
+    if not to or "@" not in to:
+        return {"skipped": "no owner email"}
+    try:
+        lr = kv(["GET", "ownerrep_last"])
+        last = str(((lr[0].get("result") if lr else "") or ""))
+    except Exception:
+        last = ""
+    if last == day:
+        return {"skipped": "already sent today", "day": day}
+    yday = time.strftime("%Y-%m-%d", time.gmtime(now - 86400))
+    kinds = ("chat", "image", "voice")
+    cmds = [["GET", "stat:%s:%s" % (k, day)] for k in kinds]
+    cmds += [["GET", "stat:%s:%s" % (k, yday)] for k in kinds]
+    cmds += [["GET", "stat:users"], ["GET", "stat:req"], ["LRANGE", "recent:build", "0", "49"],
+             ["LRANGE", "recent:chat", "0", "9"], ["LRANGE", "adminlog", "0", "49"]]
+    res = kv(*cmds) or []
+
+    def g(i):
+        return res[i].get("result") if i < len(res) else None
+
+    def num(i):
+        try:
+            return int(g(i) or 0)
+        except Exception:
+            return 0
+
+    def jl(i):
+        out = []
+        for x in (g(i) or []):
+            try:
+                out.append(json.loads(x))
+            except Exception:
+                pass
+        return out
+
+    today = {k: num(i) for i, k in enumerate(kinds)}
+    yest = {k: num(3 + i) for i, k in enumerate(kinds)}
+    b24 = [b for b in jl(8) if int(b.get("t", 0)) >= now - 86400]
+    a24 = [a for a in jl(10) if int(a.get("t", 0)) >= now - 86400]
+    qs = []
+    for _x in jl(9):
+        _q = re.sub(r"^(\s*\[[^\]]*\])+\s*", "", str(_x.get("q", ""))).strip()
+        if _q:
+            qs.append(_q[:80])
+        if len(qs) >= 5:
+            break
+    L = ["📊 تقرير الريان AI — " + day,
+         "",
+         "👥 إجمالي المستخدمين: %d" % num(6),
+         "💬 محادثات النهارده: %d (أمس: %d)" % (today["chat"], yest["chat"]),
+         "🖼️ صور النهارده: %d (أمس: %d)" % (today["image"], yest["image"]),
+         "🎙️ صوت النهارده: %d (أمس: %d)" % (today["voice"], yest["voice"]),
+         "🌐 مواقع/أدوات اتبنت في 24 ساعة: %d" % len(b24),
+         "📩 طلبات زوار المواقع (إجمالي): %d" % num(7),
+         "🔐 عمليات أدمن في 24 ساعة: %d" % len(a24)]
+    if qs:
+        L += ["", "أكثر الأسئلة:"] + ["• " + q for q in qs]
+    L += ["", "— " + BRAND]
+    text = "\n".join(L)
+    subj = "تقرير الريان AI اليومي — " + day
+    sent = False
+    try:
+        gmail_send(to, subj, text)
+        sent = True
+    except Exception:
+        pass
+    if not sent:
+        key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
+        if key and frm:
+            try:
+                payload = {"sender": {"email": frm, "name": BRAND},
+                           "to": [{"email": to}], "replyTo": {"email": frm, "name": BRAND},
+                           "subject": subj, "textContent": text}
+                urllib.request.urlopen(urllib.request.Request(
+                    "https://api.brevo.com/v3/smtp/email", json.dumps(payload).encode(),
+                    {"api-key": key, "Content-Type": "application/json"}), timeout=8).read()
+                sent = True
+            except Exception:
+                pass
+    if not sent:
+        return {"error": "send failed", "day": day}
+    try:
+        kv(["SET", "ownerrep_last", day],
+           ["LPUSH", "adminlog", json.dumps({"t": now, "u": "cron", "a": "dailyrep_send",
+                                             "d": "to=" + to + " (auto)"}, ensure_ascii=False)],
+           ["LTRIM", "adminlog", "0", "499"])
+    except Exception:
+        pass
+    return {"ok": True, "to": to, "day": day}
+
+
 
 class handler(BaseHTTPRequestHandler):
     def _send(self, obj, code=200, cookie=None):
@@ -413,6 +513,10 @@ class handler(BaseHTTPRequestHandler):
                     return self._send({"error": "rate"}, 429)
                 out = run_reminders(time.time())
                 out["tasks"] = run_due_tasks(time.time())
+                try:
+                    out["report"] = send_owner_report_daily()
+                except Exception as e:
+                    out["report"] = {"error": str(e)[:120]}
                 return self._send(out)
             sec = os.environ.get("MAILQ_SECRET") or ""
             if m not in ("pull", "ack") or len(sec) < 16 or not hmac.compare_digest((q.get("k") or [""])[0], sec):
