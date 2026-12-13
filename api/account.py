@@ -377,23 +377,44 @@ def run_reminders(now):
             kv(["DEL", flag])
     return {"ok": True, "checked": len(users), "in_window": in_window, "sent": sent, "failed": failed, "already_sent": skipped}
 
+def _kv_get(key, tries=3):
+    """Read one KV key with a couple of retries; returns (value, ok). ok is False if every attempt raised."""
+    for i in range(tries):
+        try:
+            r = kv(["GET", key])
+            return str(((r[0].get("result") if r else "") or "")), True
+        except Exception:
+            if i + 1 < tries:
+                time.sleep(0.4)
+    return "", False
+
+
+def _auto_log(res):
+    """Record the automatic report outcome in adminlog so it shows in the admin activity log."""
+    try:
+        kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": "cron", "a": "dailyrep_auto",
+                                             "d": json.dumps(res, ensure_ascii=False)[:180]}, ensure_ascii=False)],
+           ["LTRIM", "adminlog", "0", "499"])
+    except Exception:
+        pass
+
+
 def send_owner_report_daily():
     """Send the daily owner report once per day. Called by the daily cron; dedupe via ownerrep_last."""
     now = int(time.time())
     day = time.strftime("%Y-%m-%d", time.gmtime())
-    try:
-        r0 = kv(["GET", "ownerrep"])
-        to = str(((r0[0].get("result") if r0 else "") or "")).strip().lower()[:200]
-    except Exception:
-        to = ""
+    raw, ok = _kv_get("ownerrep")
+    to = raw.strip().lower()[:200]
+    if not ok:
+        res = {"error": "kv read failed", "day": day}
+        _auto_log(res)
+        return res
     if not to or "@" not in to:
-        return {"skipped": "no owner email"}
-    try:
-        lr = kv(["GET", "ownerrep_last"])
-        last = str(((lr[0].get("result") if lr else "") or ""))
-    except Exception:
-        last = ""
-    if last == day:
+        res = {"skipped": "no owner email", "day": day}
+        _auto_log(res)
+        return res
+    last, lok = _kv_get("ownerrep_last")
+    if lok and last == day:
         return {"skipped": "already sent today", "day": day}
     yday = time.strftime("%Y-%m-%d", time.gmtime(now - 86400))
     kinds = ("chat", "image", "voice")
@@ -447,11 +468,14 @@ def send_owner_report_daily():
     text = "\n".join(L)
     subj = "تقرير الريان AI اليومي — " + day
     sent = False
-    try:
-        gmail_send(to, subj, text)
-        sent = True
-    except Exception:
-        pass
+    for attempt in range(2):
+        try:
+            gmail_send(to, subj, text)
+            sent = True
+            break
+        except Exception:
+            if attempt == 0:
+                time.sleep(1.5)
     if not sent:
         key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
         if key and frm:
@@ -466,7 +490,9 @@ def send_owner_report_daily():
             except Exception:
                 pass
     if not sent:
-        return {"error": "send failed", "day": day}
+        res = {"error": "send failed", "day": day}
+        _auto_log(res)
+        return res
     try:
         kv(["SET", "ownerrep_last", day],
            ["LPUSH", "adminlog", json.dumps({"t": now, "u": "cron", "a": "dailyrep_send",
@@ -474,7 +500,9 @@ def send_owner_report_daily():
            ["LTRIM", "adminlog", "0", "499"])
     except Exception:
         pass
-    return {"ok": True, "to": to, "day": day}
+    res = {"ok": True, "to": to, "day": day}
+    _auto_log(res)
+    return res
 
 
 
