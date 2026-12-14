@@ -422,7 +422,16 @@ def send_owner_report_daily():
     cmds += [["GET", "stat:%s:%s" % (k, yday)] for k in kinds]
     cmds += [["GET", "stat:users"], ["GET", "stat:req"], ["LRANGE", "recent:build", "0", "49"],
              ["LRANGE", "recent:chat", "0", "9"], ["LRANGE", "adminlog", "0", "49"]]
-    res = kv(*cmds) or []
+    res = []
+    for _try in range(3):
+        try:
+            res = kv(*cmds) or []
+            break
+        except Exception as _e:
+            if _try == 2:
+                res = []
+            else:
+                time.sleep(0.6)
 
     def g(i):
         return res[i].get("result") if i < len(res) else None
@@ -453,6 +462,7 @@ def send_owner_report_daily():
             qs.append(_q[:80])
         if len(qs) >= 5:
             break
+    _degraded = not res
     L = ["📊 تقرير الريان AI — " + day,
          "",
          "👥 إجمالي المستخدمين: %d" % num(6),
@@ -464,6 +474,8 @@ def send_owner_report_daily():
          "🔐 عمليات أدمن في 24 ساعة: %d" % len(a24)]
     if qs:
         L += ["", "أكثر الأسئلة:"] + ["• " + q for q in qs]
+    if _degraded:
+        L += ["", "⚠️ بعض الأرقام فوق مش متاحة دلوقتي (تعذر قراءة الإحصاءات)."]
     L += ["", "— " + BRAND]
     text = "\n".join(L)
     subj = "تقرير الريان AI اليومي — " + day
@@ -545,6 +557,7 @@ class handler(BaseHTTPRequestHandler):
                     out["report"] = send_owner_report_daily()
                 except Exception as e:
                     out["report"] = {"error": str(e)[:120]}
+                    _auto_log({"error": "exception: " + str(e)[:150]})
                 return self._send(out)
             sec = os.environ.get("MAILQ_SECRET") or ""
             if m not in ("pull", "ack") or len(sec) < 16 or not hmac.compare_digest((q.get("k") or [""])[0], sec):
