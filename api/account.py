@@ -117,6 +117,9 @@ def deliver_link(to, link):
 
 # ================= الموظف: فحص الموقع دوريًا وإرسال تقرير =================
 EMP_SITE = "https://alrayan-ai.vercel.app"
+# إيقاف مؤقت لإرسال تقرير الموظف لحد ما يتأكد عنوان المستلم (قرار محمد 15/12).
+# التقرير بيتولّد وبيتسجل عادي، بس مش بيتبعت ولا بيتحط في الطابور. رجّعها False لما العنوان يتأكد.
+EMP_PAUSE_SEND = True
 EMP_CHECKS = [("/", "الريان"), ("/learn.html", "learn"), ("/certificate.html", "شهادة"),
               ("/py.html", "python"), ("/admin.html", "لوحة"), ("/topup.html", "نت كونكت"),
               ("/account?pub=users", "users"), ("/api/account.py?pub=users", "users")]
@@ -315,7 +318,15 @@ def run_employee(now=None, force=False):
         if hm < want:
             return {"skipped": "not-yet"}
     subject, text, stats = emp_report(now)
-    mode = _mail(email, subject, text)
+    if EMP_PAUSE_SEND:
+        mode = "paused"
+        try:
+            kv(["SET", "emp:lasttext", json.dumps({"subj": subject, "text": text, "to": email, "t": int(now)}, ensure_ascii=False), "EX", "604800"])
+        except Exception:
+            pass
+        _mlog("emp_paused", {"to": email, "subj": subject[:50]})
+    else:
+        mode = _mail(email, subject, text)
     kv(["SET", "emp:last", today, "EX", "172800"],
        ["SET", "emp:lastres", json.dumps({"at": int(now), "stats": stats, "mode": mode}, ensure_ascii=False), "EX", "1209600"])
     return {"ok": True, "mode": mode, "stats": stats, "subject": subject}
