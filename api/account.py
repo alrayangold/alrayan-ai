@@ -139,13 +139,25 @@ def _probe(path, marker=None):
             "why": ("رجعت 200 بس مافيهاش العلامة المتوقعة" if miss else ""), "len": len(body)}
 
 
+def _mlog(action, d):
+    """Write one line to adminlog so a mail problem shows up instead of disappearing."""
+    try:
+        kv(["LPUSH", "adminlog", json.dumps({"t": int(time.time()), "u": "mail", "a": action,
+                                             "d": json.dumps(d, ensure_ascii=False)[:180]}, ensure_ascii=False)],
+           ["LTRIM", "adminlog", "0", "499"])
+    except Exception:
+        pass
+
+
 def _mail(to, subject, text):
-    """Same sender as the daily report: Gmail API, then Brevo, then the relay queue."""
+    """Same sender as the daily report: Gmail API, then Brevo, then the retry queue.
+    Every failure is logged; the queue keeps the subject and the full text so it can be retried."""
+    errs = {}
     try:
         gmail_send(to, subject, text)
         return "sent"
-    except Exception:
-        pass
+    except Exception as e:
+        errs["gmail"] = str(e)[:100]
     key, frm = os.environ.get("BREVO_API_KEY"), os.environ.get("MAIL_FROM")
     if key and frm:
         try:
@@ -155,11 +167,76 @@ def _mail(to, subject, text):
                                          {"api-key": key, "Content-Type": "application/json"})
             urllib.request.urlopen(req, timeout=8).read()
             return "sent"
+        except Exception as e:
+            errs["brevo"] = str(e)[:100]
+    else:
+        errs["brevo"] = "not configured"
+    item = json.dumps({"i": secrets.token_hex(6), "to": to, "subj": str(subject)[:150],
+                       "code": text[:4000], "t": int(time.time())}, ensure_ascii=False)
+    try:
+        kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
+    except Exception as e:
+        errs["kv"] = str(e)[:80]
+    _mlog("mail_queued", {"to": to, "subj": str(subject)[:50], "err": errs})
+    return "queued"
+
+
+def drain_mailq(limit=3):
+    """Retry mail that fell into the queue because Gmail/Brevo failed. Any mail type, not only codes.
+    Returns how many items were delivered and removed from the queue."""
+    try:
+        raw = kv(["LRANGE", "mailq", "0", str(MQ_MAX - 1)])[0].get("result") or []
+    except Exception:
+        return 0
+    n = 0
+    for x in raw:
+        if n >= limit:
+            break
+        try:
+            d = json.loads(x)
+        except Exception:
+            kv(["LREM", "mailq", "1", x])
+            continue
+        to = str(d.get("to") or "")
+        body = str(d.get("code") or "")
+        subj = str(d.get("subj") or "").strip()
+        if "@" not in to:
+            kv(["LREM", "mailq", "1", x])
+            continue
+        age = time.time() - int(d.get("t") or 0)
+        if not subj and age > PEND_TTL:
+            # old-style item (code or link, text cut at 1500 chars, no subject): already expired
+            kv(["LREM", "mailq", "1", x])
+            _mlog("mail_dropped_stale", {"to": to, "age": int(age)})
+            continue
+        if age > 86400:
+            kv(["LREM", "mailq", "1", x])
+            _mlog("mail_dropped_stale", {"to": to, "age": int(age)})
+            continue
+        if not subj:
+            # old-style item: a login code or a login link, rebuild the template
+            if re.fullmatch(r"\d{4,8}", body.strip()):
+                try:
+                    s2, b2 = get_tpl()
+                    subj = s2.replace("{CODE}", body.strip())
+                    body = b2.replace("{CODE}", body.strip())
+                except Exception:
+                    subj = "كود الدخول - " + BRAND
+            elif body.strip().lower().startswith("http"):
+                subj = "دخول حسابك في " + BRAND
+            else:
+                subj = "رسالة من " + BRAND
+        try:
+            gmail_send(to, subj, body)
+        except Exception:
+            continue
+        try:
+            kv(["LREM", "mailq", "1", x])
         except Exception:
             pass
-    item = json.dumps({"i": secrets.token_hex(6), "to": to, "code": text[:1500], "t": int(time.time())})
-    kv(["LPUSH", "mailq", item], ["LTRIM", "mailq", "0", str(MQ_MAX - 1)])
-    return "queued"
+        n += 1
+        _mlog("mail_drained", {"to": to, "subj": subj[:50]})
+    return n
 
 
 def emp_review(bad):
@@ -421,7 +498,7 @@ def send_owner_report_daily():
     cmds = [["GET", "stat:%s:%s" % (k, day)] for k in kinds]
     cmds += [["GET", "stat:%s:%s" % (k, yday)] for k in kinds]
     cmds += [["GET", "stat:users"], ["GET", "stat:req"], ["LRANGE", "recent:build", "0", "49"],
-             ["LRANGE", "recent:chat", "0", "9"], ["LRANGE", "adminlog", "0", "49"]]
+             ["LRANGE", "recent:chat", "0", "9"], ["LRANGE", "adminlog", "0", "49"], ["LLEN", "mailq"]]
     res = []
     for _try in range(3):
         try:
@@ -471,7 +548,8 @@ def send_owner_report_daily():
          "🎙️ صوت النهارده: %d (أمس: %d)" % (today["voice"], yest["voice"]),
          "🌐 مواقع/أدوات اتبنت في 24 ساعة: %d" % len(b24),
          "📩 طلبات زوار المواقع (إجمالي): %d" % num(7),
-         "🔐 عمليات أدمن في 24 ساعة: %d" % len(a24)]
+         "🔐 عمليات أدمن في 24 ساعة: %d" % len(a24),
+         "📬 رسائل معلقة في الطابور (محتاجة إعادة إرسال): %d" % num(11)]
     if qs:
         L += ["", "أكثر الأسئلة:"] + ["• " + q for q in qs]
     if _degraded:
@@ -600,6 +678,8 @@ class handler(BaseHTTPRequestHandler):
                     run_due_tasks(time.time())
                 if kv(["SET", "emprun:last", "1", "NX", "EX", "300"])[0].get("result") == "OK":
                     run_employee(time.time())
+                if kv(["SET", "mqdrain:last", "1", "NX", "EX", "600"])[0].get("result") == "OK":
+                    drain_mailq()
             except Exception:
                 pass
             ip = (self.headers.get("x-forwarded-for") or self.headers.get("x-real-ip") or "?").split(",")[0].strip()[:45]
