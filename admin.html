@@ -194,7 +194,7 @@ async function loadEmp(){
   let h='<div class="card"><b>🧑‍💼 الموظف</b><div class="row"><input id="emp_em" type="email" dir="ltr" placeholder="you@mail.com" style="flex:1;min-width:170px" value="'+esc(c.email||"")+'"><input id="emp_tm" type="time" value="'+(c.time||"09:00")+'" style="width:120px"><button id="emp_save" class="g">حفظ</button></div>'
    +'<small>الموظف بيفحص الموقع كل يوم في الوقت ده (توقيت القاهرة) ويبعت تقرير «الأخطاء والصح» على الإيميل ده. التشغيل بيحصل أول ما الموقع ياخد أي طلب بعد الوقت ده، مش بالثانية.</small>'
    +'<div class="row" style="margin-top:8px"><button id="emp_run">▶ شغّل الفحص دلوقتي (اختبار)</button></div><div id="emp_msg" style="margin-top:8px"></div></div>';
-  h+='<div class="card"><b>آخر تشغيل:</b> '+(d.last?esc(d.last):"—")+(lr?(' | صفحات: '+lr.stats.pages+' | تمام: '+lr.stats.ok+' | أخطاء: '+lr.stats.real+' | إنذارات كاذبة: '+lr.stats.false+' | '+(lr.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور")):"")+'</div>';
+  h+='<div class="card"><b>آخر تشغيل:</b> '+(d.last?esc(d.last):"—")+(lr?(' | صفحات: '+lr.stats.pages+' | تمام: '+lr.stats.ok+' | أخطاء: '+lr.stats.real+' | إنذارات كاذبة: '+lr.stats.false+' | '+(lr.mode==="sent"?"الإيميل اتبعت":(lr.mode==="paused"?"الإرسال متوقف مؤقتًا (مستني تأكيد العنوان)":"الإيميل في الطابور"))):"")+'</div>';
   $("emp").innerHTML=h;
 }
 $("emp").addEventListener("click",async e=>{
@@ -209,7 +209,7 @@ $("emp").addEventListener("click",async e=>{
     const r=await empapi("emp_run");
     if(!r.ok){m.textContent="❌ "+(r.d.error||"حصل خطأ");return;}
     if(r.d.skipped){m.textContent="⚠️ متشغلش: "+r.d.skipped;return;}
-    m.textContent="✅ خلص | صفحات: "+r.d.stats.pages+" | تمام: "+r.d.stats.ok+" | أخطاء: "+r.d.stats.real+" | إنذارات كاذبة: "+r.d.stats.false+" | "+(r.d.mode==="sent"?"الإيميل اتبعت":"الإيميل في الطابور");
+    m.textContent="✅ خلص | صفحات: "+r.d.stats.pages+" | تمام: "+r.d.stats.ok+" | أخطاء: "+r.d.stats.real+" | إنذارات كاذبة: "+r.d.stats.false+" | "+(r.d.mode==="sent"?"الإيميل اتبعت":(r.d.mode==="paused"?"الإرسال متوقف مؤقتًا (مستني تأكيد العنوان)":"الإيميل في الطابور"));
   }
 });
 async function loadCodes(newList){
