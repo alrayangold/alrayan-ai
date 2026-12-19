@@ -17,64 +17,99 @@
 <meta name="twitter:image" content="https://alrayan-ai.vercel.app/icon-512.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;overflow-x:hidden}
-body{font-family:"Cairo",system-ui,sans-serif;background:#0f1115;color:#eee;padding:12px}
-h1{color:#f5c542;font-size:18px;text-align:center;margin:6px 0 12px}
+body{font-family:"Cairo",system-ui,sans-serif;background:radial-gradient(1100px 520px at 50% -8%,#1c2436 0%,#0d1016 58%),#0d1016;color:#e8ecf3;padding:12px 12px 44px}
 a{color:#8ab4f8}
-textarea{width:100%;min-height:100px;border-radius:10px;border:0;padding:12px;font-size:16px;font-family:inherit}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:10px;background:#f5c542;font-weight:bold;font-size:15px;color:#111;white-space:nowrap}
-button.mode{background:#2a2f3a;color:#ccc}button.mode.on{background:#a5d6a7;color:#111}
-button.s{background:#8ab4f8}button.g{background:#a5d6a7}
-iframe{width:100%;height:64vh;border:2px solid #2a2f3a;border-radius:10px;background:#0b0b0d;touch-action:none}
-pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:10px;max-height:40vh;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
-#st{color:#f5c542;min-height:22px}
-.tip{font-size:13px;color:#999;text-align:center;margin:2px 0 8px}
-/* الألعاب المصرية */
-.sec{background:linear-gradient(160deg,#1a1d24,#12151a);border:1px solid #2a2f3a;border-radius:14px;padding:12px;margin:14px 0}
-.sec h2{font-size:16px;color:#f5c542;margin:0 0 2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sec .sub{font-size:12px;color:#8b93a1;margin:0 0 10px;line-height:1.5}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#20242d;border:1px solid #2f3542;border-radius:12px;padding:10px;color:#eee;font-weight:normal;text-align:right;cursor:pointer;transition:.18s;white-space:normal;flex:initial}
-.card:hover{border-color:#f5c542;transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.card .ico{font-size:22px;line-height:1.1}
-.card .nm{font-weight:bold;font-size:14px;color:#fff}
-.card .ds{font-size:11px;color:#9aa3b2;line-height:1.45}
-.card .bd{align-self:flex-start;margin-top:4px;font-size:10px;background:#f5c542;color:#111;border-radius:6px;padding:1px 6px;font-weight:bold}
+.hero{text-align:center;padding:14px 8px 8px}
+.hero h1{font-size:26px;margin:6px 0 6px;background:linear-gradient(180deg,#ffe483,#f5c542 58%,#d9a01e);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;letter-spacing:.2px}
+.hero .lead{font-size:13.5px;color:#a7b0c0;line-height:1.75;margin:0 auto 10px;max-width:640px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.badges span{font-size:11px;color:#cfd6e4;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:4px 10px}
+.back{display:inline-block;font-size:12.5px;color:#9aa4b6;text-decoration:none}
+.sec{background:linear-gradient(165deg,rgba(31,37,49,.92),rgba(15,18,24,.92));border:1px solid #262d3a;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.sec h2{font-size:16px;color:#f5c542;margin:0 0 3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800}
+.sec .sub{font-size:12.5px;color:#8b93a1;margin:0 0 12px;line-height:1.65}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:9px}
+.card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:linear-gradient(170deg,#232936,#181c25);border:1px solid #2c3341;border-radius:14px;padding:11px;color:#e8ecf3;text-align:right;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;white-space:normal;flex:initial;font-family:inherit}
+.card:hover{border-color:rgba(245,197,66,.7);transform:translateY(-3px);box-shadow:0 14px 26px rgba(0,0,0,.45)}
+.card.sel{border-color:#f5c542;box-shadow:0 0 0 1px #f5c542 inset}
+.card .ico{font-size:23px;line-height:1.15}
+.card .nm{font-weight:800;font-size:14.5px;color:#fff}
+.card .ds{font-size:11.5px;color:#98a1b1;line-height:1.5}
+.card .bd{align-self:flex-start;margin-top:5px;font-size:10px;background:#f5c542;color:#111;border-radius:6px;padding:1px 7px;font-weight:800}
 .card .bd.d3{background:#8ab4f8}
-.chip{flex:0 0 auto;background:#20242d;color:#ccc;border:1px solid #2f3542;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:normal}
-.chip.on{background:#a5d6a7;color:#111;border-color:#a5d6a7;font-weight:bold}
-/* وصف اللعبة */
-.info{display:none;background:#171a21;border:1px solid #2a2f3a;border-radius:12px;padding:12px;margin:10px 0}
+textarea{width:100%;min-height:104px;border-radius:12px;border:1px solid #2c3341;background:#0f131a;color:#eef2f8;padding:12px;font-size:15.5px;font-family:inherit;line-height:1.7;resize:vertical}
+textarea:focus{outline:none;border-color:rgba(245,197,66,.65)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{flex:1 1 0;min-width:0;padding:12px 8px;border:0;border-radius:11px;background:#f5c542;font-weight:800;font-size:15px;color:#111;white-space:nowrap;font-family:inherit;cursor:pointer;transition:transform .12s,filter .12s}
+button:active{transform:scale(.98)}
+button:disabled{filter:grayscale(.5) brightness(.75);cursor:default}
+button.mode{background:#242a36;color:#c3cad8}button.mode.on{background:#a5d6a7;color:#111}
+button.s{background:#8ab4f8;color:#0b1220}button.g{background:#a5d6a7;color:#0b1220}
+button.primary{background:linear-gradient(180deg,#ffe07a,#f0b92a);color:#151515;font-weight:900;box-shadow:0 8px 18px rgba(240,185,42,.22)}
+button.primary:disabled{box-shadow:none}
+.chip{flex:0 0 auto;background:#20242d;color:#ccd3df;border:1px solid #2f3542;border-radius:20px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer}
+.chip.on{background:#a5d6a7;color:#111;border-color:#a5d6a7}
+.chip.q{background:#1b2130;border-color:#31405c;color:#bfd0ea;font-size:12.5px}
+.chip.q:hover{border-color:#5b8dd6}
+.quickbox{margin-top:10px;border-top:1px dashed #2a3140;padding-top:10px}
+.quickbox .lbl{font-size:12px;color:#8b93a1;margin-bottom:7px}
+.quick{display:flex;flex-wrap:wrap;gap:7px}
+.stagebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px}
+.stagebar .t{font-size:13px;color:#f5c542;font-weight:800}
+.stagebar button{flex:0 0 auto;padding:8px 12px;font-size:12.5px;background:#242a36;color:#cfd6e4}
+.pvwrap{position:relative;border:2px solid #2a2f3a;border-radius:14px;background:#07080b;overflow:hidden}
+iframe{width:100%;height:66vh;border:0;background:#0b0b0d;touch-action:none;display:block}
+.pvwrap:fullscreen{border-radius:0}
+.pvwrap:fullscreen iframe{height:100vh}
+pre{direction:ltr;text-align:left;background:#171a21;padding:10px;border-radius:10px;max-height:40vh;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all;display:none}
+#st{color:#f5c542;min-height:22px;font-size:13px;line-height:1.6;margin-top:4px}
+.info{display:none;background:#151922;border:1px solid #262d3a;border-radius:14px;padding:12px;margin:10px 0}
 .info h3{margin:0 0 6px;font-size:16px;color:#f5c542}
-.info .g{font-size:14px;line-height:1.7;margin:0 0 8px;color:#dfe3ea}
+.info .g{font-size:14px;line-height:1.75;margin:0 0 8px;color:#dfe3ea}
 .info .k{font-size:12px;color:#8b93a1;margin:8px 0 2px}
-.info ul{margin:2px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.7;color:#cfd5df}
-.info .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.info ul{margin:2px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.75;color:#cfd5df}
+.info .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .info .pill{font-size:11px;background:#232833;border:1px solid #333a47;color:#c7cedb;border-radius:20px;padding:3px 9px}
+@media(max-width:420px){.hero h1{font-size:22px}.cards{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}}
 </style></head><body>
-<h1>🎮 صانع الألعاب</h1>
-<p style="text-align:center;margin:0 0 8px"><a href="/">← رجوع للشات</a></p>
+<header class="hero">
+  <a class="back" href="/">← رجوع للشات</a>
+  <h1>🎮 صانع الألعاب</h1>
+  <p class="lead">اختار نوع اللعبة، اوصفها بالعربي، والريان يبنيها لك في لحظات — تلعبها هنا على طول، تعدّلها بالكلام، وتبعت لينك لأي حد يلعبها من غير حساب.</p>
+  <div class="badges"><span>7 أنواع ألعاب</span><span>تحكم لمس مريح</span><span>مستويات وصعوبة متدرجة</span><span>موسيقى ومؤثرات</span><span>مشاركة لينك بدون حساب</span><span>تحميل أوفلاين</span></div>
+</header>
 
-<div class="sec" id="egsec">
-  <h2>🇪🇬 عمل ألعاب مصرية</h2>
+<section class="sec">
+  <h2>🎯 اختار نوع اللعبة</h2>
+  <p class="sub">دوس على النوع وهيتكتب لك وصف جاهز — تقدر تعدّله أو تزوّد عليه براحتك.</p>
+  <div class="cards" id="gcards"></div>
+</section>
+
+<section class="sec" id="egsec">
+  <h2>🇪🇬 ألعاب مصرية جاهزة</h2>
   <p class="sub">ألعاب من شارعنا: الدائري، التوك توك، الميكروباص والحواري — دوس على أي لعبة وهتتعمل على طول وتلعبها هنا.</p>
   <div class="cards" id="egcards"></div>
-</div>
+</section>
 
-<div class="sec">
-  <h2>🎨 صانع الألعاب</h2>
-  <p class="sub">اوصف اللعبة اللي في دماغك — الريان يعملهالك وتلعبها هنا على طول، ولو عايز تغيّر أي حاجة اكتبها بالكلام.</p>
-  <textarea id="d" placeholder="مثال: لعبة صاروخ بيتفادى نيازك ويجمع نجوم، وكل نجمة بـ10 نقاط، والسرعة بتزيد كل شوية"></textarea>
+<section class="sec">
+  <h2>✨ اوصف لعبتك</h2>
+  <p class="sub">اكتب الفكرة بجملة أو اتنين — كل ما تحدد أكتر (الهدف، الأعداء، الصعوبة) اللعبة تطلع أحلى.</p>
+  <textarea id="d" placeholder="مثال: لعبة منصات بطل بيقفز فوق السطوح ويجمع عملات، وفيه أعداء بيمشوا على الأرض، وكل مرحلة أصعب من اللي قبلها"></textarea>
   <div class="row" style="margin-top:8px">
     <button type="button" id="egt" class="chip">🇪🇬 خلي الجو مصري</button>
     <button type="button" id="m2d" class="mode on">🎮 لعبة 2D</button>
     <button type="button" id="m3d" class="mode">🕹️ لعبة 3D</button>
   </div>
-  <div class="row"><button id="go">✨ اعمل اللعبة</button><button id="ed" class="s">✏️ عدّل بالكلام</button></div>
+  <div class="row"><button id="go" class="primary">✨ اعمل اللعبة</button><button id="ed" class="s">✏️ عدّل بالكلام</button></div>
   <div id="st"></div>
-</div>
+  <div class="quickbox">
+    <div class="lbl">⚡ تعديل سريع بالكلام — دوس وهيتنفّذ على اللعبة اللي قدامك:</div>
+    <div class="quick" id="quick"></div>
+  </div>
+</section>
 
-<iframe id="pv" sandbox="allow-scripts allow-modals"></iframe>
+<div class="stagebar"><span class="t">🖥️ اللعبة</span><button id="fs">⛶ شاشة كاملة</button></div>
+<div class="pvwrap" id="pvwrap"><iframe id="pv" sandbox="allow-scripts allow-modals"></iframe></div>
 
 <div id="info" class="info">
   <h3 id="if-t"></h3>
@@ -250,7 +285,7 @@ async function run(edit){
   $("go").disabled=true;$("ed").disabled=true;
   lastPrompt=d;
   try{
-    var r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:m3?"game3d":"game",description:d,code:edit?(m3&&cfg3d?JSON.stringify(cfg3d):code):""})});
+    var r=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:m3?"game3d":"game",description:d,genre:genreSel,code:edit?(m3&&cfg3d?JSON.stringify(cfg3d):code):""})});
     if(r.status===401){$("st").innerHTML="لازم تسجّل دخول الأول من <a href=\"/\">الصفحة الرئيسية</a>";$("go").disabled=false;$("ed").disabled=false;return;}
     var j=await r.json();
     if(j.config){
@@ -300,6 +335,91 @@ $("ed").onclick=function(){run(true);};
 $("newb").onclick=function(){code="";cfg3d=null;$("d").value="";$("pv").srcdoc="";$("code").textContent="";$("info").style.display="none";$("st").textContent="لعبة جديدة. اوصف اللي عايزه واضغط «اعمل اللعبة».";};
 $("dl").onclick=function(){if(!code){$("st").textContent="مفيش لعبة لسه";return;}var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/html"}));a.download="game.html";a.click();};
 $("sh").onclick=function(){$("code").style.display=$("code").style.display==="none"?"block":"none";};
+
+/* ================= أنواع الألعاب ================= */
+var GENRES=[
+ {g:"platformer",ico:"🏃",nm:"منصات",ds:"قفز على سطوح، عملات وأعداء",m3:false,
+  p:"لعبة منصات 2D: بطل بيجري ويقفز فوق سطوح ومنصات متحركة، بيجمع عملات، بيفادى أشواك وحفر وأعداء بيمشوا، وبيقفز فوقهم، وفي نهاية كل مرحلة بوابة بتفتح لما تلم الهدف. 5 مراحل كل واحدة أصعب، وآخر مرحلة زعيم. تحكم: جويستيك للحركة وزرار قفز كبير."},
+ {g:"racing",ico:"🏎️",nm:"سباق",ds:"سرعة، غرز، ولفّات على التراك",m3:true,
+  p:"لعبة سباق: بتسوق عربية على تراك فيه لفّات وعربيات تانية ومطبّات وزيت، بتاخد نيترو من الصناديق، وكل مرحلة 3 لفّات ومركزك ووقتك محسوبين. 3 مراحل بسرعة وصعوبة متزايدة. تحكم: جويستيك للتوجيه وزرّين بنزين وفرامل."},
+ {g:"shooter",ico:"🚀",nm:"تصويب",ds:"موجات أعداء وترقيات سلاح",m3:false,
+  p:"لعبة تصويب أركيد: بطلك في النص بيضرب أعداء بييجوا في موجات بأشكال مختلفة، بيلم ترقيات (رشاش، طلق منتشر، درع)، وكل 3 موجات زعيم. 5 موجات بصعوبة متزايدة وعدّاد نقاط وكومبو. تحكم: جويستيك للحركة وزرار ضرب كبير."},
+ {g:"puzzle",ico:"🧩",nm:"ألغاز",ds:"تفكير وسلاسل ومستويات",m3:false,
+  p:"لعبة ألغاز: شبكة مربعات بألوان، بتوصل 3 أو أكتر من نفس اللون عشان تنفجر وتجيب نقاط، وكل مستوى بيكبر ويصعب مع حركة محدودة. 5 مستويات، عدّاد حركات، وزرار إعادة سريع. تحكم: سحب بالإصبع على المربعات."},
+ {g:"chase",ico:"👻",nm:"مطاردة",ds:"اهرب من عدو أو طارده",m3:false,
+  p:"لعبة مطاردة: بطل بيهرب من أعداء بيطاردوه في متاهة فيها ممرات وأبواب ومخابئ، بيجمع مفاتيح وعملات، وعنده دَشة (Dash) بكولداون، وكل مرحلة الأعداء أكتر وأسرع. 5 مراحل. تحكم: جويستيك للحركة وزرار دَشة."},
+ {g:"towerdefense",ico:"🏰",nm:"دفاع عن برج",ds:"ابني أبراج وصدّ الموجات",m3:false,
+  p:"لعبة دفاع عن برج: مسار بيخرج منه أعداء رايحين لقاعدتك، بتحط 3 أنواع أبراج (سريع، انفجاري، بيبطّأ) على أماكن البناء بفلوس بتجمعها، بترقّي الأبراج أو تبيعها، وفيه زرار تسريع. 5 موجات على الأقل وآخرها زعيم. تحكم: دوس على مكان البناء واختار البرج."},
+ {g:"football",ico:"⚽",nm:"كورة",ds:"تسديد، حارس، وأهداف",m3:false,
+  p:"لعبة كورة: بتسدد الكورة على المرمى بتحكم في القوة والاتجاه، والحارس بيتحرك وبيتصدى، وكل مستوى الحارس أسرع والمرمى أصعب. عدّاد أهداف ومحاولات، و5 مستويات. تحكم: سحب بالإصبع لتحديد القوة والاتجاه."}
+];
+var genreSel="";
+function markGenre(){
+  Array.prototype.forEach.call(document.querySelectorAll("#gcards .card"),function(b){b.classList.toggle("sel",b.getAttribute("data-g")===genreSel);});
+}
+(function(){
+  var w=$("gcards");if(!w)return;
+  GENRES.forEach(function(g){
+    var b=document.createElement("button");
+    b.type="button";b.className="card";b.setAttribute("data-g",g.g);
+    b.innerHTML='<span class="ico">'+g.ico+'</span><span class="nm">'+g.nm+'</span><span class="ds">'+g.ds+'</span><span class="bd'+(g.m3?" d3":"")+'">'+(g.m3?"3D و2D":"2D")+'</span>';
+    b.onclick=function(){
+      genreSel=g.g;markGenre();$("d").value=g.p;setMode(!!g.m3);
+      $("d").scrollIntoView({behavior:"smooth",block:"center"});
+      $("st").textContent="نوع اللعبة: "+g.nm+" — عدّل الوصف لو عايز وبعدين اضغط «اعمل اللعبة».";
+      try{$("d").focus();}catch(e){}
+    };
+    w.appendChild(b);
+  });
+})();
+
+/* ================= تعديل سريع بالكلام ================= */
+var QUICK=[
+ {t:"⚡ أسرع",p:"خلي اللعبة أسرع: زوّد سرعة اللعب والحركة والعدّاد 30% وخلي الإيقاع أعلى، من غير ما تخرّب التوازن."},
+ {t:"🐢 أبطأ",p:"خلي اللعبة أبطأ وأهدى شوية عشان تبقى أسهل في التحكم، وقلل سرعة الأعداء."},
+ {t:"😌 سهّل",p:"سهّل اللعبة: قلل عدد الأعداء وصعوبتهم، وزوّد الصحة والفرص، وخلي المراحل تبدأ أهدى."},
+ {t:"🔥 صعّب",p:"صعّب اللعبة: زوّد سرعة الأعداء وعددهم، وقلل الصحة والفرص، وخلي كل مرحلة أصعب من اللي قبلها."},
+ {t:"👾 أعداء أكتر",p:"زود عدد الأعداء في كل مرحلة وخلّي ظهورهم أسرع، مع الحفاظ على عدالة اللعبة."},
+ {t:"🎨 خليها أخضر",p:"غيّر ألوان اللعبة كلها لتدرجات الأخضر (أخضر غامق للخلفية وأخضر فاتح للإضاءة)، مع الحفاظ على التباين والوضوح."},
+ {t:"🇪🇬 جوّ مصري",p:"خلي جو اللعبة مصري واضح: أسماء شوارع وأماكن مصرية على الكانفس، عمارات طوب أحمر وبلكونات ومآذن ولوحات محلات عربي، ونخل وتوك توك وميكروباصات، وإضاءة غروب دافية."},
+ {t:"🎵 موسيقى",p:"زوّد موسيقى خلفية بسيطة (لوب) مع مؤثرات صوتية أوضح، وزرار كتم يشتغل للاتنين."},
+ {t:"🗺️ مراحل أكتر",p:"خلي المراحل 5 مراحل بصعوبة متدرجة، وكل مرحلة بجو وهدف مختلف، وآخر مرحلة زعيم."},
+ {t:"📱 تحكم أسهل",p:"كبّر أزرار التحكم والجويستيك وخليهم في مكان مريح للإصبع، وزوّد حساسية الاستجابة."}
+];
+(function(){
+  var w=$("quick");if(!w)return;
+  QUICK.forEach(function(q){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip q";b.textContent=q.t;
+    b.onclick=function(){
+      $("d").value=q.p;
+      if(code){run(true);}
+      else{$("st").textContent="اكتب/اختار لعبة الأول، وبعد ما تتعمل دوس على التعديل ده تاني.";$("d").scrollIntoView({behavior:"smooth",block:"center"});}
+    };
+    w.appendChild(b);
+  });
+})();
+
+/* ================= شاشة كاملة ================= */
+(function(){
+  var b=$("fs"),w=$("pvwrap");
+  if(!b||!w)return;
+  b.onclick=function(){
+    try{
+      if(document.fullscreenElement){document.exitFullscreen();}
+      else if(w.requestFullscreen){w.requestFullscreen();}
+      else if(w.webkitRequestFullscreen){w.webkitRequestFullscreen();}
+      else{$("st").textContent="المتصفح ده مش بيدعم الشاشة الكاملة — كبّر الصفحة بإيدك.";}
+    }catch(e){}
+  };
+  document.addEventListener("fullscreenchange",function(){b.textContent=document.fullscreenElement?"✕ اقفل الشاشة الكاملة":"⛶ شاشة كاملة";});
+})();
+
+/* Ctrl+Enter = اعمل اللعبة */
+document.addEventListener("keydown",function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(!$("go").disabled)run(false);}
+});
+
 syncEg();
 </script><script src="/tour.js" defer></script>
 </body></html>
