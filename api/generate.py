@@ -876,6 +876,29 @@ class handler(BaseHTTPRequestHandler):
                 return self._send({"ok": True})
             except Exception:
                 return self._send({"error": "حصل خطأ، جرّب تاني"}, 500)
+        if act == "gpub":
+            try:
+                gcode = str(body.get("code", ""))
+                if len(gcode) < 200 or len(gcode) > 400000:
+                    return self._send({"error": "اللعبة مش جاهزة"}, 400)
+                if not (os.environ.get("KV_REST_API_URL") and os.environ.get("KV_REST_API_TOKEN")):
+                    return self._send({"error": "التخزين مش متظبط"}, 500)
+                gid = secrets.token_urlsafe(8).replace("-", "x").replace("_", "y")[:10]
+                self._kv(["SET", "game:" + gid, gcode, "EX", str(60 * 60 * 24 * 180)])
+                return self._send({"id": gid})
+            except Exception:
+                return self._send({"error": "مش قادر أحفظ اللعبة"}, 500)
+        if act == "gget":
+            try:
+                gid = re.sub(r"[^A-Za-z0-9]", "", str(body.get("id", "")))[:16]
+                if not gid:
+                    return self._send({"error": "لينك غلط"}, 400)
+                raw = self._kv(["GET", "game:" + gid])[0].get("result")
+                if not raw:
+                    return self._send({"error": "اللعبة مش موجودة أو انتهت"}, 404)
+                return self._send({"code": raw})
+            except Exception:
+                return self._send({"error": "مش قادر أحمّل اللعبة"}, 500)
         if act in ("game", "game3d"):
             _c, _m = gate(self.headers, "builder")
             if _c:
