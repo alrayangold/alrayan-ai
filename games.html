@@ -311,7 +311,16 @@ async function run(edit){
       }
       window.__retried=false;
       code=closeTags(j.code);cfg3d=null;
-      try{ showShare(location.origin+'/play.html#j='+await pack2d(code)); }catch(e5){}
+      try{
+        var _sh=null;
+        try{
+          var _pr=await fetch("/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"gpub",code:code})});
+          var _pj=await _pr.json();
+          if(_pj&&_pj.id)_sh=location.origin+"/play.html?g="+_pj.id;
+        }catch(e6){}
+        if(!_sh)_sh=location.origin+'/play.html#j='+await pack2d(code);
+        showShare(_sh);
+      }catch(e5){}
     } else {$("st").textContent=j.error||"حصل خطأ، جرّب تاني";$("go").disabled=false;$("ed").disabled=false;return;}
     $("pv").srcdoc=withGuard(code);$("code").textContent=code;
     showInfo(code);
