@@ -30,6 +30,69 @@ EGYPT_WORLD = (" EGYPTIAN SETTING (applies to ANY game type, not only driving ga
                "tuktuks, microbuses, old cars and trucks, potholes and speed bumps, broken pavements, traffic lights, Nile or bridge views, dust "
                "and warm sunset haze. ")
 
+GAME_EXTRAS = (
+    " TOUCH CONTROLS (mandatory, judge this hard): the game must feel built for a phone held with two thumbs. Movement uses a smooth "
+    "ANALOG VIRTUAL JOYSTICK on the left: the knob follows the finger with a max travel radius, a ~12% dead zone, and the stick appears "
+    "wherever the thumb lands inside the left half of the screen (dynamic stick), never a fixed tiny dpad. Actions use BIG round buttons "
+    "(at least 72x72 CSS px, 88px for the main action) in the bottom-right corner with icons, a clear pressed state, 40ms visual feedback "
+    "and generous hit areas; every control fires on touchstart (pointerdown), not click, so there is zero lag. Keep controls inside "
+    "safe-area insets (env(safe-area-inset-*)), clear of the HUD, and support multi-touch (move and jump/fire at the same time). "
+    "Keyboard equivalents for desktop (arrows/WASD, space, shift). touch-action:none on the play area, no page scroll, no double-tap zoom. "
+    "LEVELS AND DIFFICULTY (mandatory): 5 stages with a real difficulty curve (3 fully working stages is acceptable if the output limit gets tight) - stage 1 teaches one mechanic, each later stage adds exactly "
+    "one new threat or mechanic (faster enemies, a new hazard, a moving platform, a second enemy type), and the last stage ends with a boss "
+    "or a final challenge. Show a stage-intro card with the stage number, name and the new mechanic, a per-stage progress bar or goal "
+    "counter, and an unlock/upgrade between stages (extra heart, faster fire, shield, double jump). Losing restarts the current stage "
+    "instantly with one tap on «إعادة», never from stage 1, and best score/progress persists in localStorage. "
+    "SCORING (mandatory): a score counter with a combo multiplier that decays, floating +N popups, and a star rating or rank at the end "
+    "(«ممتاز / جيد / حاول تاني») plus the best score. "
+    "AUDIO (mandatory): WebAudio only, no files. Short synthesised SFX for jump, hit, pickup, explosion, level-up and game over, plus a "
+    "simple looping background MUSIC bed - an 8 to 16 step arpeggio or melody on a triangle/square oscillator over a soft bass pulse, at "
+    "low volume, changing key or tempo between stages. One mute button stops both music and SFX, its state is remembered in localStorage, "
+    "and audio starts only after the first user tap (autoplay policy). "
+    "PERFORMANCE (mandatory): hold about 60fps on a mid-range phone - cap devicePixelRatio at 2, pre-render sprites once, avoid creating "
+    "objects or gradients inside the frame loop, pool particles, pause the loop when the tab is hidden. "
+    "FINISH (mandatory): the file must end with </html> and run with zero console errors; wrap the frame loop in try/catch so one bad frame "
+    "never freezes the game. "
+)
+
+GENRE_BLUEPRINTS = {
+    "platformer": (
+        "2D PLATFORMER. Side-view level made of tiles: solid ground, floating and moving platforms, spikes, gaps, ladders, springs and "
+        "one-way ledges. Player physics: run acceleration with friction, variable-height jump (tap short, hold higher), coyote time ~100ms, "
+        "jump buffering, and a double jump only if it is unlocked. Enemies patrol and can be stomped from above; a side hit costs a heart. "
+        "Coins, checkpoints, and an exit gate per stage that opens when the stage goal (coins or keys) is met. 5 stages, boss on the last. "
+        "Camera follows horizontally with lerp and a little look-ahead."),
+    "racing": (
+        "RACER. Top-down or pseudo-3D track with lanes, corners, oil slicks, ramps and rival traffic. Car physics: acceleration, braking, "
+        "steering with grip and a slight drift, off-road slowdown, damage or time penalty on hard hits. Nitro refills from pickups and lasts "
+        "about two seconds. Each stage is 3 laps with a lap counter, race position and per-lap time; 3 stages with faster rivals and tighter "
+        "corners. A countdown start, speed lines and tyre skid marks sell the speed."),
+    "shooter": (
+        "ARCADE SHOOTER (top-down or side view). The player moves and fires; enemies arrive in waves with distinct patterns (straight dive, "
+        "zigzag, circling, shooter). Enemy bullets are readable and telegraphed. Power-ups: spread shot, rapid fire, shield, extra life. "
+        "Wave counter and score combo, a boss every third wave, 5 waves minimum with rising speed and enemy density."),
+    "puzzle": (
+        "PUZZLE. A grid or tile puzzle whose rule is learnable in five seconds (match 3 of a colour, slide tiles, connect pairs, or drop "
+        "blocks). Show the goal clearly, give an undo and a restart, count moves, and rate the level with 1-3 stars. 5 levels that grow in "
+        "size and constraints; early levels have no timer, later ones add a gentle limit. Satisfying pop/explode animation and sound on "
+        "every match, and cascades score extra."),
+    "chase": (
+        "CHASE / MAZE ESCAPE. A maze or arena with corridors, doors, hiding spots and obstacles. Enemies actively path toward the player "
+        "(simple greedy or BFS steering) and get faster each stage. The player has a dash with a cooldown, stamina that regenerates, and "
+        "collects keys or coins before reaching the exit; touching a pursuer costs a heart. 5 stages with more and faster pursuers and a "
+        "shrinking safe zone."),
+    "towerdefense": (
+        "TOWER DEFENSE. A path from a spawn gate to the player's base across a grid; build spots along the path. Three tower types with "
+        "clear roles (fast single-target, splash, slow field), each with 3 upgrade levels and a sell option, paid from gold earned per kill "
+        "and per wave. Wave counter with HP and speed scaling, a 2x speed button, base health hearts, and a boss on the last of 5 waves. "
+        "Show the next wave preview and the tower range circle while placing."),
+    "football": (
+        "FOOTBALL / SPORTS. Arcade shooting or match: drag to set power and curve with a visible aim arrow and power meter, a keeper who "
+        "dives with reaction time, defenders or moving targets in later levels, and a goal-mouth with net physics. Score and attempts "
+        "counters, 5 levels with a faster keeper and smaller target zones, crowd and stadium look, and a celebration animation on a goal."),
+}
+
+
 
 GAME_SYSTEM = ("You are a senior game developer AND a 2D game artist. Given a description (usually Arabic), produce ONE complete, "
                "self-contained HTML file: a browser game with real visual production value. Inline CSS and JavaScript only, NO "
@@ -64,7 +127,7 @@ GAME_SYSTEM = ("You are a senior game developer AND a 2D game artist. Given a de
                "SPRITE DETAIL (mandatory for 2D): never draw a final object as a flat filled rectangle. Pre-render every vehicle, character and prop into an offscreen canvas with layers: body base gradient (top lighter, bottom darker), roof/hood highlight, windshield glass with a diagonal light streak and a dark tint, chrome trim line along the side, wheels as dark tyres with a lighter rim circle and a hub dot, headlights as warm circles with a radial glow, brake lights red, and a soft elliptical shadow under the object. Blit these sprites each frame with rotation, scale and flip. " "SPRITE SAFETY (mandatory): create every offscreen sprite canvas at start and keep it in a variable; before every drawImage check the source is a real canvas or image (if(!sprite) fall back to filling a simple rounded shape) so a missing sprite can NEVER throw and stop the render loop. Wrap the render loop body in try/catch that logs once and keeps the loop alive. " "STREET DETAIL (mandatory): asphalt with noise grain and subtle cracks, lane paint with slight wear, kerb strips, building facades with window frames, balconies, AC units, satellite dishes and shop signs in real Arabic text, awnings, street lamps with warm glow cones, a distant skyline. " "CODE BUDGET: dense, complete, working code, roughly 600-900 lines, almost no comments. It MUST fit the output limit: if space "
                "runs short, drop an extra stage, never the art or the description block, and always finish with </html>. "
                "If the user gives existing game code and an edit request, return the full updated file with the requested change applied. "
-               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
+               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD + GAME_EXTRAS)
 
 
 GAME3D_SYSTEM = ("You are a senior 3D game developer and low-poly artist. Given a description (usually Arabic), produce ONE complete, "
@@ -90,7 +153,7 @@ GAME3D_SYSTEM = ("You are a senior 3D game developer and low-poly artist. Given 
                "dir=rtl). CODE BUDGET: dense, complete, working code, almost no comments; if space runs short drop an extra stage, never the "
                "art or the description block, and always finish with </html>. "
                "If the user gives existing game code and an edit request, return the full updated file with the requested change applied. "
-               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD)
+               "Output ONLY the HTML code, starting with <!DOCTYPE html>, no explanations, no markdown fences." + EGYPT_WORLD + GAME_EXTRAS)
 
 
 GAME3D_CFG_SYSTEM = ("أنت مصمم ألعاب 3D. هتاخد وصف لعبة بالعامية المصرية وترجّعه إعدادات JSON بس (مفيش كود خالص، مفيش شرح، JSON صالح بس). "
@@ -823,6 +886,10 @@ class handler(BaseHTTPRequestHandler):
                 gdesc = str(body.get("description", "")).strip()
                 if not gdesc:
                     return self._send({"error": "اكتب وصف اللعبة الأول"}, 400)
+                gsel = str(body.get("genre", "")).strip().lower()
+                if gsel in GENRE_BLUEPRINTS:
+                    gdesc = gdesc + ("\n\nGENRE BLUEPRINT (follow these mechanics exactly; if a 3D game was requested keep the same "
+                                     "mechanics and render them in 3D): " + GENRE_BLUEPRINTS[gsel])
                 if act == "game3d":
                     cfg = gen3dcfg(gdesc, str(body.get("code", "")))
                     log_event("game3d", gdesc)
