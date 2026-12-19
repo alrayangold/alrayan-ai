@@ -41,6 +41,17 @@ html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
   var raw=(location.hash||'').replace(/^#/,'');
   if(!raw) raw=new URLSearchParams(location.search).get('j')||'';
   if(raw.indexOf('j=')===0) raw=raw.slice(2);
+  if(!raw){
+    var gid=new URLSearchParams(location.search).get('g')||'';
+    if(gid){
+      document.getElementById('l').style.display='none';
+      fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'gget',id:gid})})
+        .then(function(r){return r.json()})
+        .then(function(j){ if(j&&j.code){ show(j.code); } else { fail(); } })
+        .catch(fail);
+      return;
+    }
+  }
   if(!raw){ fail(); return; }
   if(raw.indexOf('z.')===0){
     if(!window.DecompressionStream){ fail(); return; }
