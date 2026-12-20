@@ -1231,3 +1231,16 @@ GENRE_BLUEPRINTS["racing"] = GENRE_BLUEPRINTS["racing"] + (
     "is readable - the car must never sit on a flat empty background. The camera follows the car with a slight lag, a big labelled "
     "hold-to-accelerate pedal is always visible, and the speed readout and lap timer run from the first frame of the race."
 )
+
+
+_OVERLAY_SAFETY = (
+    " OVERLAY AND TEXT SAFETY (mandatory, this was the bug in the last batch): any stage-intro card, world title or «المرحلة X» "
+    "banner drawn on the canvas must fade out and be removed after at most 1.2 seconds and must NEVER sit over the play area while the "
+    "player is moving - put it in a corner band or fade it completely. Never draw stage titles, hints or description text on top of the "
+    "playfield during play. Every DOM lookup must be null-safe (var el=document.getElementById('x'); if(el) ...) and every classList, "
+    "style or addEventListener call must be guarded, so a missing element can never throw and stop the game. After clicking start the "
+    "console must stay clean for 10 seconds of play, with zero uncaught errors."
+)
+GAME_SYSTEM = GAME_SYSTEM + _OVERLAY_SAFETY
+GAME3D_SYSTEM = GAME3D_SYSTEM + _OVERLAY_SAFETY
+GAME_EXTRAS = GAME_EXTRAS + _OVERLAY_SAFETY
