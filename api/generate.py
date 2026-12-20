@@ -1244,3 +1244,27 @@ _OVERLAY_SAFETY = (
 GAME_SYSTEM = GAME_SYSTEM + _OVERLAY_SAFETY
 GAME3D_SYSTEM = GAME3D_SYSTEM + _OVERLAY_SAFETY
 GAME_EXTRAS = GAME_EXTRAS + _OVERLAY_SAFETY
+
+
+_IDENT = {
+ "platformer": " VISUAL IDENTITY: sunny Egyptian street-side platformer - warm sunset palette, red-brick buildings with balconies, laundry lines, satellite dishes, dust motes in the light, silhouetted rooftops; the hero is a small bold silhouette with a bright accent scarf. DEPTH: coins and keys with a per-stage goal, a mid-stage miniboss, a shop or upgrade between stages (double jump, extra heart, faster run), and enemies that react (jumpers, shielded walkers, flyers that dive).",
+ "racing": " VISUAL IDENTITY: neon night Cairo street race - dark asphalt with glowing lane paint, sodium street lamps with light pools, neon shop signs, speed streaks, headlight cones; rivals are bright distinct cars with tail-light trails. DEPTH: 3 laps with a lap-time target, overtake bonus, nitro pickups, damage that slows you, and a part upgrade between races (tyres, engine, nitro tank).",
+ "shooter": " VISUAL IDENTITY: arcade space shooter over an Egyptian skyline at night - a dark navy void with a parallax city glow along the bottom, neon bullets, glowing enemies with rim light, star streaks. DEPTH: weapon levels that visibly grow, enemy formations, a boss with phases, a shield meter and an upgrade pick between waves.",
+ "puzzle": " VISUAL IDENTITY: jewel-bright Egyptian match-3 - a deep indigo board, tiles like polished faience and gold, hieroglyph faces, glowing pops and light streaks on a match, a soft glow behind the selected tile. DEPTH: objectives per level (score, clear X of a colour, break a blocker), blockers and locked tiles, a power meter that fills and fires a special, and a bonus star for beating the move target.",
+ "chase": " VISUAL IDENTITY: tense moonlit alley chase - deep blue-black walls, warm lantern pools, wet stone reflections, a fog haze, a bright player silhouette with a trailing light and guards with red vision cones. DEPTH: patrol and hunting guards with vision cones and a hearing radius, a dash with a cooldown, hiding spots, keys and a locked exit, and a speed upgrade between stages.",
+ "towerdefense": " VISUAL IDENTITY: clean tactical map of an Egyptian delta road at dusk - warm sand ground, a clearly marked enemy path, teal and gold towers with glow, projectile tracers, a crisp icon HUD. DEPTH: three tower roles with 3 upgrades and a sell option, wave preview, a 2x speed button, a boss wave, and gold that carries into the next stage.",
+ "football": " VISUAL IDENTITY: packed Egyptian stadium at night - a floodlit green pitch with mowing stripes, a net with real depth, a glowing ball trail, a diving keeper, and a crowd rendered as animated dots and banners. DEPTH: power and curve aiming, defenders that move, a keeper who learns your side, target zones for bonus points, and a shot upgrade between levels."
+}
+for _k, _v in _IDENT.items():
+    GENRE_BLUEPRINTS[_k] = GENRE_BLUEPRINTS.get(_k, "") + _v
+
+_STORE_FEEL = (
+    " STORE-QUALITY FEEL (the user asked for a game that looks like it came from an app store): every touch, tap and key press gives "
+    "instant feedback within one frame (button press state, sound, particle, tiny scale pop); every state change has a transition "
+    "(a 200-400ms fade or slide), never an abrupt swap; a proper win screen with stars, score, best and «المرحلة التالية», and a proper "
+    "lose screen with «حاول تاني»; a pause overlay; and a small progress bar or stage dots. Polish the first five seconds: an animated "
+    "title, a living background behind the menu, and a play button that pulses once. Keep it cheap: CSS and 2D canvas only, no "
+    "shadowBlur in the loop, and the file must still generate in under 60 seconds."
+)
+GAME_SYSTEM = GAME_SYSTEM + _STORE_FEEL
+GAME_EXTRAS = GAME_EXTRAS + _STORE_FEEL
