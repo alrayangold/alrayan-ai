@@ -428,6 +428,19 @@ var QUICK=[
   document.addEventListener("fullscreenchange",function(){b.textContent=document.fullscreenElement?"✕ اقفل الشاشة الكاملة":"⛶ شاشة كاملة";});
 })();
 
+/* جسر حفظ التقدم: اللعبة بتشتغل في إطار معزول فمفيش localStorage، فالخزن هنا */
+(function(){
+  var KEY="alr_gp:studio";
+  var frame=document.getElementById("pv");
+  function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  window.addEventListener("message",function(ev){
+    var d=ev.data; if(!d||typeof d!=="object"||!d.alr) return;
+    if(frame&&ev.source!==frame.contentWindow) return;
+    if(d.alr==="gp_get"){ try{frame.contentWindow.postMessage({alr:"gp",data:get()},"*")}catch(e){} }
+    else if(d.alr==="gp_set"){ try{ if(typeof d.data==="string") localStorage.setItem(KEY,d.data) }catch(e){} }
+  });
+})();
+
 /* Ctrl+Enter = اعمل اللعبة */
 document.addEventListener("keydown",function(e){
   if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();if(!$("go").disabled)run(false);}
