@@ -117,6 +117,7 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
     <button class="btn gold" id="btn1">لاعب واحد</button>
     <button class="btn" id="btn2">اتنين على نفس الموبايل</button>
     <div id="wstrip"></div>
+    <p class="sub bestline" id="bestLine"></p>
     <button class="btn room" id="btnRoom">غرفة أونلاين مع صحابك</button>
     <ul class="tips">
       <li>دوس على الدرون على طول، كل ضغطة بتتحسب في الدقة.</li>
@@ -421,6 +422,7 @@ function placeGameButtons(){
   }
 }
 function startGame(m){
+  if(state === 'play' || state === 'countdown') return;
   mode = m;
   resetPlayers();
   $('startScreen').classList.add('hidden');
@@ -514,6 +516,7 @@ function shootOld(p, lx, ly){
     burst(p, t.x, t.y, t.small ? 9 : 12, t.small ? '#f6c65b' : '#39e6ff');
     p.targets.splice(best,1);
     sndZap();
+    sndBoom();
     buzz(12);
     if(p.hitsLvl >= 8){
       p.hitsLvl = 0;
@@ -537,13 +540,14 @@ var WEAPONS = [
   { id:'laser', name:'ليزر', rate:.12, dmg:.5, mag:70, reload:2.3, auto:true, spread:0, hitMul:1.15, beam:true, pts:'شعاع مستمر بذخيرة بتنقص', col:'#39e6ff', unlock:{level:4, points:1600} }
 ];
 var PROFILE_KEY = 'laserProfile_v1';
-var profile = { total:0, best:1, weapon:'pistol' };
+var profile = { total:0, best:1, bestScore:0, weapon:'pistol' };
 
 function loadProfile(){
   try{
     var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {};
     profile.total = Math.max(0, p.total || 0);
     profile.best = Math.max(1, p.best || 1);
+    profile.bestScore = Math.max(0, p.bestScore || 0);
     profile.weapon = p.weapon || 'pistol';
   }catch(e){}
   if(weaponIndex(profile.weapon) < 0) profile.weapon = 'pistol';
@@ -593,6 +597,8 @@ function renderWeapons(){
       updateSwapLabel();
     });
   }
+  var bl = $('bestLine');
+  if(bl) bl.innerHTML = 'أعلى نتيجة: <b>' + profile.bestScore + '</b> • إجمالي نقاطك: ' + profile.total + ' • مستواك: ' + profile.best;
   updateSwapLabel();
 }
 function updateSwapLabel(){
@@ -646,6 +652,9 @@ function sndReload(){
   setTimeout(function(){ tone(520,320,.08,'triangle',.07); }, 120);
 }
 function sndEmpty(){ tone(160,120,.06,'square',.07); }
+function sndBoom(){ tone(190,55,.20,'sawtooth',.15); noiseBurst(.20,.15,800); }
+function sndOver(){ tone(520,170,.32,'triangle',.12); setTimeout(function(){ tone(390,130,.42,'triangle',.11); },210); }
+function sndRecord(){ tone(660,880,.11,'triangle',.12); setTimeout(function(){ tone(880,1320,.18,'triangle',.12); },130); }
 
 /* ---------- الطلق ---------- */
 function fireAt(p, lx, ly){
@@ -683,6 +692,7 @@ function fireAt(p, lx, ly){
       p.combo++;
       burst(p, t.x, t.y, t.heavy ? 16 : (t.small ? 9 : 12), t.heavy ? '#ff8a5c' : (t.small ? '#f6c65b' : '#39e6ff'));
       p.targets.splice(best,1);
+      sndBoom();
       buzz(12);
       if(p.hitsLvl >= 8){
         p.hitsLvl = 0;
@@ -1159,7 +1169,7 @@ function endGame(){
   clearInterval(hudTimer);
   var p1 = players[0], p2 = players[1];
   var acc1 = p1.shots ? Math.round(p1.hits/p1.shots*100) : 0;
-  var html = '';
+  var html = '', isRec = false;
   if(mode === 'duo'){
     var acc2 = p2.shots ? Math.round(p2.hits/p2.shots*100) : 0;
     html = '<div>اللاعب الأول: <b>'+p1.score+'</b> نقطة • دقة '+acc1+'% • مستوى '+p1.level+'</div>' +
@@ -1168,11 +1178,13 @@ function endGame(){
     $('overWin').textContent = win;
     $('overTitle').textContent = 'خلص الوقت';
   } else {
+    isRec = p1.score > profile.bestScore && p1.score > 0;
     html = '<div>النقاط: <b>'+p1.score+'</b></div>' +
            '<div>الدقة: '+acc1+'% • المستوى: '+p1.level+'</div>' +
-           '<div>درونات ضربتها: '+p1.hits+' • هربت: '+p1.escaped+'</div>';
-    $('overWin').textContent = p1.score >= 250 ? 'لعب نضيف!' : '';
-    $('overTitle').textContent = 'خلص الوقت';
+           '<div>درونات ضربتها: '+p1.hits+' • هربت: '+p1.escaped+'</div>' +
+           '<div>أعلى نتيجة: <b>'+Math.max(profile.bestScore, p1.score)+'</b></div>';
+    $('overWin').textContent = isRec ? 'رقم قياسي جديد! 🏆' : (p1.score >= 250 ? 'لعب نضيف!' : '');
+    $('overTitle').textContent = isRec ? 'رقم قياسي جديد' : 'خلص الوقت';
   }
   $('overRes').innerHTML = html;
   $('overScreen').classList.remove('hidden');
@@ -1187,10 +1199,13 @@ function endGame(){
   if(!roomMode || p1.score > 0){
     profile.total += p1.score;
     if(p1.level > profile.best) profile.best = p1.level;
+    if(p1.score > profile.bestScore) profile.bestScore = p1.score;
     saveProfile();
   }
   renderWeapons();
   if(raf){ cancelAnimationFrame(raf); raf = 0; }
+  if(isRec) sndRecord(); else sndOver();
+  renderWeapons();
   stopCamera();
 }
 
@@ -1284,9 +1299,15 @@ window.addEventListener('resize', function(){
   if(state === 'idle'){ ctx.clearRect(0,0,W,H); }
 });
 window.addEventListener('orientationchange', function(){ setTimeout(resize, 250); });
+var paused = false;
 document.addEventListener('visibilitychange', function(){
   if(document.hidden && (state === 'play' || state === 'countdown')){
-    endGame();
+    paused = true;
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+  } else if(!document.hidden && paused){
+    paused = false;
+    lastT = 0;
+    if(!raf && (state === 'play' || state === 'countdown')) raf = requestAnimationFrame(frame);
   }
 });
 
