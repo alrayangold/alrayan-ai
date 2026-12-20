@@ -1286,3 +1286,21 @@ _SELFCHECK = (" SELF-CHECK BEFORE YOU ANSWER (mandatory, do it silently - never 
 GAME_SYSTEM = GAME_SYSTEM + _ACCEPTANCE + _SELFCHECK
 GAME3D_SYSTEM = GAME3D_SYSTEM + _ACCEPTANCE + _SELFCHECK
 GAME_EXTRAS = GAME_EXTRAS + _ACCEPTANCE + _SELFCHECK
+
+
+_START_FLOW_CODE = (
+    " START FLOW REFERENCE IMPLEMENTATION (copy this pattern exactly - a broken start button is the single most common failure "
+    "in this project): <div id=\"startScreen\" class=\"screen\"><h1>اسم اللعبة</h1><button id=\"startBtn\">ابدأ</button></div> ... "
+    "var startScreen=document.getElementById('startScreen'); var state='menu'; "
+    "function beginPlay(){ document.querySelectorAll('.screen').forEach(function(s){s.style.display='none';s.classList.add('hidden');}); "
+    "state='play'; last=performance.now(); requestAnimationFrame(loop); } "
+    "document.getElementById('startBtn').addEventListener('pointerdown',function(e){e.preventDefault();beginPlay();}); "
+    "RULES: (1) beginPlay hides the start screen AND every other screen (stage select, pause, win, lose) in one call; "
+    "(2) it sets the state to play and starts the loop with requestAnimationFrame if the loop is not already running; "
+    "(3) the very first loop frame draws the whole level (map, road, board, actors) - never an empty frame; "
+    "(4) if there is a stage-select screen, choosing a stage calls the SAME beginPlay; there must be exactly one function that "
+    "starts play, and every button routes through it; (5) bind on pointerdown AND click so a synthetic click cannot be missed."
+)
+GAME_SYSTEM = GAME_SYSTEM + _START_FLOW_CODE
+GAME3D_SYSTEM = GAME3D_SYSTEM + _START_FLOW_CODE
+GAME_EXTRAS = GAME_EXTRAS + _START_FLOW_CODE
