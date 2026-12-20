@@ -1201,3 +1201,33 @@ class handler(BaseHTTPRequestHandler):
             self._send({"error": "خطأ من خدمة الذكاء الاصطناعي (%s)" % e.code}, 502)
         except Exception:
             self._send({"error": "حصل خطأ أو الطلب أخد وقت طويل، جرّب وصف أبسط"}, 500)
+
+
+_POLISH_V3 = (
+    " POLISH PASS (mandatory - the user judged the last batch and asked for MORE): "
+    "MOTION FEEL: run physics on a fixed timestep (accumulator, dt clamped to 33ms); accelerate and decelerate with easing instead of "
+    "instant velocity changes; the camera follows with a spring/lerp and look-ahead and never snaps; animate idle states (breathing, "
+    "bobbing, wheel spin, flame flicker, blinking lights) so nothing on screen ever looks frozen. "
+    "BALANCE: the first 10 seconds of every stage are easy (few or no enemies, wide safe space), then difficulty ramps smoothly; never "
+    "spawn an enemy on top of the player or somewhere it cannot be dodged; every hazard has a telegraph (wind-up, flash, sound) at least "
+    "250ms before it can hurt; the player hitbox is slightly smaller than the sprite and pickup hitboxes slightly larger; health, "
+    "checkpoints or extra lives are generous enough that one mistake never ends the run; a first-time player must be able to reach the "
+    "stage goal. "
+    "COLOUR: build each world from ONE limited palette of 5-7 harmonious colours (base, shade, light, accent, hazard) plus white and "
+    "black; keep a single consistent light direction and use the light colour for highlights and the shade for shadows; avoid muddy or "
+    "oversaturated gradients and never let more than 3 hues fight on one screen; the player, hazards and pickups must be the "
+    "highest-contrast things on screen; the HUD sits on its own dark translucent bar with high-contrast text so it always reads. "
+    "VISIBLE DETAIL (judge this hard): a particle burst, a rising +N popup and a sound on every collect; a short trail or afterimage "
+    "behind fast objects; a stage-transition card (about 900ms slide or fade with world name, stage number and goal) before each stage and "
+    "a big «المرحلة X» title; ambient life in the background (flags, laundry, dust motes, water shimmer, birds, moving traffic); and a "
+    "distinct entrance for the boss. "
+)
+GAME_EXTRAS = GAME_EXTRAS + _POLISH_V3
+GAME_SYSTEM = GAME_SYSTEM + _POLISH_V3
+GAME3D_SYSTEM = GAME3D_SYSTEM + _POLISH_V3
+GENRE_BLUEPRINTS["racing"] = GENRE_BLUEPRINTS["racing"] + (
+    " THE TRACK MUST ALWAYS BE VISIBLE: draw a wide road surface in a colour clearly different from the background, dashed centre lane "
+    "markings, kerbs or edges, scenery strips on both sides (buildings, palms, barriers, crowd) and something that scrolls past so speed "
+    "is readable - the car must never sit on a flat empty background. The camera follows the car with a slight lag, a big labelled "
+    "hold-to-accelerate pedal is always visible, and the speed readout and lap timer run from the first frame of the race."
+)
