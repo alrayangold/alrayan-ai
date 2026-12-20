@@ -721,58 +721,64 @@ function updateWeapon(p, dt){
 function drawWeapon(p, now){
   var w = WEAPONS[p.w];
   var g = ctx, b = p.base;
-  var s = clamp(p.rect.w/330, .95, 1.5);
+  var s = clamp(p.rect.w/320, 1.0, 1.55);
   var aimx = p.aim ? (p.aim.x - b.x) : 0;
-  var tilt = clamp(aimx / Math.max(1, p.rect.w) * .6, -.4, .4);
+  var tilt = clamp(aimx / Math.max(1, p.rect.w) * .55, -.35, .35);
   g.save();
-  g.translate(b.x, b.y + 16);
+  g.translate(b.x, b.y + 18);
   g.rotate(tilt);
   g.scale(s, s);
-  g.lineWidth = 2;
-  g.strokeStyle = 'rgba(246,198,91,.85)';
-  g.fillStyle = '#141a24';
+  g.lineWidth = 1.8;
+  g.strokeStyle = 'rgba(246,198,91,.9)';
+  g.fillStyle = '#161d28';
   var muzzleY = -40;
+  function box(x, y, ww, hh){
+    g.beginPath();
+    g.rect(x, y, ww, hh);
+    g.fill(); g.stroke();
+  }
   if(w.id === 'pistol'){
-    g.beginPath(); g.moveTo(-11,20); g.lineTo(-7,-4); g.lineTo(7,-4); g.lineTo(10,20); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(-9,-4); g.lineTo(-9,-34); g.lineTo(9,-34); g.lineTo(9,-4); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#1f2733'; g.fillRect(-3.5,-44,7,11);
-    g.strokeStyle = 'rgba(246,198,91,.5)'; g.strokeRect(-3.5,-44,7,11);
-    muzzleY = -44;
+    g.beginPath(); g.moveTo(-14,28); g.lineTo(-8,2); g.lineTo(8,2); g.lineTo(13,28); g.closePath(); g.fill(); g.stroke();
+    box(-9,-20,18,22);
+    box(-11,-38,22,18);
+    g.fillStyle = '#0d1219'; box(-4,-50,8,13);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(-8,-36,16,3);
+    muzzleY = -50;
   } else if(w.id === 'smg'){
-    g.beginPath(); g.moveTo(-13,22); g.lineTo(-9,-2); g.lineTo(9,-2); g.lineTo(12,22); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(-12,-2); g.lineTo(-11,-40); g.lineTo(11,-40); g.lineTo(12,-2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#1f2733'; g.fillRect(-4,-54,8,15);
-    g.fillRect(-20,-26,10,20);
-    g.strokeStyle = 'rgba(246,198,91,.5)'; g.strokeRect(-4,-54,8,15); g.strokeRect(-20,-26,10,20);
-    muzzleY = -54;
+    g.beginPath(); g.moveTo(-15,28); g.lineTo(-9,4); g.lineTo(9,4); g.lineTo(14,28); g.closePath(); g.fill(); g.stroke();
+    box(-11,-24,22,28);
+    box(-4,-46,8,22);
+    g.fillStyle = '#0d1219'; box(-22,-14,11,26);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(-9,-22,18,3);
+    muzzleY = -46;
   } else if(w.id === 'sniper'){
-    g.beginPath(); g.moveTo(-12,22); g.lineTo(-9,-2); g.lineTo(9,-2); g.lineTo(12,22); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(-10,-2); g.lineTo(-9,-52); g.lineTo(9,-52); g.lineTo(10,-2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#1f2733'; g.fillRect(-3,-72,6,21);
-    g.strokeStyle = 'rgba(246,198,91,.6)'; g.strokeRect(-3,-72,6,21);
-    g.strokeRect(-8,-44,16,11);
-    g.beginPath(); g.moveTo(-14,-2); g.lineTo(-20,16); g.moveTo(14,-2); g.lineTo(20,16); g.stroke();
-    muzzleY = -72;
+    g.beginPath(); g.moveTo(-16,30); g.lineTo(-9,4); g.lineTo(9,4); g.lineTo(15,30); g.closePath(); g.fill(); g.stroke();
+    box(-9,-26,18,30);
+    g.fillStyle = '#0d1219'; box(-3,-74,6,48);
+    box(-10,-52,20,12);
+    g.strokeStyle = 'rgba(246,198,91,.55)';
+    g.beginPath(); g.moveTo(-14,4); g.lineTo(-22,22); g.moveTo(14,4); g.lineTo(22,22); g.stroke();
+    g.strokeStyle = 'rgba(246,198,91,.9)';
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(-7,-24,14,3);
+    muzzleY = -74;
   } else {
-    g.beginPath(); g.moveTo(-12,22); g.lineTo(-9,-2); g.lineTo(9,-2); g.lineTo(12,22); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(-10,-2); g.lineTo(-8,-34); g.lineTo(8,-34); g.lineTo(10,-2); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(57,230,255,.9)';
-    g.beginPath(); g.arc(0,-38,5.5,0,TAU); g.fill();
-    g.strokeStyle = 'rgba(57,230,255,.55)';
-    g.beginPath(); g.arc(0,-38,10,0,TAU); g.stroke();
+    g.beginPath(); g.moveTo(-14,28); g.lineTo(-9,4); g.lineTo(9,4); g.lineTo(13,28); g.closePath(); g.fill(); g.stroke();
+    box(-10,-24,20,28);
+    g.strokeStyle = 'rgba(57,230,255,.9)';
+    g.beginPath(); g.arc(0,-34,9,0,TAU); g.stroke();
+    g.fillStyle = 'rgba(57,230,255,.95)';
+    g.beginPath(); g.arc(0,-34,4.5,0,TAU); g.fill();
     g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = .55;
-    g.drawImage(glowCyan, -18, -56, 36, 36);
+    g.globalAlpha = .6;
+    g.drawImage(glowCyan, -20, -54, 40, 40);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
-    muzzleY = -38;
+    muzzleY = -40;
   }
-  g.fillStyle = 'rgba(255,255,255,.10)';
-  g.fillRect(-2, -34, 2, 26);
   if(p.cool > 0 && p.cool > w.rate * .55){
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = .95;
-    g.drawImage(glowGold, -22, muzzleY - 22, 44, 44);
+    g.drawImage(glowGold, -24, muzzleY - 24, 48, 48);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
   }
