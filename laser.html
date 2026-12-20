@@ -267,7 +267,7 @@ function resize(){
 
 function setRect(p, rect, rot){
   p.rect = rect; p.rot = rot; p.active = true;
-  p.base = { x: rect.w/2, y: rect.h - Math.max(30, Math.min(52, rect.h*0.09)) };
+  p.base = { x: rect.w/2, y: rect.h - Math.max(26, Math.min(34, rect.h*0.06)) };
 }
 
 function layout(){
@@ -407,7 +407,7 @@ function placeGameButtons(){
   r1.classList.remove('hidden');
   if(mode === 'duo'){
     s1.style.cssText = 'top:52px;left:8px;right:auto;bottom:auto;transform:none';
-    r1.style.cssText = 'top:' + Math.round(H/2 - 62) + 'px;right:8px;left:auto;bottom:auto;transform:none';
+    r1.style.cssText = 'top:' + Math.round(H/2 - 72) + 'px;right:10px;left:auto;bottom:auto;transform:none';
     s2.classList.remove('hidden');
     r2.classList.remove('hidden');
     s2.style.cssText = 'bottom:52px;right:8px;top:auto;left:auto;transform:rotate(180deg)';
@@ -415,7 +415,7 @@ function placeGameButtons(){
     s2.textContent = '🔁 ' + WEAPONS[players[1].w].name;
   } else {
     s1.style.cssText = 'top:52px;left:8px;right:auto;bottom:auto;transform:none';
-    r1.style.cssText = 'bottom:64px;right:8px;top:auto;left:auto;transform:none';
+    r1.style.cssText = 'bottom:78px;right:10px;top:auto;left:auto;transform:none';
     s2.classList.add('hidden');
     r2.classList.add('hidden');
   }
@@ -721,18 +721,18 @@ function updateWeapon(p, dt){
 function drawWeapon(p, now){
   var w = WEAPONS[p.w];
   var g = ctx, b = p.base;
-  var s = clamp(p.rect.w/215, 1.25, 1.9);
+  var s = clamp(Math.min(p.rect.w/215, p.rect.h/300), 0.82, 1.7);
   var aimx = p.aim ? (p.aim.x - b.x) : 0;
   var tilt = clamp(aimx / Math.max(1, p.rect.w) * .55, -.35, .35);
   var glowImg = (w.id === 'smg' || w.id === 'laser') ? glowCyan : glowGold;
   g.save();
-  g.translate(b.x, b.y + 18);
+  g.translate(b.x, p.rect.h - 30*s);
   g.rotate(tilt);
   g.scale(s, s);
   /* هالة ناعمة حول السلاح */
   g.globalCompositeOperation = 'lighter';
   g.globalAlpha = .22 + (p.cool > 0 ? .30 : 0);
-  g.drawImage(glowImg, -52, -104, 104, 132);
+  g.drawImage(glowImg, -40, -96, 80, 120);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   g.lineWidth = 2;
@@ -841,7 +841,7 @@ function drawWeapon(p, now){
     g.globalCompositeOperation = 'source-over';
   }
   g.restore();
-  p.muzzle = { x: b.x, y: b.y + 14 + muzzleY * s };
+  p.muzzle = { x: b.x, y: p.rect.h - 30*s + muzzleY * s };
 }
 
 function updateHUD(p){
@@ -1098,14 +1098,26 @@ function drawCountdown(){
   ctx.textAlign = 'center';
   var n = Math.ceil(countdown);
   var frac = countdown - Math.floor(countdown);
-  ctx.globalAlpha = .35 + .65*frac;
-  ctx.fillStyle = '#f6c65b';
-  ctx.font = '800 ' + Math.round(Math.min(W,H)*0.22) + 'px "Segoe UI",Tahoma,sans-serif';
-  ctx.fillText(n > 0 ? String(n) : 'يلا', W/2, H/2 + Math.min(W,H)*0.08);
-  ctx.globalAlpha = .9;
-  ctx.fillStyle = '#cfe8f4';
-  ctx.font = '600 14px "Segoe UI",Tahoma,sans-serif';
-  ctx.fillText(mode === 'duo' ? 'كل واحد واخد نص الشاشة' : 'استعد', W/2, H/2 + Math.min(W,H)*0.16);
+  for(var k = 0; k < players.length; k++){
+    var p = players[k];
+    if(!p.active) continue;
+    var r = p.rect;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    ctx.translate(r.x, r.y);
+    if(p.rot){ ctx.translate(r.w, r.h); ctx.rotate(p.rot); }
+    var sz = Math.round(Math.min(r.w, r.h) * 0.26);
+    var cy = Math.round(r.h * 0.38);
+    ctx.globalAlpha = .35 + .65*frac;
+    ctx.fillStyle = '#f6c65b';
+    ctx.font = '800 ' + sz + 'px "Segoe UI",Tahoma,sans-serif';
+    ctx.fillText(n > 0 ? String(n) : 'يلا', r.w/2, cy);
+    ctx.globalAlpha = .92;
+    ctx.fillStyle = '#cfe8f4';
+    ctx.font = '600 ' + Math.round(Math.min(14, r.w*0.042)) + 'px "Segoe UI",Tahoma,sans-serif';
+    ctx.fillText(mode === 'duo' ? 'كل واحد واخد نص الشاشة' : 'استعد', r.w/2, cy + Math.round(sz*0.52));
+    ctx.restore();
+  }
   ctx.restore();
 }
 
