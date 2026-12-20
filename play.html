@@ -63,4 +63,20 @@ html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
     try{ show(new TextDecoder().decode(b64bytes(s2))); }catch(e){ fail(); }
   }
 })();
+</script>
+<script>
+/* جسر حفظ التقدم للعبة اللي جوه إطار معزول */
+(function(){
+  var gid="";
+  try{ gid=new URLSearchParams(location.search).get("g")||""; }catch(e){}
+  var KEY="alr_gp:"+(gid||"h");
+  var frame=document.getElementById("f");
+  function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  window.addEventListener("message",function(ev){
+    var d=ev.data; if(!d||typeof d!=="object"||!d.alr) return;
+    if(frame&&ev.source!==frame.contentWindow) return;
+    if(d.alr==="gp_get"){ try{frame.contentWindow.postMessage({alr:"gp",data:get()},"*")}catch(e){} }
+    else if(d.alr==="gp_set"){ try{ if(typeof d.data==="string") localStorage.setItem(KEY,d.data) }catch(e){} }
+  });
+})();
 </script></body></html>
