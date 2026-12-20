@@ -1366,3 +1366,7 @@ _TWO_PLAYER_GENRE = {
 }
 for _k, _v in _TWO_PLAYER_GENRE.items():
     GENRE_BLUEPRINTS[_k] = GENRE_BLUEPRINTS.get(_k, "") + _v
+
+GENRE_BLUEPRINTS["platformer"] = GENRE_BLUEPRINTS["platformer"] + (
+    " DRAW THE LEVEL IN BOTH HALVES: write the level drawing as one function drawWorld(ctx, state, camera) and call it once per half with that half own canvas, camera and hero - if the tiles, platforms, coins and enemies are drawn on only one canvas the other half stays empty and the game fails."
+)
