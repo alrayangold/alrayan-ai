@@ -1328,6 +1328,23 @@ _TWO_PLAYER = (
 GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER
 GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER
 
+_TWO_PLAYER_PAD = (
+    " TWO-PLAYER INPUT REFERENCE IMPLEMENTATION (copy this pattern exactly - a missing second-player pad is the single most common failure): "
+    "each half carries its own visible control pad inside it, for example <div id=\"p1pad\" class=\"pad\"><button data-k=\"left\">\u25c0</button><button data-k=\"right\">\u25b6</button><button data-k=\"act\">🔥</button></div> "
+    "and the same block with id=\"p2pad\" for the second player, plus a jump/fire/confirm button where the genre needs one. Style each pad position:absolute with a high z-index inside its own half: "
+    "in portrait #p1pad sits at the bottom of the TOP half and #p2pad at the bottom of the BOTTOM half; in landscape they sit at the bottom of the left and right halves. "
+    "Bind every pad button with pointerdown/pointerup/pointercancel/pointerleave that set that player's OWN input flags (inputs.p1 / inputs.p2) and never the other player's. "
+    "KEYBOARD: player 1 is w/a/s/d plus f (or space); player 2 is ArrowUp/ArrowLeft/ArrowRight/ArrowDown plus Enter. Never map a player to number keys. "
+    "MOVEMENT: player 1's update reads only inputs.p1 and player 2's update reads only inputs.p2 - pressing one pad must never move the other player. "
+    "DRAW: every frame each half draws its own complete scene (its own background, ground/road/board, actors and particles); an empty or single-colour half is a fail. "
+    "FIT: on a 360px-wide portrait phone each half is only about 180px tall, so keep the pads compact (about 44px buttons), half-transparent and never on top of the HUD line. "
+    "TWO-PLAYER SELF-CHECK BEFORE YOU ANSWER (silent, count each one in your code): (a) the 2P button starts the split layout and hides the start screen; (b) two separate canvases or two separate board copies exist and both draw every frame; "
+    "(c) two separate visible control pads exist, one inside each half; (d) player 1 input moves player 1 only and player 2 input moves player 2 only; (e) both score readouts exist and each changes only from that player's own actions; "
+    "(f) the end of the round shows the winner card with both scores and a working replay button. If any item is missing, add it before returning the file."
+)
+GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER_PAD
+GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER_PAD
+
 _TWO_PLAYER_GENRE = {
     "platformer": (" TWO-PLAYER PLATFORMER: each half shows the same stage with its own hero; both run and jump at the same time with their own controls; coins and keys count per player; a player who reaches the exit gate freezes in a \u00ab\u062e\u0644\u0635\u00bb pose while the other keeps playing; the round ends when both are done or the 90-second round timer runs out, and the player with more coins wins (on a tie, the one who finished first)."),
     "racing": (" TWO-PLAYER RACE: two independent roads in the two halves, each with its own car, lap counter and lap time; both race the same 3 laps simultaneously; the first to finish all laps wins, and if the 120-second round timer ends first the player with more completed laps wins (then the shorter lap time)."),
