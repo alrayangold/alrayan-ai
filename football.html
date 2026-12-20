@@ -55,9 +55,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05100b;color:#fff;
 .res b{color:#f6c65b}
 .win{font-size:15px;color:#9fe8bd;margin-bottom:12px;min-height:20px}
 
-.kick{position:fixed;z-index:8;width:78px;height:78px;border-radius:50%;border:2px solid rgba(246,198,91,.55);
+.kick{position:fixed;z-index:8;width:64px;height:64px;border-radius:50%;border:2px solid rgba(246,198,91,.55);
   background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a53a 60%,#a5711f);color:#231705;
-  font-size:15px;font-weight:800;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.45);
+  font-size:14px;font-weight:800;font-family:inherit;box-shadow:0 8px 18px rgba(0,0,0,.4);opacity:.92;
   display:flex;align-items:center;justify-content:center;touch-action:none}
 .kick:active{transform:scale(.95);background:radial-gradient(circle at 35% 30%,#fff6d6,#f2bd52 60%,#b8801f)}
 #kick1{right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
@@ -324,6 +324,8 @@ function layout(){
     view1 = { x:0, y:0, w:W, h:H, rot:0 };
     view2 = null;
   }
+  var half2 = (mode === 'duo') ? Math.round(H/2) : 0;
+  $('hud1').style.top = half2 + 'px';
   var k1 = $('kick1'), k2 = $('kick2');
   k1.style.right = '14px';
   k1.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 18px)';
@@ -725,12 +727,12 @@ function update(dt){
     stepBall(dt);
   } else if(phase === 'play'){
     timeLeft -= dt;
-    if(Math.hypot(ball.vx, ball.vy) < 30){ stuckT += dt; } else { stuckT = 0; }
+    var nearBall = Math.min(Math.hypot(P[0].x-ball.x, P[0].y-ball.y), Math.hypot(P[1].x-ball.x, P[1].y-ball.y));
+    if(Math.hypot(ball.vx, ball.vy) < 40 && nearBall < 95){ stuckT += dt; } else { stuckT = 0; }
     if(stuckT > 2.2){
       stuckT = 0;
       ball.x = PW/2; ball.y = PH/2; ball.vx = 0; ball.vy = 0;
       sndWhistle();
-      toast('الكورة رجعت للنص');
     }
     if(timeLeft <= 0){ timeLeft = 0; updateHud(); endMatch(); return; }
     if(netRole !== 'guest'){
