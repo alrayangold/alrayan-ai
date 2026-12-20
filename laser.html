@@ -435,6 +435,11 @@ function startGame(m){
   updateHUD(players[0]); updateHUD(players[1]);
   state = 'countdown';
   countdown = 3;
+  var pre = (mode === 'duo') ? 3 : 4;
+  for(var pi = 0; pi < 2; pi++){
+    if(!players[pi].active) continue;
+    for(var pj = 0; pj < pre; pj++) spawnTarget(players[pi]);
+  }
   placeGameButtons();
   updateSwapLabel();
   if(roomMode && lastRoom) renderRoom(lastRoom);
@@ -889,7 +894,7 @@ function updatePlayer(p, dt){
   var maxT = (mode === 'duo') ? 9 : 16;
   if(p.spawnT <= 0 && p.targets.length < maxT && entityCount() < 30){
     spawnTarget(p);
-    var base = Math.max(.34, 1.00 - p.level*.07);
+    var base = Math.max(.30, .80 - p.level*.06);
     p.spawnT = base * rnd(.75,1.3);
   }
 
