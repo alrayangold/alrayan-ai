@@ -133,7 +133,7 @@ var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 var W = 360, H = 640, DPR = 1;
 
 /* أرضية الملعب في وحدات عالم */
-var PW = 900, PH = 740, GW = 272, GD = 34;
+var PW = 820, PH = 900, GW = 272, GD = 32;
 var BR = 13, PR = 27, GKR = 18;
 var MATCH_TIME = (function(){
   var q = 0;
@@ -288,21 +288,39 @@ function drawGoalBox(g, y, dir){
 }
 function buildCrowd(){
   var c = document.createElement('canvas');
-  c.width = 360; c.height = 640;
+  c.width = 360; c.height = 720;
   var g = c.getContext('2d');
-  var sky = g.createLinearGradient(0,0,0,640);
-  sky.addColorStop(0,'#07130d'); sky.addColorStop(.5,'#0a1a12'); sky.addColorStop(1,'#040a07');
-  g.fillStyle = sky; g.fillRect(0,0,360,640);
-  var i;
-  for(i=0;i<420;i++){
-    var x = Math.random()*360, y = Math.random()*640;
-    g.fillStyle = 'rgba('+(120+Math.random()*120|0)+','+(140+Math.random()*90|0)+','+(120+Math.random()*90|0)+','+(0.03+Math.random()*0.07)+')';
-    g.fillRect(x,y,2,2);
+  var sky = g.createLinearGradient(0,0,0,720);
+  sky.addColorStop(0,'#04100c'); sky.addColorStop(.35,'#0a2118');
+  sky.addColorStop(.5,'#0d2a1d'); sky.addColorStop(1,'#04100c');
+  g.fillStyle = sky; g.fillRect(0,0,360,720);
+  /* مدرجات */
+  var i, j;
+  for(j=0;j<2;j++){
+    var y0 = j === 0 ? 40 : 520;
+    for(i=0;i<26;i++){
+      var yy = y0 + i*5;
+      for(var x=0;x<360;x+=4){
+        var a = 0.05 + Math.random()*0.14;
+        var r = 120 + Math.random()*120, gg = 130 + Math.random()*90, b = 110 + Math.random()*100;
+        g.fillStyle = 'rgba('+(r|0)+','+(gg|0)+','+(b|0)+','+a.toFixed(2)+')';
+        g.fillRect(x + (i%2)*2, yy, 2, 2);
+      }
+    }
   }
-  for(i=0;i<26;i++){
-    g.fillStyle = 'rgba(246,198,91,'+(0.03+Math.random()*0.06)+')';
-    g.beginPath(); g.arc(Math.random()*360, Math.random()*300, 22+Math.random()*40, 0, TAU); g.fill();
+  /* كشافات */
+  var fl = [[40,60],[320,60],[40,660],[320,660]];
+  for(i=0;i<fl.length;i++){
+    var gr = g.createRadialGradient(fl[i][0],fl[i][1],2,fl[i][0],fl[i][1],150);
+    gr.addColorStop(0,'rgba(255,250,220,.20)');
+    gr.addColorStop(1,'rgba(255,250,220,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(fl[i][0],fl[i][1],150,0,TAU); g.fill();
   }
+  /* ضوء على الملعب */
+  var mid = g.createRadialGradient(180,360,40,180,360,330);
+  mid.addColorStop(0,'rgba(120,255,190,.10)');
+  mid.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = mid; g.fillRect(0,0,360,720);
   crowdImg = c;
 }
 
@@ -514,6 +532,17 @@ function aiStep(dt){
       aiTgt.y = ball.y + (ny/nn)*(PR+BR+4);
     } else {
       aiTgt.x = ball.x; aiTgt.y = ball.y;
+    }
+    /* الكورة جنب خط المرمى برة القوس: قف ناحية الكورنر وزحلقها ناحية القوس */
+    if(ball.y > PH-120 && Math.abs(ball.x-PW/2) > GW/2-12){
+      var sgn = ball.x < PW/2 ? -1 : 1;
+      aiTgt.x = ball.x + sgn*(PR+BR+2);
+      aiTgt.y = ball.y - 8;
+    }
+    if(ball.y < 120 && Math.abs(ball.x-PW/2) > GW/2-12){
+      var sgn2 = ball.x < PW/2 ? -1 : 1;
+      aiTgt.x = ball.x + sgn2*(PR+BR+2);
+      aiTgt.y = ball.y + 8;
     }
   }
   var dx = aiTgt.x - me.x, dy = aiTgt.y - me.y, d = Math.hypot(dx,dy)||1;
