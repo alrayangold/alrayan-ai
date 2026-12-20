@@ -744,6 +744,14 @@ function draw(){
   }
   renderView(view1, 0);
   if(view2) renderView(view2, 1);
+  if(mode === 'duo'){
+    var mid = Math.round(H/2);
+    ctx.fillStyle = 'rgba(4,12,9,.96)';
+    ctx.fillRect(0, mid-6, W, 12);
+    ctx.strokeStyle = 'rgba(246,198,91,.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+  }
   ctx.restore();
 }
 
