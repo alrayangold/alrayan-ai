@@ -1370,3 +1370,9 @@ for _k, _v in _TWO_PLAYER_GENRE.items():
 GENRE_BLUEPRINTS["platformer"] = GENRE_BLUEPRINTS["platformer"] + (
     " DRAW THE LEVEL IN BOTH HALVES: write the level drawing as one function drawWorld(ctx, state, camera) and call it once per half with that half own canvas, camera and hero - if the tiles, platforms, coins and enemies are drawn on only one canvas the other half stays empty and the game fails."
 )
+
+_TWO_PLAYER_STACK = (
+    " PORTRAIT STACKING (mandatory): when the viewport is taller than it is wide the two halves are stacked vertically - the split container uses display:flex; flex-direction:column and each half flex:1 1 50%; min-height:0; width:100% - and only when the viewport is wider than tall do they sit side by side with flex-direction:row. A portrait phone must never receive two halves side by side, and the playfield must never end halfway down the screen."
+)
+GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER_STACK
+GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER_STACK
