@@ -55,6 +55,19 @@ box-shadow:0 10px 24px rgba(201,150,43,.28)}
 .res{margin:6px 0 4px;font-size:14px;line-height:2;color:#cfdcec}
 .res b{color:var(--gold);font-size:20px}
 .win{margin:8px 0 0;font-size:15px;color:#8ef0c4;font-weight:700}
+#liveBoard{position:fixed;top:56px;left:8px;right:8px;z-index:4;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:none}
+#liveBoard .pb{background:rgba(8,10,16,.78);border:1px solid rgba(57,230,255,.4);border-radius:999px;padding:4px 10px;font-size:12px;color:#cfe8f4}
+#liveBoard .pb.me{border-color:rgba(246,198,91,.75);color:#ffe9b8}
+.btn.room{background:linear-gradient(180deg,#123044,#0d1a26);border-color:rgba(57,230,255,.45);color:#d8f6ff}
+.field{display:block;width:100%;min-height:54px;margin:10px 0 0;border-radius:14px;border:1px solid rgba(255,255,255,.16);
+background:#0d1119;color:#fff;font-size:17px;font-family:inherit;text-align:center;padding:0 12px;outline:none}
+.field:focus{border-color:rgba(246,198,91,.6)}
+#codeInput{letter-spacing:6px;text-transform:uppercase}
+.plist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plist li{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:10px 14px;font-size:15px}
+.plist li b{color:var(--gold);font-size:17px}
+.code{font-size:34px;letter-spacing:10px;color:var(--gold);font-weight:800;margin:12px 0 2px;direction:ltr}
 #toast{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:8;max-width:88%;padding:9px 16px;border-radius:999px;
 background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;font-size:12.5px;text-align:center}
 </style>
@@ -84,9 +97,11 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
   <div class="card">
     <div class="badge">الريان AI</div>
     <h1>ليزر تاج</h1>
+    <p class="sub" id="camNote" style="display:none">الكاميرا مش متاحة على اللينك المحلي، شغالين بخلفية مرسومة.</p>
     <p class="sub">الدرونات بتطير قدامك والكاميرا هي الملعب. دوس على الدرون وضربه بالليزر قبل ما يهرب.</p>
     <button class="btn gold" id="btn1">لاعب واحد</button>
     <button class="btn" id="btn2">اتنين على نفس الموبايل</button>
+    <button class="btn room" id="btnRoom">غرفة أونلاين مع صحابك</button>
     <ul class="tips">
       <li>دوس على الدرون على طول، كل ضغطة بتتحسب في الدقة.</li>
       <li>كل ٨ إصابات بتفتح مستوى جديد والدرونات بتسرع.</li>
@@ -108,7 +123,29 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
   </div>
 </div>
 
+<div id="liveBoard" class="hidden"></div>
 <div id="toast" class="hidden"></div>
+
+<div class="screen hidden" id="roomScreen">
+  <div class="card">
+    <h2>غرفة أونلاين</h2>
+    <p class="sub" id="roomHint">اعمل غرفة وابعت الكود لصحابك، أو ادخل بكود عندك. كل واحد بيلعب على موبايله ونتايجكوا بتظهر لايف.</p>
+    <div id="roomEntry">
+      <input class="field" id="nameInput" maxlength="14" placeholder="اسمك" autocomplete="off">
+      <button class="btn gold" id="btnCreate">اعمل غرفة</button>
+      <input class="field" id="codeInput" maxlength="5" placeholder="كود الغرفة" autocomplete="off">
+      <button class="btn" id="btnJoin">ادخل بالكود</button>
+    </div>
+    <div id="roomLobby" class="hidden">
+      <div class="code" id="roomCode">-----</div>
+      <div class="sub" id="roomShare"></div>
+      <ul class="plist" id="roomList"></ul>
+      <button class="btn gold" id="btnStart">ابدأ اللعبة</button>
+      <button class="btn small" id="btnLeave">خروج من الغرفة</button>
+    </div>
+    <a class="link" id="roomBack">رجوع</a>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -272,6 +309,13 @@ function buzz(ms){ if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){
 function initCamera(){
   var v = $('cam');
   if(camOn && camStream) return Promise.resolve(true);
+  if(!window.isSecureContext){
+    v.style.display = 'none';
+    $('fallback').style.display = 'block';
+    var note = $('camNote');
+    if(note) note.style.display = 'block';
+    return Promise.resolve(false);
+  }
   return new Promise(function(resolve){
     var done = false;
     function fin(ok){ if(done) return; done = true; resolve(ok); }
@@ -327,7 +371,7 @@ function entityCount(){
 function resetPlayers(){
   for(var i=0;i<2;i++){
     var p = players[i];
-    p.score=0; p.hits=0; p.shots=0; p.level=1; p.hitsLvl=0; p.time=60; p.escaped=0;
+    p.score=0; p.hits=0; p.shots=0; p.level=1; p.hitsLvl=0; p.time=ROUND_SECONDS; p.escaped=0;
     p.targets.length=0; p.parts.length=0; p.marks.length=0; p.beams.length=0;
     p.spawnT=.3; p.flash=0; p.done=false; p.lvlMsg=0; p.combo=0;
   }
@@ -346,6 +390,7 @@ function startGame(m){
   updateHUD(players[0]); updateHUD(players[1]);
   state = 'countdown';
   countdown = 3;
+  if(roomMode && lastRoom) renderRoom(lastRoom);
   lastT = 0;
   if(!raf) raf = requestAnimationFrame(frame);
   clearInterval(hudTimer);
@@ -427,6 +472,7 @@ function shoot(p, lx, ly){
     sndMiss();
   }
   updateHUD(p);
+  if(roomMode && p === players[0]) queueRoomScore();
 }
 
 function updateHUD(p){
@@ -725,6 +771,8 @@ function endGame(){
   }
   $('overRes').innerHTML = html;
   $('overScreen').classList.remove('hidden');
+  $('liveBoard').classList.add('hidden');
+  if(roomMode){ roomDone(); showRoomResult(); }
   $('hud1').classList.add('hidden');
   $('hud2').classList.add('hidden');
   if(raf){ cancelAnimationFrame(raf); raf = 0; }
@@ -754,6 +802,7 @@ cv.addEventListener('touchstart', function(e){ if(e.cancelable) e.preventDefault
 
 function beginMode(m){
   if(state === 'play' || state === 'countdown') return;
+  roomMode = false;
   ensureAudio();
   var btn = (m === 'duo') ? $('btn2') : $('btn1');
   var old = btn.textContent;
@@ -767,8 +816,21 @@ function beginMode(m){
 
 $('btn1').addEventListener('click', function(){ beginMode('single'); });
 $('btn2').addEventListener('click', function(){ beginMode('duo'); });
-$('btnAgain').addEventListener('click', function(){ ensureAudio(); startGame(mode); });
+$('btnAgain').addEventListener('click', function(){
+  ensureAudio();
+  if(roomMode){
+    state = 'idle';
+    $('overScreen').classList.add('hidden');
+    $('roomScreen').classList.remove('hidden');
+    $('roomLobby').classList.remove('hidden');
+    $('roomEntry').classList.add('hidden');
+    ctx.clearRect(0,0,W,H);
+    return;
+  }
+  startGame(mode);
+});
 $('btnMode').addEventListener('click', function(){
+  if(roomMode){ roomMode = false; leaveRoom(); }
   state = 'idle';
   $('overScreen').classList.add('hidden');
   $('startScreen').classList.remove('hidden');
@@ -788,13 +850,244 @@ document.addEventListener('visibilitychange', function(){
   }
 });
 
+/* ---------- غرفة أونلاين ---------- */
+var WORKER_BASE = 'https://alrayan-laser-room.REPLACE.workers.dev';
+var LAN_RE = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/;
+var servedLocally = (location.protocol === 'file:') ||
+  /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ||
+  (location.protocol === 'http:' && LAN_RE.test(location.hostname));
+var ROOM_API = (servedLocally && location.protocol === 'http:') ? location.origin : WORKER_BASE;
+var room = { code:'', id:'', name:'', ws:null, players:{}, status:'lobby', hostId:null, winner:null, joined:false };
+var lastRoom = null;
+var roomMode = false;
+var ROUND_SECONDS = (function(){
+  var q = 0;
+  try { q = parseInt(new URLSearchParams(location.search).get('t') || '', 10); } catch(e) { q = 0; }
+  if(!q || isNaN(q)) q = 60;
+  return Math.max(10, Math.min(120, q));
+})();
+var lastScoreSent = 0;
+var shareUrl = '';
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function roomId(){
+  return 'p' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+}
+function myName(){
+  var v = ($('nameInput').value || '').trim();
+  if(v) return v.slice(0,14);
+  return 'لاعب';
+}
+function openRoomScreen(){
+  $('startScreen').classList.add('hidden');
+  $('overScreen').classList.add('hidden');
+  $('roomScreen').classList.remove('hidden');
+  if(!$('nameInput').value) $('nameInput').value = 'لاعب' + Math.floor(Math.random()*90 + 10);
+  var code = new URLSearchParams(location.search).get('r');
+  if(code && !room.code){
+    $('codeInput').value = code.toUpperCase().slice(0,5);
+    $('roomHint').textContent = 'الغرفة ' + code.toUpperCase() + ' — اكتب اسمك واضغط دخول.';
+  }
+}
+function createRoom(){
+  var name = myName();
+  fetch(ROOM_API + '/api/room', {
+    method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({name:name})
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(!d || !d.code) throw new Error('no code');
+    enterRoom(d.code, name);
+  }).catch(function(){
+    toast('مش قادر أفتح غرفة دلوقتي، جرب تاني');
+  });
+}
+function joinRoom(){
+  var code = ($('codeInput').value || '').trim().toUpperCase();
+  if(code.length !== 5){ toast('الكود ٥ حروف أو أرقام'); return; }
+  var name = myName();
+  fetch(ROOM_API + '/api/room/' + code).then(function(r){
+    if(!r.ok) throw new Error('404');
+    return r.json();
+  }).then(function(){
+    enterRoom(code, name);
+  }).catch(function(){
+    toast('مفيش غرفة بالكود ده');
+  });
+}
+function enterRoom(code, name){
+  room.code = code;
+  room.name = name;
+  if(!room.id) room.id = roomId();
+  $('roomEntry').classList.add('hidden');
+  $('roomLobby').classList.remove('hidden');
+  $('roomCode').textContent = code;
+  $('roomShare').innerHTML = 'بنجهز لينك الغرفة…';
+  if(servedLocally && location.protocol === 'http:'){
+    var base = location.origin;
+    fetch(ROOM_API + '/api/info').then(function(r){ return r.json(); }).then(function(d){
+      var lan = (d && d.lan && d.lan.length) ? d.lan[0] : base;
+      setShare(lan + '/?r=' + code, lan);
+    }).catch(function(){ setShare(base + '/?r=' + code, base); });
+  } else {
+    setShare('https://alrayan-ai.vercel.app/laser.html?r=' + code, '');
+  }
+  connectRoom();
+}
+function setShare(url, server){
+  shareUrl = url;
+  var html = '';
+  if(server){
+    html += '<div style="margin-bottom:6px">لينك السيرفر على الشبكة:<br><b style="color:#ffe9b8;direction:ltr;display:inline-block;font-size:15px">' + esc(server) + '</b></div>';
+    html += '<div>لينك الغرفة:<br><span style="color:#8ff4ff;direction:ltr;display:inline-block">' + esc(url) + '</span></div>';
+  } else {
+    html += 'ابعت اللينك لصحابك:<br><span style="color:#8ff4ff;direction:ltr;display:inline-block">' + esc(url) + '</span>';
+  }
+  $('roomShare').innerHTML = html;
+}
+function connectRoom(){
+  try{ if(room.ws) room.ws.close(); }catch(e){}
+  var url = ROOM_API.replace(/^http/, 'ws') + '/api/room/' + room.code + '/ws';
+  var ws;
+  try{ ws = new WebSocket(url); }catch(e){ toast('الغرفة مش متاحة'); return; }
+  room.ws = ws;
+  ws.onopen = function(){
+    try{ ws.send(JSON.stringify({t:'join', id:room.id, name:room.name})); }catch(e){}
+  };
+  ws.onmessage = function(ev){
+    var m = null;
+    try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    onRoomMsg(m);
+  };
+  ws.onclose = function(){
+    if(room.ws === ws) room.ws = null;
+    if(room.code && state !== 'play'){
+      setTimeout(function(){ if(room.code && !room.ws) connectRoom(); }, 2500);
+    }
+  };
+}
+function onRoomMsg(m){
+  if(!m || !m.t) return;
+  if(m.t === 'joined'){
+    room.joined = true;
+    if(m.room) applyRoom(m.room);
+  } else if(m.t === 'state'){
+    if(m.room) applyRoom(m.room);
+  } else if(m.t === 'start'){
+    if(state !== 'play' && state !== 'countdown'){
+      $('roomScreen').classList.add('hidden');
+      $('overScreen').classList.add('hidden');
+      roomMode = true;
+      startGame('single');
+    }
+  } else if(m.t === 'over'){
+    room.winner = m.winner || null;
+    if(state === 'over') showRoomResult();
+  }
+}
+function applyRoom(r){
+  lastRoom = r;
+  room.players = r.players || {};
+  room.status = r.status;
+  room.hostId = r.hostId;
+  if(r.winner) room.winner = r.winner;
+  renderRoom(r);
+}
+function renderRoom(r){
+  var ids = Object.keys(r.players || {});
+  ids.sort(function(a,b){ return (r.players[b].score||0) - (r.players[a].score||0); });
+  var html = '', i;
+  for(i=0;i<ids.length;i++){
+    var p = r.players[ids[i]];
+    html += '<li><span>' + (ids[i] === room.id ? 'أنا' : esc(p.name)) +
+            (ids[i] === r.hostId ? ' 👑' : '') + '</span><b>' + (p.score||0) + '</b></li>';
+  }
+  $('roomList').innerHTML = html || '<li><span>مستنيين لاعبين…</span><b>0</b></li>';
+  $('btnStart').style.display = (r.hostId === room.id) ? 'block' : 'none';
+  var lb = $('liveBoard');
+  if((state === 'play' || state === 'countdown') && ids.length){
+    var b = '';
+    for(i=0;i<ids.length;i++){
+      var q = r.players[ids[i]];
+      b += '<span class="pb' + (ids[i] === room.id ? ' me' : '') + '">' + esc(q.name) + ' ' + (q.score||0) + '</span>';
+    }
+    lb.innerHTML = b;
+    lb.classList.remove('hidden');
+  } else {
+    lb.classList.add('hidden');
+  }
+}
+function sendScore(){
+  if(!room.ws || room.ws.readyState !== 1) return;
+  var p = players[0];
+  try{
+    room.ws.send(JSON.stringify({t:'score', score:p.score, hits:p.hits, shots:p.shots, level:p.level}));
+  }catch(e){}
+}
+function queueRoomScore(){
+  var nowMs = Date.now();
+  if(nowMs - lastScoreSent < 260) return;
+  lastScoreSent = nowMs;
+  sendScore();
+}
+function roomDone(){
+  if(!room.ws || room.ws.readyState !== 1) return;
+  var p = players[0];
+  try{
+    room.ws.send(JSON.stringify({t:'done', score:p.score, hits:p.hits, shots:p.shots, level:p.level}));
+  }catch(e){}
+}
+function leaveRoom(){
+  room.code = '';
+  room.ws && room.ws.close();
+  room.ws = null;
+  roomMode = false;
+  $('roomLobby').classList.add('hidden');
+  $('roomEntry').classList.remove('hidden');
+  $('roomScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  $('liveBoard').classList.add('hidden');
+  $('roomCode').textContent = '-----';
+}
+function showRoomResult(){
+  var w = room.winner;
+  if(!w) return;
+  var mine = (w.id === room.id);
+  $('overWin').textContent = mine ? 'كسبت الغرفة! 🏆' : ('الفايز: ' + w.name + ' (' + w.score + ')');
+}
+
+
+$('btnRoom').addEventListener('click', function(){ ensureAudio(); openRoomScreen(); });
+$('btnCreate').addEventListener('click', createRoom);
+$('btnJoin').addEventListener('click', joinRoom);
+$('btnLeave').addEventListener('click', leaveRoom);
+$('roomBack').addEventListener('click', function(){
+  $('roomScreen').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  if(room.code){ room.code = ''; try{ room.ws && room.ws.close(); }catch(e){} room.ws = null; }
+  $('roomEntry').classList.remove('hidden');
+  $('roomLobby').classList.add('hidden');
+});
+$('btnStart').addEventListener('click', function(){
+  if(room.ws && room.ws.readyState === 1){
+    try{ room.ws.send(JSON.stringify({t:'start'})); }catch(e){}
+  } else {
+    toast('الاتصال بالغرفة اتقطع، جرب تاني');
+  }
+});
+$('codeInput').addEventListener('keydown', function(e){ if(e.key === 'Enter') joinRoom(); });
+
 /* ---------- boot ---------- */
 
-var standalone = (location.protocol === 'file:') || /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-if(standalone){
+if(servedLocally){
   var sl = document.querySelectorAll('.siteonly');
   for(var si=0; si<sl.length; si++) sl[si].style.display = 'none';
 }
+if(location.protocol === 'file:'){ $('btnRoom').style.display = 'none'; }
+if(!servedLocally && WORKER_BASE.indexOf('REPLACE') >= 0){ $('btnRoom').style.display = 'none'; }
 glowCyan = makeGlow(57,230,255);
 glowGold = makeGlow(246,198,91);
 glowRed = makeGlow(255,77,109);
