@@ -726,7 +726,8 @@ function drawWeapon(p, now){
   var tilt = clamp(aimx / Math.max(1, p.rect.w) * .55, -.35, .35);
   var glowImg = (w.id === 'smg' || w.id === 'laser') ? glowCyan : glowGold;
   g.save();
-  g.translate(b.x, p.rect.h - 30*s);
+  var anchorY = p.rect.h - (mode === 'duo' ? 46 : 34) * s;
+  g.translate(b.x, anchorY);
   g.rotate(tilt);
   g.scale(s, s);
   /* هالة ناعمة حول السلاح */
@@ -841,7 +842,7 @@ function drawWeapon(p, now){
     g.globalCompositeOperation = 'source-over';
   }
   g.restore();
-  p.muzzle = { x: b.x, y: p.rect.h - 30*s + muzzleY * s };
+  p.muzzle = { x: b.x, y: anchorY + muzzleY * s };
 }
 
 function updateHUD(p){
