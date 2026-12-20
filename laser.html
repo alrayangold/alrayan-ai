@@ -447,28 +447,36 @@ function startGame(m){
   }, 250);
 }
 
+function playTop(p){ return 54; }
+function playBottom(p){ return p.rect.h - Math.max(92, Math.min(150, p.rect.h*0.26)); }
+
 function spawnTarget(p){
   var r = p.rect;
-  var heavy = p.level >= 2 && Math.random() < .18;
-  var small = !heavy && Math.random() < Math.min(.42, .10 + p.level*.045);
-  var rad = heavy ? Math.max(24, r.w*.068) : (small ? Math.max(13, r.w*.036) : Math.max(18, r.w*.052));
+  var z = Math.random();                       /* 0 = بعيد وصغير، 1 = قريب وكبير */
+  var heavy = p.level >= 2 && Math.random() < .16;
+  var small = !heavy && (z < .45 || Math.random() < Math.min(.30, .08 + p.level*.03));
+  var rad = heavy ? Math.max(20, r.w*.058) * (0.85 + z*.4)
+                  : (small ? (11 + z*6) : (16 + z*11));
+  var ytop = playTop(p) + rad + 4;
+  var ybot = Math.max(ytop + 4, playBottom(p) - rad - 4);
   var t = {
-    x: rnd(r.w*.16, r.w*.84),
-    y: rnd(r.h*.15, Math.min(r.h*.6, r.h-140)),
+    x: rnd(rad + 8, Math.max(rad + 9, r.w - rad - 8)),
+    y: rnd(ytop, ybot),
     r: rad,
-    vx: rnd(-1,1) * (48 + p.level*10),
-    vy: rnd(-1,1) * (40 + p.level*9),
+    z: z,
+    vx: rnd(-1,1) * (34 + z*74 + p.level*8),
+    vy: rnd(-1,1) * (28 + z*62 + p.level*7),
     ph: rnd(0,TAU),
-    life: heavy ? 7.5 : (small ? 4.4 : 5.8),
-    maxLife: heavy ? 7.5 : (small ? 4.4 : 5.8),
+    life: heavy ? 7.5 : (small ? 4.6 : 5.8),
+    maxLife: heavy ? 7.5 : (small ? 4.6 : 5.8),
     small: small,
     heavy: heavy,
     hp: heavy ? 2 : 1,
     maxHp: heavy ? 2 : 1,
     pts: heavy ? 30 : (small ? 15 : 10)
   };
-  if(Math.abs(t.vx) < 20) t.vx = t.vx < 0 ? -40 : 40;
-  if(Math.abs(t.vy) < 18) t.vy = t.vy < 0 ? -36 : 36;
+  if(Math.abs(t.vx) < 16) t.vx = t.vx < 0 ? -34 : 34;
+  if(Math.abs(t.vy) < 14) t.vy = t.vy < 0 ? -30 : 30;
   p.targets.push(t);
 }
 
@@ -731,12 +739,12 @@ function updateWeapon(p, dt){
 function drawWeapon(p, now){
   var w = WEAPONS[p.w];
   var g = ctx, b = p.base;
-  var s = clamp(Math.min(p.rect.w/215, p.rect.h/300), 0.82, 1.7);
+  var s = clamp(Math.min(p.rect.w/270, p.rect.h/340), 0.70, 1.35);
   var aimx = p.aim ? (p.aim.x - b.x) : 0;
   var tilt = clamp(aimx / Math.max(1, p.rect.w) * .55, -.35, .35);
   var glowImg = (w.id === 'smg' || w.id === 'laser') ? glowCyan : glowGold;
   g.save();
-  var anchorY = p.rect.h - (mode === 'duo' ? 46 : 34) * s;
+  var anchorY = p.rect.h - (mode === 'duo' ? 34 : 22) * s;
   g.translate(b.x, anchorY);
   g.rotate(tilt);
   g.scale(s, s);
@@ -878,10 +886,10 @@ function updatePlayer(p, dt){
   updateWeapon(p, dt);
 
   p.spawnT -= dt;
-  var maxT = (mode === 'duo') ? 7 : 12;
-  if(p.spawnT <= 0 && p.targets.length < maxT && entityCount() < 26){
+  var maxT = (mode === 'duo') ? 9 : 16;
+  if(p.spawnT <= 0 && p.targets.length < maxT && entityCount() < 30){
     spawnTarget(p);
-    var base = Math.max(.42, 1.12 - p.level*.075);
+    var base = Math.max(.34, 1.00 - p.level*.07);
     p.spawnT = base * rnd(.75,1.3);
   }
 
@@ -894,9 +902,9 @@ function updatePlayer(p, dt){
     var pad = t.r + 6;
     if(t.x < pad){ t.x = pad; t.vx = Math.abs(t.vx); }
     if(t.x > p.rect.w - pad){ t.x = p.rect.w - pad; t.vx = -Math.abs(t.vx); }
-    if(t.y < pad + 44){ t.y = pad + 44; t.vy = Math.abs(t.vy); }
-    var ymax = p.rect.h * .74;
-    if(t.y > ymax){ t.y = ymax; t.vy = -Math.abs(t.vy); }
+    var ytop = playTop(p) + pad, ybot = Math.max(playTop(p) + pad + 6, playBottom(p) - pad);
+    if(t.y < ytop){ t.y = ytop; t.vy = Math.abs(t.vy); }
+    if(t.y > ybot){ t.y = ybot; t.vy = -Math.abs(t.vy); }
     if(t.life <= 0){
       p.escaped++;
       burst(p, t.x, t.y, 5, '#7f95b3');
