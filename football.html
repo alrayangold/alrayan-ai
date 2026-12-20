@@ -135,7 +135,12 @@ var W = 360, H = 640, DPR = 1;
 /* أرضية الملعب في وحدات عالم */
 var PW = 900, PH = 740, GW = 272, GD = 34;
 var BR = 13, PR = 27, GKR = 18;
-var MATCH_TIME = 90;
+var MATCH_TIME = (function(){
+  var q = 0;
+  try { q = parseInt(new URLSearchParams(location.search).get('t') || '', 10); } catch(e) { q = 0; }
+  if(!q || isNaN(q)) q = 90;
+  return Math.max(20, Math.min(300, q));
+})();
 
 var mode = 'single';         /* single | duo | lan */
 var netRole = null;          /* host | guest */
