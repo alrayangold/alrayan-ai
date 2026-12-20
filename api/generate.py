@@ -1304,3 +1304,38 @@ _START_FLOW_CODE = (
 GAME_SYSTEM = GAME_SYSTEM + _START_FLOW_CODE
 GAME3D_SYSTEM = GAME3D_SYSTEM + _START_FLOW_CODE
 GAME_EXTRAS = GAME_EXTRAS + _START_FLOW_CODE
+
+
+# ---- local two-player mode (round 5) ----
+_TWO_PLAYER = (
+    " LOCAL TWO-PLAYER MODE (mandatory in EVERY game - the owner asked for it by name: \u00ab\u0639\u0627\u064a\u0632 \u0644\u0639\u0628\u0647 \u0632\u064a \u0644\u0648\u0643\u0627\u0644\u00bb and then \u00ab\u0641\u064a \u0643\u0644 \u062d\u0627\u062c\u0647\u00bb). "
+    "The start screen offers exactly two play buttons: \u00ab\u0644\u0627\u0639\u0628 \u0648\u0627\u062d\u062f\u00bb and \u00ab👥 \u0644\u0627\u0639\u0628\u064a\u0646 \u0639\u0644\u0649 \u0646\u0641\u0633 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644\u00bb. "
+    "Both modes play the SAME game with the same art, effects, stages and sound; two-player is never a stripped-down version. "
+    "SPLIT LAYOUT: in two-player the screen splits into two equal halves that never overlap. In portrait the halves are stacked - player 1 owns the "
+    "TOP half, player 2 the BOTTOM half; in landscape they sit side by side. Each half is a complete miniature of the game with its own "
+    "view/camera (or its own copy of the board), its own HUD line pinned to the top of that half (player name, live score, hearts or lives) "
+    "and its own big thumb-sized on-screen controls at the bottom of that half that never cross the dividing line. Player 1 always has a cyan "
+    "accent and player 2 an orange accent (HUD text, hero/ship/car outline, buttons) so nobody mixes up whose half is whose. "
+    "CONTROLS: player 1 uses the controls inside their own half (desktop: W A S D plus F to act); player 2 uses the controls inside their own half "
+    "(desktop: arrow keys plus Enter). Both players move and act at the same time, and a player's score, coins, goals, lives and combo change only "
+    "from that player's own actions. "
+    "WINNER: each player has their own visible numeric score in their own HUD. The round ends on the genre's own condition (see the genre rule) and "
+    "then a result card announces the winner in big text - \u00ab\u0643\u0633\u0628 \u0627\u0644\u0644\u0627\u0639\u0628 \u0661\u00bb or \u00ab\u0643\u0633\u0628 \u0627\u0644\u0644\u0627\u0639\u0628 \u0662\u00bb or \u00ab\u062a\u0639\u0627\u062f\u0644\u00bb - with both final scores and "
+    "\u00ab\u062a\u0627\u0646\u064a\u00bb plus \u00ab\u0627\u0644\u0642\u0627\u0626\u0645\u0629\u00bb buttons. The result card appears only after play stops, never over live play. "
+    "CODE BUDGET PRIORITY: if space runs short, drop an extra stage or extra decoration - never the two-player mode and never the result card. "
+    "SINGLE PLAYER STAYS EXACTLY AS SPECIFIED: \u00ab\u0644\u0627\u0639\u0628 \u0648\u0627\u062d\u062f\u00bb is the full-screen game described above, unchanged, with the same HUD and controls as before."
+)
+GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER
+GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER
+
+_TWO_PLAYER_GENRE = {
+    "platformer": (" TWO-PLAYER PLATFORMER: each half shows the same stage with its own hero; both run and jump at the same time with their own controls; coins and keys count per player; a player who reaches the exit gate freezes in a \u00ab\u062e\u0644\u0635\u00bb pose while the other keeps playing; the round ends when both are done or the 90-second round timer runs out, and the player with more coins wins (on a tie, the one who finished first)."),
+    "racing": (" TWO-PLAYER RACE: two independent roads in the two halves, each with its own car, lap counter and lap time; both race the same 3 laps simultaneously; the first to finish all laps wins, and if the 120-second round timer ends first the player with more completed laps wins (then the shorter lap time)."),
+    "shooter": (" TWO-PLAYER SHOOTER: each half is its own sky with its own ship and its own wave spawns; both fire at once; every kill, pickup and combo counts for the player who made it; when the last wave is cleared or the 120-second round timer ends, the higher score wins."),
+    "puzzle": (" TWO-PLAYER PUZZLE - turn-based on ONE shared board (the exception to the split): one board with a score counter on each side of the HUD; players alternate and the active side glows with \u00ab\u062f\u0648\u0631 \u0627\u0644\u0644\u0627\u0639\u0628 \u0661\u00bb or \u00ab\u062f\u0648\u0631 \u0627\u0644\u0644\u0627\u0639\u0628 \u0662\u00bb; points from a move belong to the player who made it; after 12 moves each the higher score wins, and an invalid swap does not use up the turn."),
+    "chase": (" TWO-PLAYER CHASE: each half has its own copy of the maze with its own runner, keys and pursuers; the first runner to unlock and reach the exit wins; if the 90-second round timer ends first, the player with more keys wins."),
+    "towerdefense": (" TWO-PLAYER TOWER DEFENSE: each half has its own base, gold, build spots and towers, and the same waves attack both halves; building and upgrading only happen inside your own half; a player whose base falls is out (\u00ab\u0642\u0627\u0639\u062f\u062a\u0643 \u0648\u0642\u0639\u062a\u00bb) and the round ends when one base falls or after wave 5, and the player with more base health wins (then more gold)."),
+    "football": (" TWO-PLAYER FOOTBALL - penalty shootout on one goal (the exception to the split): both halves show the same goal from the same angle; the players alternate 5 shots each with the active shooter named on screen; each player's goals are counted separately and after 5 shots each the higher count wins (sudden death on a tie)."),
+}
+for _k, _v in _TWO_PLAYER_GENRE.items():
+    GENRE_BLUEPRINTS[_k] = GENRE_BLUEPRINTS.get(_k, "") + _v
