@@ -1345,6 +1345,16 @@ _TWO_PLAYER_PAD = (
 GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER_PAD
 GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER_PAD
 
+_TWO_PLAYER_HARD = (
+    " TWO-PLAYER HARD RULES (breaking any one of them means the game is not finished): "
+    "(1) the 2P button switches the layout in that same click - the start screen disappears and BOTH halves, with BOTH HUDs and BOTH control pads, are on screen at once, with no extra start click needed; "
+    "(2) the two halves together fill 100% of the viewport: in portrait the top half is the first 50% of the height and the bottom half the second 50%, each canvas sized width:100% and height:50% and display:block - no empty band, no small game floating in the middle; "
+    "(3) in 2P mode every single-player overlay is gone: no shop, no upgrade picker, no stage card and no pause panel over the halves unless a player opened it; "
+    "(4) if the genre normally shows a ready or stage screen, that screen is drawn INSIDE each half, never over the whole page."
+)
+GAME_SYSTEM = GAME_SYSTEM + _TWO_PLAYER_HARD
+GAME_EXTRAS = GAME_EXTRAS + _TWO_PLAYER_HARD
+
 _TWO_PLAYER_GENRE = {
     "platformer": (" TWO-PLAYER PLATFORMER: each half shows the same stage with its own hero; both run and jump at the same time with their own controls; coins and keys count per player; a player who reaches the exit gate freezes in a \u00ab\u062e\u0644\u0635\u00bb pose while the other keeps playing; the round ends when both are done or the 90-second round timer runs out, and the player with more coins wins (on a tie, the one who finished first)."),
     "racing": (" TWO-PLAYER RACE: two independent roads in the two halves, each with its own car, lap counter and lap time; both race the same 3 laps simultaneously; the first to finish all laps wins, and if the 120-second round timer ends first the player with more completed laps wins (then the shorter lap time)."),
