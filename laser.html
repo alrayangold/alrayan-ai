@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07070a">
 <title>ليزر تاج | لعبة تصويب بالكاميرا — الريان AI</title>
 <meta name="description" content="ليزر تاج: لعبة تصويب بالكاميرا تشتغل على أي موبايل. صوّب الدرونات، اجمع النقاط، أو العب اتنين على نفس الموبايل.">
-<link rel="icon" href="/icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0d'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23f6c65b' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2339e6ff'/%3E%3C/svg%3E">
 <style>
 :root{--gold:#f6c65b;--gold2:#c9962b;--cyan:#39e6ff;--red:#ff4d6d;--ink:#07070a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,7 +93,7 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
       <li>في وضع الاتنين، كل واحد قدامه نص الشاشة ويقعد قصاد التاني.</li>
       <li>لو الكاميرا اترفضت، اللعبة بتشتغل بخلفية مرسومة.</li>
     </ul>
-    <a class="link" href="/games">رجوع لألعاب الريان AI</a>
+    <a class="link siteonly" href="/games">رجوع لألعاب الريان AI</a>
   </div>
 </div>
 
@@ -104,7 +104,7 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
     <div class="win" id="overWin"></div>
     <button class="btn gold" id="btnAgain">العب تاني</button>
     <button class="btn small" id="btnMode">غيّر الوضع</button>
-    <a class="link" href="/games">رجوع للموقع</a>
+    <a class="link siteonly" href="/games">رجوع للموقع</a>
   </div>
 </div>
 
@@ -789,6 +789,12 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ---------- boot ---------- */
+
+var standalone = (location.protocol === 'file:') || /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+if(standalone){
+  var sl = document.querySelectorAll('.siteonly');
+  for(var si=0; si<sl.length; si++) sl[si].style.display = 'none';
+}
 glowCyan = makeGlow(57,230,255);
 glowGold = makeGlow(246,198,91);
 glowRed = makeGlow(255,77,109);
