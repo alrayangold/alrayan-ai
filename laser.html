@@ -142,6 +142,8 @@ background:rgba(8,10,16,.9);border:1px solid rgba(57,230,255,.35);color:#cfe8f4;
 <div id="liveBoard" class="hidden"></div>
 <button class="gbtn hidden" id="btnSwap">🔁 مسدس</button>
 <button class="gbtn hidden" id="btnReload">تزويد</button>
+<button class="gbtn hidden" id="btnSwap2">🔁 مسدس</button>
+<button class="gbtn hidden" id="btnReload2">تزويد</button>
 <div id="toast" class="hidden"></div>
 
 <div class="screen hidden" id="roomScreen">
@@ -399,6 +401,25 @@ function resetPlayers(){
   }
 }
 
+function placeGameButtons(){
+  var s1 = $('btnSwap'), r1 = $('btnReload'), s2 = $('btnSwap2'), r2 = $('btnReload2');
+  s1.classList.remove('hidden');
+  r1.classList.remove('hidden');
+  if(mode === 'duo'){
+    s1.style.cssText = 'top:52px;left:8px;right:auto;bottom:auto;transform:none';
+    r1.style.cssText = 'top:' + Math.round(H/2 - 62) + 'px;right:8px;left:auto;bottom:auto;transform:none';
+    s2.classList.remove('hidden');
+    r2.classList.remove('hidden');
+    s2.style.cssText = 'bottom:52px;right:8px;top:auto;left:auto;transform:rotate(180deg)';
+    r2.style.cssText = 'top:' + Math.round(H/2 + 16) + 'px;left:8px;right:auto;bottom:auto;transform:rotate(180deg)';
+    s2.textContent = '🔁 ' + WEAPONS[players[1].w].name;
+  } else {
+    s1.style.cssText = 'top:52px;left:8px;right:auto;bottom:auto;transform:none';
+    r1.style.cssText = 'bottom:64px;right:8px;top:auto;left:auto;transform:none';
+    s2.classList.add('hidden');
+    r2.classList.add('hidden');
+  }
+}
 function startGame(m){
   mode = m;
   resetPlayers();
@@ -412,8 +433,7 @@ function startGame(m){
   updateHUD(players[0]); updateHUD(players[1]);
   state = 'countdown';
   countdown = 3;
-  $('btnSwap').classList.toggle('hidden', mode !== 'single');
-  $('btnReload').classList.toggle('hidden', mode !== 'single');
+  placeGameButtons();
   updateSwapLabel();
   if(roomMode && lastRoom) renderRoom(lastRoom);
   lastT = 0;
@@ -579,25 +599,32 @@ function updateSwapLabel(){
   var b = $('btnSwap');
   if(b) b.textContent = '🔁 ' + WEAPONS[selectedWeaponIndex()].name;
 }
-function swapWeapon(){
+function swapWeaponFor(p){
+  if(!p) return;
   var unlocked = [];
   for(var i=0;i<WEAPONS.length;i++) if(weaponUnlocked(WEAPONS[i])) unlocked.push(i);
   if(!unlocked.length) return;
-  var cur = selectedWeaponIndex();
+  var cur = p.w;
   var pos = 0;
   for(var j=0;j<unlocked.length;j++) if(unlocked[j] === cur) pos = j;
   var next = unlocked[(pos + 1) % unlocked.length];
-  profile.weapon = WEAPONS[next].id;
-  saveProfile();
-  var p = players[0];
   p.w = next;
   p.ammo = WEAPONS[next].mag;
   p.reloadT = 0;
   p.cool = .2;
-  updateSwapLabel();
+  p.beamOn = false;
+  if(p === players[0]){
+    profile.weapon = WEAPONS[next].id;
+    saveProfile();
+    updateSwapLabel();
+  } else {
+    var b2 = $('btnSwap2');
+    if(b2) b2.textContent = '🔁 ' + WEAPONS[next].name;
+  }
   updateHUD(p);
-  toast('السلاح: ' + WEAPONS[next].name);
+  if(p === players[0]) toast('السلاح: ' + WEAPONS[next].name);
 }
+function swapWeapon(){ swapWeaponFor(players[0]); }
 function startReload(p){
   var w = WEAPONS[p.w];
   if(p.reloadT > 0 || p.ammo >= w.mag) return;
@@ -1074,6 +1101,8 @@ function endGame(){
   $('hud2').classList.add('hidden');
   $('btnSwap').classList.add('hidden');
   $('btnReload').classList.add('hidden');
+  $('btnSwap2').classList.add('hidden');
+  $('btnReload2').classList.add('hidden');
   if(!roomMode || p1.score > 0){
     profile.total += p1.score;
     if(p1.level > profile.best) profile.best = p1.level;
@@ -1390,8 +1419,10 @@ function showRoomResult(){
 }
 
 
-$('btnSwap').addEventListener('click', function(e){ e.stopPropagation(); swapWeapon(); });
+$('btnSwap').addEventListener('click', function(e){ e.stopPropagation(); swapWeaponFor(players[0]); });
 $('btnReload').addEventListener('click', function(e){ e.stopPropagation(); startReload(players[0]); });
+$('btnSwap2').addEventListener('click', function(e){ e.stopPropagation(); swapWeaponFor(players[1]); });
+$('btnReload2').addEventListener('click', function(e){ e.stopPropagation(); startReload(players[1]); });
 $('btnRoom').addEventListener('click', function(){ ensureAudio(); openRoomScreen(); });
 $('btnCreate').addEventListener('click', createRoom);
 $('btnJoin').addEventListener('click', joinRoom);
