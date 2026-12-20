@@ -51,6 +51,10 @@ GAME_EXTRAS = (
     "and audio starts only after the first user tap (autoplay policy). "
     "PERFORMANCE (mandatory): hold about 60fps on a mid-range phone - cap devicePixelRatio at 2, pre-render sprites once, avoid creating "
     "objects or gradients inside the frame loop, pool particles, pause the loop when the tab is hidden. "
+    "START FLOW (mandatory, this breaks games when missed): pressing the start/play button must hide its overlay completely "
+    "(display:none or a hidden class with pointer-events:none), hide every other menu, stage-select and pause overlay, then start the "
+    "game loop. A menu must NEVER stay visible over a running game, and the player must never have to tap twice. The same rule applies "
+    "to «إعادة» and «المرحلة التالية»: they hide their overlay before play resumes. "
     "FINISH (mandatory): the file must end with </html> and run with zero console errors; wrap the frame loop in try/catch so one bad frame "
     "never freezes the game. "
 )
