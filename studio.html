@@ -45,6 +45,9 @@ textarea:focus,input:focus{outline:none;border-color:rgba(245,197,66,.55)}
 .chip.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1200;border-color:transparent;
   box-shadow:0 4px 14px rgba(245,197,66,.25)}
 .chip small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+#styles,#voices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#styles .chip,#voices .chip,#counts .chip{text-align:center;padding:11px 6px}
 .exm{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
 .exm::-webkit-scrollbar{display:none}
 .exm button{white-space:nowrap;font-size:12.5px;padding:8px 11px;border-radius:999px;
