@@ -654,7 +654,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     /* مدن */
     for (var c=0;c<CITY.length;c++){
       var p = cityPos(c, cx, cy, R);
-      gctx.beginPath(); gctx.arc(p.x,p.y,3,0,Math.PI*2);
+      gctx.beginPath(); gctx.arc(p.x,p.y,4,0,Math.PI*2);
       gctx.fillStyle = 'rgba(57,255,136,.75)'; gctx.fill();
     }
 
@@ -680,9 +680,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }
 
     /* اسم المدينة الحالية */
-    gctx.font = '15px "Segoe UI",Tahoma,sans-serif';
+    gctx.font = '24px "Segoe UI",Tahoma,sans-serif';
     gctx.textAlign = 'center'; gctx.fillStyle = 'rgba(182,255,212,.85)';
-    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 26);
+    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 32);
     gctx.textAlign = 'start';
 
     RAD.raf = requestAnimationFrame(drawRadar);
