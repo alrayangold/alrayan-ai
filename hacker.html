@@ -310,7 +310,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="resblock">
       <div><span>الهدف</span><b id="rNum">—</b></div>
       <div><span>الاسم</span><b id="rName">—</b></div>
-      <div><span>المدينة</span><b id="rCity">—</b></div>
+      <div><span>المحافظة</span><b id="rCity">—</b></div>
     </div>
     <div class="btns" style="margin-top:8px">
       <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
@@ -407,13 +407,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   /* ============ بيانات وهمية (بتتولد محليًا — مفيش أي بحث حقيقي) ============ */
   var FN   = ['أحمد','محمود','مصطفى','كريم','عمر','سيد','يوسف','طارق','هشام','أسامة','إبراهيم','رمضان','شريف','عمرو'];
   var FL   = ['الغامض','الصامت','النمر','الشبح','السريع','الفهد','الطيب','الأسمر','المحترف','الجنتل'];
-  var FC   = ['طنطا','المنصورة','أسيوط','الزقازيق','شبرا الخيمة','المطرية','بني سويف','سوهاج','دمياط','الإسماعيلية','الفيوم','قنا'];
+  var FC   = ['الغربية','الدقهلية','أسيوط','الشرقية','القليوبية','القاهرة','بني سويف','سوهاج','دمياط','الإسماعيلية','الفيوم','قنا'];
   var FNET = ['فودافون','اتصالات','أورنج','وي'];
   function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  /* الاسم بيظهر مقنّع دايمًا: أول حرف + *** */
+  function maskName(full){
+    return String(full).split(' ').filter(Boolean).map(function(p){ return p.charAt(0) + '***'; }).join(' ');
+  }
   function fakeFor(){
     return {
-      name: pick(FN) + ' ' + pick(FL),
-      city: pick(FC),
+      name: maskName(pick(FN) + ' ' + pick(FL)),
+      city: 'محافظة ' + pick(FC),
       net:  pick(FNET),
       age:  18 + Math.floor(Math.random()*22)
     };
@@ -427,8 +431,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       {t:'بندور على الواي فاي… لقيناه، شبكة الجيران 😂', k:''},
       {t:'بنفتح الباب… اتفتح ✅', k:''},
       {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
-      {t:'الاسم اللي طلع: ' + f.name, k:'ok'},
-      {t:'المدينة: ' + f.city + ' — الشبكة: ' + f.net, k:'ok'},
+      {t:'الاسم اللي طلع: ' + f.name + ' (مقنّع)', k:'ok'},
+      {t:'المحافظة: ' + f.city.replace('محافظة ','') + ' — الشبكة: ' + f.net, k:'ok'},
       {t:'العمر التقريبي: ' + toAr(f.age) + ' سنة', k:''},
       {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
       {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
