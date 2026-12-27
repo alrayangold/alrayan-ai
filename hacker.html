@@ -1534,11 +1534,12 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var catListEl   = document.getElementById('catList');
   var catCountEl  = document.getElementById('catCount');
   var catMoreEl   = document.getElementById('catMore');
-  var CATALOG = buildCatalog(11000);
+  var CATALOG = null;
   var catShown = 60;
-  var catResults = CATALOG;
+  var catResults = [];
 
   function renderCat(reset){
+    if (!CATALOG) CATALOG = buildCatalog(11000);
     var q = (catSearchEl.value || '').trim();
     catResults = q ? CATALOG.filter(function(it){ return it.name.indexOf(q) >= 0; }) : CATALOG;
     if (reset) catShown = 60;
@@ -1721,7 +1722,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }, 560);
   }
 
-  renderCat(true);
+  setTimeout(function(){ renderCat(true); }, 350);
   updateNumUI();
   setMuted(false);
   updateNet();
