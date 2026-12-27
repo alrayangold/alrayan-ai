@@ -202,6 +202,15 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .modes .btn{flex:1}
 .btn.real{background:linear-gradient(180deg,#1c2b33,#0e171d);border:1px solid #2c4a56;color:#bfe9ff}
 .btn.real.on{background:linear-gradient(180deg,#153a44,#0d2229);border-color:#3f7f92;color:#d9f6ff}
+.coderow{display:flex;gap:8px;align-items:center}
+.codesel{flex:1;background:#0c1512;color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  padding:9px 10px;font-family:inherit;font-size:12.5px}
+.coderes{margin-top:8px;border:1px solid rgba(246,198,91,.35);border-radius:10px;padding:8px 10px;
+  background:rgba(246,198,91,.07)}
+.codeval{font-family:var(--mono);font-size:14px;letter-spacing:1.5px;color:var(--gold);direction:ltr;
+  text-align:center;word-break:break-all;margin-bottom:4px}
+.codeexp{font-size:11px;color:#9fbdaf;text-align:center;margin-bottom:6px}
+.coderes .btn{width:100%}
 .codein{letter-spacing:2px;text-align:center;text-transform:uppercase;font-family:var(--mono)}
 .codein.bad{border-color:#7a2233;box-shadow:0 0 0 2px rgba(255,77,109,.16) inset}
 .hint.bad{color:#ff8fa3}
@@ -495,6 +504,25 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <div class="histlist" id="histList"></div>
   </div>
 
+  <div class="catbox codebox hide" id="codeBox">
+    <div class="cathead"><span>توليد كود اشتراك</span><span class="cnum" id="codeWho">للمالك</span></div>
+    <div class="coderow">
+      <select class="codesel" id="codeDur" aria-label="مدة الاشتراك">
+        <option value="1">يوم</option>
+        <option value="7">أسبوع</option>
+        <option value="30" selected>شهر</option>
+        <option value="90">٣ شهور</option>
+        <option value="365">سنة</option>
+      </select>
+      <button class="btn small" id="codeGen" type="button">🎟️ ولّد كود</button>
+    </div>
+    <div class="coderes hide" id="codeRes">
+      <div class="codeval" id="codeVal" dir="ltr">—</div>
+      <div class="codeexp" id="codeExp">—</div>
+      <button class="btn small" id="codeCopy" type="button">📋 نسخ الكود</button>
+    </div>
+  </div>
+
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
 
   <div class="btns">
@@ -520,10 +548,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       <label class="flabel" for="numIn">رقم الموبايل — وضع حقيقي</label>
       <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
              autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
-      <label class="flabel" for="codeIn">كود الاشتراك</label>
-      <input class="numin codein" id="codeIn" type="text" dir="ltr" placeholder="RYAN2026"
-             autocomplete="off" autocorrect="off" spellcheck="false" maxlength="24" aria-label="كود الاشتراك">
-      <p class="hint" id="codeHint">اكتب كود الاشتراك بتاعك.</p>
+      <p class="hint" id="accessLine">داخل بكلمة المرور.</p>
       <button class="btn go" id="btnRealGo" type="button" style="width:100%;margin-top:8px">▶ ابدأ بالرقم ده</button>
     </div>
     <p class="hint" id="numHint">الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.</p>
@@ -581,10 +606,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="card lock" id="lockCard">
     <div class="lockico" aria-hidden="true">🔒</div>
     <h1>التطبيق مقفول</h1>
-    <p class="sub">اكتب كلمة المرور عشان تفتح شاشة التحكم.</p>
-    <input class="numin" id="lockIn" type="password" inputmode="text" dir="ltr" maxlength="32"
+    <p class="sub">ادخل بكلمة المرور، أو بكود الاشتراك بتاعك.</p>
+    <input class="numin" id="lockIn" type="text" inputmode="text" dir="ltr" maxlength="32"
            placeholder="••••••••" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="كلمة المرور">
-    <p class="hint" id="lockHint">كلمة المرور اللي اتفقنا عليها.</p>
+    <p class="hint" id="lockHint">كلمة المرور أو كود الاشتراك.</p>
     <button class="btn go" id="lockGo" type="button" style="width:100%">🔓 فتح</button>
     <button class="linkbtn" id="lockForgot" type="button">نسيت كلمة المرور؟</button>
   </div>
@@ -620,8 +645,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var btnDemo  = document.getElementById('btnDemo');
   var btnReal  = document.getElementById('btnReal');
   var btnRealGo= document.getElementById('btnRealGo');
-  var codeIn   = document.getElementById('codeIn');
-  var codeHint = document.getElementById('codeHint');
+  var accessLine = document.getElementById('accessLine');
   var realBox  = document.getElementById('realBox');
   var numFixed = document.getElementById('numFixed');
   var btnAgain= document.getElementById('btnAgain');
@@ -1177,16 +1201,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       beep(300, 0.12, 'square', 0.05, 0);
       return;
     }
-    if (MODE === 'real' && !validCode(codeIn.value)){
-      startScr.classList.remove('hide');
-      if (realBox) realBox.classList.remove('hide');
-      codeIn.classList.add('bad');
-      codeHint.classList.add('bad');
-      codeHint.textContent = codeIn.value ? 'كود الاشتراك غلط — اتأكد منه وجرّب تاني.' : 'اكتب كود الاشتراك الأول.';
-      try { codeIn.focus(); } catch(e){}
-      beep(300, 0.12, 'square', 0.05, 0);
-      return;
-    }
     var fake = fakeFor();
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
@@ -1335,14 +1349,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   btnReal.addEventListener('click', function(){ requireUnlock(function(){ setMode('real'); }); });
   btnRealGo.addEventListener('click', function(){ if (MODE === 'real') start(); });
   numIn.addEventListener('input', updateNumUI);
-  codeIn.addEventListener('input', function(){
-    var v = String(codeIn.value || '').trim();
-    var ok = validCode(v);
-    codeIn.classList.toggle('bad', !!v && !ok);
-    codeHint.classList.toggle('bad', !!v && !ok);
-    codeHint.textContent = !v ? 'اكتب كود الاشتراك بتاعك.' : (ok ? 'الكود صحيح ✅' : 'كود الاشتراك غلط — اتأكد منه وجرّب تاني.');
-    if (ok) codeIn.classList.remove('bad');
-  });
   numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter' && MODE === 'real'){ e.preventDefault(); start(); } });
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
@@ -2277,10 +2283,28 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var pendingUnlock = null;
 
   function isUnlocked(){
-    try { return sessionStorage.getItem('hr_unlocked') === '1'; } catch(e){ return false; }
+    try {
+      if (sessionStorage.getItem('hr_unlocked') !== '1') return false;
+      var until = parseInt(sessionStorage.getItem('hr_sub_until') || '0', 10) || 0;
+      if (until && Date.now() > until){
+        sessionStorage.removeItem('hr_unlocked');
+        sessionStorage.removeItem('hr_owner');
+        return false;
+      }
+      return true;
+    } catch(e){ return false; }
   }
-  function markUnlocked(){
-    try { sessionStorage.setItem('hr_unlocked', '1'); } catch(e){}
+  function isOwner(){ try { return sessionStorage.getItem('hr_owner') === '1'; } catch(e){ return false; } }
+  function markUnlocked(owner, until){
+    try {
+      sessionStorage.setItem('hr_unlocked', '1');
+      if (owner) sessionStorage.setItem('hr_owner', '1'); else sessionStorage.removeItem('hr_owner');
+      if (until) sessionStorage.setItem('hr_sub_until', String(until)); else sessionStorage.removeItem('hr_sub_until');
+    } catch(e){}
+  }
+  function arDate(d){
+    try { return d.toLocaleDateString('ar-EG', {year:'numeric', month:'long', day:'numeric'}); }
+    catch(e){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
   }
   function requireUnlock(fn){
     if (isUnlocked()){ fn(); return; }
@@ -2297,24 +2321,37 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     lockCard.classList.add('lockshake');
     setTimeout(function(){ lockCard.classList.remove('lockshake'); }, 600);
   }
+  function unlockDone(){
+    lockScr.classList.add('hide');
+    lockIn.value = '';
+    lockIn.classList.remove('bad');
+    sfxDone();
+    refreshAccess();
+    var fn = pendingUnlock; pendingUnlock = null;
+    if (fn) setTimeout(fn, 120);
+  }
   function tryUnlock(){
     var v = (lockIn.value || '').trim();
-    if (v === LOCK_PW){
-      markUnlocked();
-      lockScr.classList.add('hide');
-      lockIn.value = '';
-      lockIn.classList.remove('bad');
-      sfxDone();
-      var fn = pendingUnlock; pendingUnlock = null;
-      if (fn) setTimeout(fn, 120);
+    if (!v){
+      lockIn.classList.add('bad');
+      lockHint.textContent = 'اكتب كلمة المرور أو كود الاشتراك الأول.';
+      lockShake(); return;
+    }
+    if (v === LOCK_PW){ markUnlocked(true, 0); unlockDone(); return; }
+    var r = parseCode(v);
+    if (r.ok){
+      markUnlocked(false, r.exp ? r.exp.getTime() : 0);
+      unlockDone();
       return;
     }
     lockIn.classList.add('bad');
-    lockHint.textContent = v ? 'كلمة المرور غلط — جرّب تاني.' : 'اكتب كلمة المرور الأول.';
+    if (r.why === 'expired') lockHint.textContent = 'الكود ده انتهت مدته في ' + arDate(r.exp) + ' — اطلب كود جديد.';
+    else if (r.why === 'tampered') lockHint.textContent = 'الكود مش صحيح (اتعدّل) — استخدم كود زي ما وصلك بالظبط.';
+    else lockHint.textContent = 'الكلمة أو الكود مش صح — جرّب تاني.';
     lockShake();
     impactSoft();
     sfxAlarm();
-    setTimeout(function(){ lockIn.value = ''; }, 500);
+    setTimeout(function(){ lockIn.value = ''; }, 600);
   }
   lockGo.addEventListener('click', function(){
     initAudio();
@@ -2325,21 +2362,53 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (e.key === 'Enter'){ e.preventDefault(); tryUnlock(); }
   });
   document.getElementById('lockForgot').addEventListener('click', function(){
-    lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — الباسورد هو اللي في آخر رسالة، اكتبه وافتح.';
+    lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — لو معاك كود اشتراك اكتبه، أو كلّم صاحب الموقع يجيبلك واحد.';
     lockShake();
   });
 
-  function validCode(v){
-    v = String(v || '').trim();
-    if (!v) return false;
+  /* ============ محرّك أكواد الاشتراك (محلي بالكامل) ============ */
+  var CODE_SECRET = 'AlRayanGold-Plus-2026';
+  var CODE_DAYS = [['1','يوم'],['7','أسبوع'],['30','شهر'],['90','٣ شهور'],['365','سنة']];
+
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function codeChecksum(ymd){
+    var src = CODE_SECRET + '|' + ymd, h = 0x811c9dc5;
+    for (var i=0;i<src.length;i++){
+      h ^= src.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    var hex = ('0000' + h.toString(16).toUpperCase()).slice(-4);
+    return hex;
+  }
+  function makeCode(days){
+    var d = new Date();
+    d.setDate(d.getDate() + (parseInt(days, 10) || 30));
+    var ymd = '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    return { code: 'ALR-' + ymd + '-' + codeChecksum(ymd),
+             exp: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59) };
+  }
+  function parseCode(v){
+    var raw = String(v || '').trim().toUpperCase();
+    if (!raw) return { ok:false, why:'empty' };
     if (VALID_CODES && VALID_CODES.length){
       for (var i=0;i<VALID_CODES.length;i++){
-        if (String(VALID_CODES[i]).toUpperCase() === v.toUpperCase()) return true;
+        if (String(VALID_CODES[i]).toUpperCase() === raw) return { ok:true, manual:true, exp:null };
       }
-      return false;
     }
-    return /^[A-Za-z0-9]{4,}$/.test(v);
+    var m = /^ALR-(\d{8})-([0-9A-F]{4})$/.exec(raw);
+    if (!m) return { ok:false, why:'format' };
+    var ymd = m[1];
+    if (codeChecksum(ymd) !== m[2]) return { ok:false, why:'tampered' };
+    var y = parseInt(ymd.slice(0,4),10), mo = parseInt(ymd.slice(4,6),10), da = parseInt(ymd.slice(6,8),10);
+    if (!(mo >= 1 && mo <= 12) || !(da >= 1 && da <= 31)) return { ok:false, why:'tampered' };
+    var exp = new Date(y, mo-1, da, 23, 59, 59);
+    if (isNaN(exp.getTime())) return { ok:false, why:'tampered' };
+    if (Date.now() > exp.getTime()) return { ok:false, why:'expired', exp: exp };
+    return { ok:true, exp: exp };
   }
+  function validCode(v){ return parseCode(v).ok; }
+  window.__alr = { make: makeCode, parse: parseCode, sum: codeChecksum };  /* أداة فحص داخلية */
+
 
   function setMode(m){
     MODE = m;
@@ -2353,6 +2422,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (db) db.classList.toggle('hide', m === 'real');
     var mb = document.getElementById('modeBadge');
     if (mb) mb.classList.toggle('hide', m === 'real');
+    try { refreshAccess(); } catch(e){}
     updateNumUI();
     if (m === 'real') setTimeout(function(){ try { numIn.focus(); } catch(e){} }, 120);
   }
@@ -2895,6 +2965,55 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     sharePNG();
     flashBtn(btnFinShare, 'بنجهّز الصورة…');
     addHist('مشاركة صورة التقرير');
+  });
+
+  /* ============ شاشة توليد كود الاشتراك (للمالك) ============ */
+  var codeBox = document.getElementById('codeBox');
+  var codeDur = document.getElementById('codeDur');
+  var codeGen = document.getElementById('codeGen');
+  var codeRes = document.getElementById('codeRes');
+  var codeVal = document.getElementById('codeVal');
+  var codeExp = document.getElementById('codeExp');
+  var codeCopy= document.getElementById('codeCopy');
+
+  function refreshAccess(){
+    var unlocked = isUnlocked();
+    var owner = isOwner();
+    if (codeBox) codeBox.classList.toggle('hide', !(MODE === 'real' && unlocked && owner));
+    if (accessLine){
+      if (!unlocked){ accessLine.textContent = 'ادخل بكلمة المرور أو كود الاشتراك.'; }
+      else if (owner){ accessLine.textContent = 'داخل بكلمة المرور (مالك) — تقدر تولّد أكواد اشتراك تحت.'; }
+      else {
+        var until = 0;
+        try { until = parseInt(sessionStorage.getItem('hr_sub_until') || '0', 10) || 0; } catch(e){}
+        accessLine.textContent = until ? ('داخل بكود اشتراك صالح لحد ' + arDate(new Date(until)) + '.') : 'داخل بكود اشتراك.';
+      }
+    }
+  }
+
+  if (codeGen) codeGen.addEventListener('click', function(){
+    var days = codeDur ? codeDur.value : '30';
+    var r = makeCode(days);
+    codeVal.textContent = r.code;
+    codeExp.textContent = 'صالح لحد ' + arDate(r.exp) + ' (كود لمرة الاستخدام على أي جهاز)';
+    codeRes.classList.remove('hide');
+    sfxDone();
+    addHist('توليد كود: ' + r.code);
+    flashBtn(codeGen, 'اتولّد ✅');
+  });
+
+  if (codeCopy) codeCopy.addEventListener('click', function(){
+    var t = codeVal.textContent || '';
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); flashBtn(codeCopy, 'اتنسخ ✅'); } catch(e){ flashBtn(codeCopy, 'مش متاح'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ flashBtn(codeCopy, 'اتنسخ ✅'); }, fallback);
+    } else { fallback(); }
   });
 
   (function initExtras(){
