@@ -22,8 +22,8 @@
 html,body{margin:0;width:100%;overflow-x:hidden}
 body{font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#eee;padding:12px;padding-bottom:34px}
 a{color:#8ab4f8;text-decoration:none}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}
-header h1{font-size:18px;color:#f5c542;margin:0}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}
+header h1{font-size:16px;color:#f5c542;margin:0;white-space:nowrap}
 header .lnks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 header a{font-size:13px;border:1px solid #2a2f3a;border-radius:20px;padding:6px 10px;color:#eee;white-space:nowrap}
 .top{background:#151920;border:1px solid #232a35;border-radius:14px;padding:10px;margin-bottom:10px}
@@ -148,24 +148,29 @@ function imgTool(box){
       const ctx=c.getContext("2d");
       ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
       ctx.drawImage(img,0,0,c.width,c.height);
-      const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",parseFloat(q.value)));
+      let blob=await new Promise(r=>c.toBlob(r,"image/jpeg",parseFloat(q.value)));
       if(!blob)throw new Error("مش قادر أضغط الصورة دي");
-      const before=f.size,after=blob.size;
+      const before=f.size;
+      let after=blob.size;
+      let usedOriginal=false;
+      if(after>=before){blob=f;after=before;usedOriginal=true;}
       const save=before>0?Math.max(0,Math.round((1-after/before)*100)):0;
       out.innerHTML="";
       out.appendChild(el("div",{class:"kv"},el("span","الحجم قبل"),el("b",{},(before/1024).toFixed(0)+" كيلوبايت")));
       out.appendChild(el("div",{class:"kv"},el("span","الحجم بعد"),el("b",{},(after/1024).toFixed(0)+" كيلوبايت")));
       out.appendChild(el("div",{class:"kv"},el("span","وفّرت"),el("b",{},save+"%")));
-      out.appendChild(el("div",{class:"kv"},el("span","المقاس"),el("b",{},c.width+"×"+c.height)));
+      if(!usedOriginal)out.appendChild(el("div",{class:"kv"},el("span","المقاس"),el("b",{},c.width+"×"+c.height)));
       const prev=el("img",{src:URL.createObjectURL(blob),alt:"الصورة بعد الضغط"});
       const dlb=el("button",{class:"btn g"},"⬇️ نزّل الصورة");
       dlb.onclick=()=>{
         const a=document.createElement("a");
-        a.href=URL.createObjectURL(blob);a.download="alrayan-compressed.jpg";
+        a.href=URL.createObjectURL(blob);
+        a.download=usedOriginal?(f.name||"alrayan-image"):"alrayan-compressed.jpg";
         document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
       };
       out.append(prev,dlb);
-      if(after>before*0.95)out.appendChild(el("div",{class:"note"},"الصورة دي أصغر أصلاً من كده، جرّب جودة أقل لو عايز حجم أصغر."));
+      if(usedOriginal)out.appendChild(el("div",{class:"note"},"الصورة دي مضغوطة أصلاً أو محتاجة جودة أعلى — سايبينلك الأصل زي ما هو عشان ما نخسّرش جودتها. لو عايز حجم أصغر اختار \"حجم صغير جدًا\"."));
+      else if(save<15)out.appendChild(el("div",{class:"note"},"وفّرت " + save + "% بس — جرّب \"حجم صغير جدًا\" لو محتاج أصغر."));
     }catch(e){out.className="out err";out.textContent=e.message||"حصل خطأ";}
   };
 }
