@@ -178,6 +178,16 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .toollog .dim{color:#6f9b86}
 
 
+/* ===== fixed demo number + preview ===== */
+.numin.fixednum{display:flex;align-items:center;justify-content:center;color:var(--green);
+  letter-spacing:1.5px;font-family:var(--mono);cursor:default}
+.previewNote{font-size:11.5px;line-height:1.8;color:#ffe0a8;border:1px solid rgba(246,198,91,.35);
+  background:rgba(246,198,91,.08);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.previewNote b{color:var(--gold)}
+.previewRows{width:100%;border-collapse:collapse;font-size:11.5px}
+.previewRows td{padding:5px 6px;border-bottom:1px dashed rgba(18,48,36,.9);color:#a8c7b8}
+.previewRows td:first-child{color:#6f8d7f;width:42%}
+
 /* ===== themes ===== */
 body.th-green{--green:#39ff88;--green2:#0f9d58;--dim:#7ef0b0;--line:#123024}
 body.th-red{--green:#ff5470;--green2:#b81f3d;--dim:#ffb3c0;--line:#3a1220}
@@ -474,11 +484,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <span class="badge" dir="ltr">PRO v3.0</span>
     <h1>هكر الملك ريان</h1>
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
-    <label class="flabel" for="numIn">رقم الموبايل</label>
-    <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
-           autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
-    <p class="hint" id="numHint">اكتب الرقم اللي السيناريو هيمشي عليه.</p>
-    <button class="btn go" id="btnStart2" type="button" style="width:100%">اكتب رقم الأول</button>
+    <label class="flabel">الرقم الجاهز</label>
+    <div class="numin fixednum" id="numFixed" dir="ltr">01012345678</div>
+    <p class="hint" id="numHint">الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.</p>
+    <button class="btn go" id="btnStart2" type="button" style="width:100%">▶ تجريبي</button>
     <p class="note">سيب الموبايل على الطاولة وسيب الشاشة تشتغل… وابعت اللينك لصاحبك.</p>
   </div>
 </div>
@@ -556,7 +565,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var btnClose= document.getElementById('btnClose');
   var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
                  c3:document.getElementById('c3'),c4:document.getElementById('c4')};
-  var numIn    = document.getElementById('numIn');
+  var numIn    = document.getElementById('numFixed') || null;
   var numHint  = document.getElementById('numHint');
   var targetNum= document.getElementById('targetNum');
   var targetSt = document.getElementById('targetState');
@@ -569,6 +578,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var routeVal = document.getElementById('routeVal');
   var camCount = document.getElementById('camCount');
 
+  var DEMO_NUM = '01012345678';  /* الرقم الجاهز اللي السيناريو بيمشي عليه — غيّره من هنا */
   var DURATION = 46000;          /* مدة العرض */
   var running  = false;
   var startedAt= 0;
@@ -1018,24 +1028,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   function isValidNum(v){ var d = digitsOf(v); return d.length >= 7 && d.length <= 15; }
 
   function updateNumUI(){
-    numVal = cleanNum(numIn.value);
-    var ok = isValidNum(numVal);
-    if (numIn.value && numIn.value !== numVal){ numIn.value = numVal; }
-    btnStart2.textContent = ok ? '▶ تجريبي' : 'اكتب رقم الأول';
-    if (ok){
-      numHint.textContent = 'السيناريو هيمشي على الرقم ده.';
-      numHint.classList.remove('bad'); numIn.classList.remove('bad');
-      targetNum.textContent = numVal;
-      targetSt.textContent = 'جاهز';
-      targetBar.classList.add('ready');
-    } else {
-      numHint.textContent = digitsOf(numIn.value).length ? 'الرقم لازم يكون من ٧ لـ ١٥ رقم.' : 'اكتب الرقم اللي السيناريو هيمشي عليه.';
-      numHint.classList.toggle('bad', digitsOf(numIn.value).length > 0);
-      targetNum.textContent = '—';
-      targetSt.textContent = 'غير محدد';
-      targetBar.classList.remove('ready');
-    }
+    numVal = cleanNum(DEMO_NUM);
+    if (btnStart2) btnStart2.textContent = '▶ تجريبي';
+    var nf = document.getElementById('numFixed');
+    if (nf) nf.textContent = DEMO_NUM;
+    if (numHint) numHint.textContent = 'الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.';
+    if (numHint) numHint.classList.remove('bad');
+    targetNum.textContent = numVal;
+    targetSt.textContent = 'جاهز';
+    targetBar.classList.add('ready');
   }
+
 
   /* ============ العدادات ============ */
   var countersVal = {c1:0,c2:0,c3:0,c4:0};
@@ -1089,17 +1092,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   function start(){
     if (running) return;
-    numVal = cleanNum(numIn.value);
-    if (!isValidNum(numVal)){
-      startScr.classList.remove('hide');
-      numIn.classList.add('bad');
-      updateNumUI();
-      numHint.classList.add('bad');
-      numHint.textContent = 'اكتب رقم الأول (من ٧ لـ ١٥ رقم).';
-      try { numIn.focus(); } catch(e){}
-      beep(300, 0.12, 'square', 0.05, 0);
-      return;
-    }
+    numVal = cleanNum(DEMO_NUM);
     var fake = fakeFor();
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
@@ -1242,13 +1235,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   document.getElementById('btnAboutClose').addEventListener('click', function(){ aboutScr.classList.add('hide'); });
   aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
 
-  numIn.addEventListener('input', updateNumUI);
-  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); start(); } });
 
-  btnStart.addEventListener('click', function(){
-    if (!isValidNum(cleanNum(numIn.value))){ start(); return; }   /* هيوريه الشاشة ويطلب الرقم */
-    start();
-  });
+  btnStart.addEventListener('click', start);
   btnStart2.addEventListener('click', start);
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
@@ -1270,6 +1258,49 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var toolBar   = document.getElementById('toolBar');
   var toolPct   = document.getElementById('toolPct');
   var toolExtra = document.getElementById('toolExtra');
+  var toolResultBox = document.getElementById('toolResult');
+  var TOOLTARGET = {ports:'سيرفر', pass:'حساب', geo:'موبايل', cam:'كاميرا', files:'جهاز',
+                    wifi:'واي فاي', msgs:'رسايل', sim:'شريحة', keylog:'جهاز', netscan:'شبكة',
+                    ip:'سيرفر', links:'موقع', smsbomb:'رسايل', passgen:'كلمة سر', leak:'بريد',
+                    nums:'موبايل', bt:'بلوتوث', dns:'سيرفر', waf:'سيرفر', gps:'موقع',
+                    photos:'صور', towers:'شبكة', contacts:'موبايل', social:'حساب', cams:'كاميرا',
+                    vulns:'سيرفر', hash:'كلمة سر', cookie:'حساب', vpn:'شبكة', keygen:'كلمة سر',
+                    whatsapp:'رسايل', telegram:'رسايل', snap:'حساب', instagram:'حساب',
+                    facebook:'حساب', selfie:'موبايل', router:'جهاز', galleryx:'صور',
+                    cargps:'موقع', ransom:'ملفات', finger:'بصمة', earbuds:'جهاز'};
+
+  function openPreview(name, target, method){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    tReset();
+    toolTitle.textContent = name;
+    toolScr.classList.remove('hide');
+    sfxStage();
+
+    var note = document.createElement('div');
+    note.className = 'previewNote';
+    note.innerHTML = '👁️ <b>عرض تجريبي</b> — الشاشة دي للاستعراض بس. مفيش أي تنفيذ، ولا وصول لأي جهاز، ولا طلب شبكة.';
+    toolExtra.appendChild(note);
+
+    var rows = [['الهدف', target || '—'], ['الطريقة', method || 'متقدم'], ['النوع', 'محاكاة بصرية'],
+                ['التنفيذ', 'متوقف في العرض التجريبي']];
+    var tb = document.createElement('table');
+    tb.className = 'previewRows';
+    for (var i=0;i<rows.length;i++){
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'); a.textContent = rows[i][0];
+      var b = document.createElement('td'); b.textContent = rows[i][1];
+      tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+    }
+    toolExtra.appendChild(tb);
+
+    toolPct.textContent = '—';
+    toolBar.style.width = '0%';
+    tLine('عرض تجريبي: ' + name, 'ok');
+    tLine('الهدف: ' + (target || '—') + ' — الطريقة: ' + (method || 'متقدم'), 'dim');
+    tLine('الشاشة للعرض بس — مفيش تنفيذ.', 'dim');
+    addHist('معاينة: ' + name);
+  }
   var toolTimers= [], toolRAF = 0, toolGen = 0;
 
   function tReset(){
@@ -1281,6 +1312,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     toolLog.innerHTML = '';
     toolExtra.innerHTML = '';
     if (toolReport) toolReport.classList.add('hide');
+    if (toolResultBox) toolResultBox.classList.add('hide');
     toolBar.style.width = '0%';
     toolPct.textContent = '٠٪';
     toolCv.style.display = 'none';
@@ -1849,10 +1881,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
       tReset();
       curToolId = k;
-      toolTitle.textContent = TOOLNAME[k] || 'أداة';
-      toolScr.classList.remove('hide');
-      if (TOOLRUN[k]) TOOLRUN[k]();
-      sfxStage();
+      openPreview(TOOLNAME[k] || 'أداة', TOOLTARGET[k] || 'جهاز', 'متقدم');
     });
   });
   document.getElementById('toolClose').addEventListener('click', function(){
@@ -2030,73 +2059,9 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
   function openGeneric(item){
-    initAudio();
-    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
-    tReset();
-    toolTitle.textContent = item.name;
-    toolScr.classList.remove('hide');
-    sfxStage();
-
-    var kind = targetKind(item.t);
-    var lbl = document.createElement('div');
-    lbl.className = 'flabel';
-    lbl.textContent = labelFor(kind);
-    toolExtra.appendChild(lbl);
-
-    var row = document.createElement('div'); row.className = 'nrow2';
-    var inp = document.createElement('input');
-    inp.className = 'netinput'; inp.type = 'text';
-    inp.placeholder = placeholderFor(kind);
-    inp.setAttribute('aria-label', labelFor(kind));
-    if (kind === 'phone' || kind === 'server' || kind === 'camera') inp.dir = 'ltr';
-    inp.maxLength = 40;
-    var go = document.createElement('button');
-    go.className = 'netbtn'; go.type = 'button'; go.textContent = 'تشغيل';
-    row.appendChild(inp); row.appendChild(go);
-    toolExtra.appendChild(row);
-
-    function submit(){
-      var v = (inp.value || '').trim();
-      if (!validInput(kind, v)){
-        tLine(hintFor(kind), 'red');
-        inp.classList.add('bad');
-        try { inp.focus(); } catch(e){}
-        beep(300, 0.1, 'square', 0.04, 0);
-        return;
-      }
-      inp.classList.remove('bad');
-      if (row.parentNode) row.parentNode.removeChild(row);
-      if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
-      runSim(item, v);
-    }
-    go.addEventListener('click', submit);
-    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); submit(); } });
-
-    if (kind === 'wifi'){
-      var names = [], used = {}, PRE = ['TP-LINK','WE','Vodafone','Orange','TE-Data','HomeNet','Etisalat','LinkSys'];
-      while (names.length < 8){
-        var nm = pick(PRE) + (Math.random() < 0.3 ? '_Home' : '_' + hex4());
-        if (used[nm]) continue;
-        used[nm] = 1; names.push(nm);
-      }
-      var list = document.createElement('div'); list.className = 'netlist';
-      for (var i=0;i<names.length;i++){
-        (function(nn){
-          var b = document.createElement('button');
-          b.type = 'button'; b.className = 'netrow';
-          b.textContent = '📶 ' + nn + '   🔒';
-          b.addEventListener('click', function(){
-            if (list.parentNode) list.parentNode.removeChild(list);
-            if (row.parentNode) row.parentNode.removeChild(row);
-            if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
-            runSim(item, nn);
-          });
-          list.appendChild(b);
-        })(names[i]);
-      }
-      toolExtra.appendChild(list);
-    }
+    openPreview(item.name, item.t, item.m);
   }
+
 
   function runSim(item, value){
     var primary = item.t.split(' و')[0];
