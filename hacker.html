@@ -468,7 +468,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
 
   <div class="btns">
-    <button class="btn go" id="btnStart" type="button">▶ ابدأ</button>
+    <button class="btn go" id="btnStart" type="button">▶ تجريبي</button>
     <button class="btn stop" id="btnStop" type="button" disabled>■ وقف</button>
   </div>
 
@@ -1044,7 +1044,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     numVal = cleanNum(numIn.value);
     var ok = isValidNum(numVal);
     if (numIn.value && numIn.value !== numVal){ numIn.value = numVal; }
-    btnStart2.textContent = ok ? '▶ ابدأ' : 'اكتب رقم الأول';
+    btnStart2.textContent = ok ? '▶ تجريبي' : 'اكتب رقم الأول';
     if (ok){
       numHint.textContent = 'السيناريو هيمشي على الرقم ده.';
       numHint.classList.remove('bad'); numIn.classList.remove('bad');
@@ -1241,7 +1241,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     }
     finScr.classList.add('hide');
     if (!silent){
-      stageEl.textContent = 'اتوقف. اضغط «ابدأ» للبدء من جديد.';
+      stageEl.textContent = 'اتوقف. اضغط «تجريبي» للبدء من جديد.';
     }
     startScr.classList.remove('hide');
   }
@@ -2300,7 +2300,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (!HIST.length){
       var e = document.createElement('div');
       e.className = 'histempty';
-      e.textContent = 'مفيش عمليات لسه — جرّب أداة أو ابدأ السيناريو.';
+      e.textContent = 'مفيش عمليات لسه — جرّب أداة أو اضغط تجريبي.';
       box.appendChild(e);
       return;
     }
