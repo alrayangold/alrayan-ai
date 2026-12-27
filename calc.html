@@ -627,8 +627,150 @@ function hijriTool(box){
     if(!res)out.appendChild(el("div",{class:"note err"},"المتصفح ده مش بيدعم التحويل، جرّب من كروم."));
   };
 }
+
+/* ============ 14) آلة حاسبة ============ */
+function calcExpr(src){
+  let i=0;
+  const s=String(src).replace(/\s+/g,"").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/،/g,".").toLowerCase();
+  function peek(){return s[i];}
+  function number(){
+    const st=i;
+    while(i<s.length&&/[0-9.]/.test(s[i]))i++;
+    if(st===i)throw new Error("فيه حاجة غلط في المسألة");
+    return parseFloat(s.slice(st,i));
+  }
+  function factor(){
+    if(peek()==="-"){i++;return -factor();}
+    if(peek()==="+"){i++;return factor();}
+    if(peek()==="("){i++;const v=expr();if(peek()!==")")throw new Error("فيه قوس ناقص");i++;return v;}
+    const m=/^(sin|cos|tan|sqrt|log|ln|abs)\(/.exec(s.slice(i));
+    if(m){
+      i+=m[0].length;
+      const v=expr();
+      if(peek()!==")")throw new Error("فيه قوس ناقص");
+      i++;
+      const d=v*Math.PI/180;
+      const f={sin:Math.sin(d),cos:Math.cos(d),tan:Math.tan(d),sqrt:Math.sqrt(v),log:Math.log10(v),ln:Math.log(v),abs:Math.abs(v)};
+      return f[m[1]];
+    }
+    if(s.slice(i,i+2)==="pi"){i+=2;return Math.PI;}
+    return number();
+  }
+  function power(){let v=factor();while(peek()==="^"){i++;v=Math.pow(v,power());}return v;}
+  function term(){let v=power();while(peek()==="*"||peek()==="/"){const op=s[i++];const r=power();v=op==="*"?v*r:v/r;}return v;}
+  function expr(){let v=term();while(peek()==="+"||peek()==="-"){const op=s[i++];const r=term();v=op==="+"?v+r:v-r;}return v;}
+  const out=expr();
+  if(i<s.length)throw new Error("فيه حاجة غلط في المسألة");
+  if(!isFinite(out))throw new Error("النتيجة مش رقم صحيح (قسمة على صفر؟)");
+  return out;
+}
+function calcTool(box){
+  const v=el("input",{class:"in",type:"text",inputmode:"text",placeholder:"مثال: (12+8)*3 او sin(30)+sqrt(16)"});
+  const go=el("button",{class:"btn"},"🧮 احسب");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"آلة حاسبة بتفهم الأقواس والكسور: + − × ÷ ^ والجذر sqrt والدوال sin cos tan (بالدرجات) و log و ln و pi."),v,go,out);
+  function run(){
+    const src=v.value.trim();
+    if(!src){out.className="out err";out.textContent="اكتب المسألة الأول";return;}
+    try{
+      const r=calcExpr(src);
+      out.className="out";out.innerHTML="";
+      out.appendChild(el("span",{class:"big"},fmt(r,Number.isInteger(r)?0:4)));
+      const b=el("button",{class:"btn s"},"📋 انسخ");
+      b.onclick=()=>copy(String(r),b);
+      out.appendChild(b);
+    }catch(e){out.className="out err";out.textContent=e.message||"مش قادر أحسب دي";}
+  }
+  go.onclick=run;
+  v.onkeydown=e=>{if(e.key==="Enter")run();};
+}
+/* ============ 15) النسبة المئوية ============ */
+function pctTool(box){
+  const a1=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"النسبة %",value:"10"});
+  const a2=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"من الرقم",value:"500"});
+  const b1=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"الجزء"});
+  const b2=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"الكل"});
+  const c1=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"من رقم"});
+  const c2=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"لرقم"});
+  const out=el("div",{class:"out"});
+  const calc=el("button",{class:"btn"},"📊 احسب");
+  box.append(el("p",{class:"hint"},"تلات حسابات في أداة واحدة: نسبة من رقم، الجزء ده كام في المية من الكل، والتغيير بين رقمين."),
+    el("label",{class:"f"},"١) نسبة من رقم:"),a1,a2,
+    el("label",{class:"f"},"٢) الجزء من الكل:"),b1,b2,
+    el("label",{class:"f"},"٣) التغيير من رقم لرقم:"),c1,c2,calc,out);
+  calc.onclick=()=>{
+    out.className="out";out.innerHTML="";
+    const r1=num(a2.value)*num(a1.value)/100;
+    const r2=num(b2.value)?(num(b1.value)/num(b2.value)*100):0;
+    const from=num(c1.value),to=num(c2.value);
+    const r3=from?(to-from)/from*100:0;
+    out.appendChild(el("div",{class:"kv"},el("span",num(a1.value)+"% من "+num(a2.value)),el("b",{},fmt(r1,2))));
+    out.appendChild(el("div",{class:"kv"},el("span",num(b1.value)+" من "+num(b2.value)),el("b",{},fmt(r2,1)+"%")));
+    out.appendChild(el("div",{class:"kv"},el("span","التغيير"),el("b",{class:r3>=0?"ok":"err"},(r3>=0?"+":"")+fmt(r3,1)+"%")));
+  };
+}
+/* ============ 16) قرعة ============ */
+function drawTool(box){
+  const t=el("textarea",{class:"in",placeholder:"اكتب الأسماء سطر سطر…\nمحمد\nأحمد\nمصطفى"});
+  const go=el("button",{class:"btn"},"🎲 اسحب");
+  const rs=el("button",{class:"btn s"},"🔄 من الأول");
+  const out=el("div",{class:"out"});
+  const left=el("div",{class:"note"});
+  box.append(el("p",{class:"hint"},"قرعة عشوائية من غير تكرار — كل سحب بيشيل الاسم اللي طلع."),t,el("div",{class:"row"},go,rs),out,left);
+  let pool=[],done=[];
+  function load(){
+    pool=String(t.value).split(/\n|,/).map(x=>x.trim()).filter(Boolean);
+    done=[];
+    out.textContent="";upd();
+  }
+  function upd(){
+    left.textContent=pool.length?("فاضل في القرعة: "+pool.length+" — اللي طلع: "+(done.length?done.join("، "):"لسه")):"";
+  }
+  t.oninput=load;
+  go.onclick=()=>{
+    if(!pool.length)load();
+    if(!pool.length){out.className="out err";out.textContent="اكتب الأسماء الأول";return;}
+    const k=Math.floor(Math.random()*pool.length);
+    const pick=pool.splice(k,1)[0];
+    done.push(pick);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},"🎉 "+pick));
+    upd();
+  };
+  rs.onclick=load;
+  load();
+}
+/* ============ 17) عدّاد تنازلي ============ */
+function countdownTool(box){
+  const d=el("input",{class:"in",type:"date"});
+  const t=el("input",{class:"in",type:"time",value:"00:00"});
+  const go=el("button",{class:"btn"},"⏳ احسب");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"فاضل كام يوم على أي حاجة — امتحان، سفر، عيد ميلاد، رمضان."),el("label",{class:"f"},"التاريخ:"),d,el("label",{class:"f"},"الساعة (اختياري):"),t,go,out);
+  go.onclick=()=>{
+    if(!d.value){out.className="out err";out.textContent="اختار التاريخ";return;}
+    const target=new Date(d.value+"T"+(t.value||"00:00")+":00");
+    const now=new Date();
+    const diff=target-now;
+    const past=diff<0;
+    const abs=Math.abs(diff);
+    const days=Math.floor(abs/86400000);
+    const hours=Math.floor((abs%86400000)/3600000);
+    const mins=Math.floor((abs%3600000)/60000);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},past?"فات":"فاضل"));
+    out.appendChild(el("div",{class:"kv"},el("span","أيام"),el("b",{},fmt(days,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","ساعات"),el("b",{},fmt(hours,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","دقايق"),el("b",{},fmt(mins,0))));
+    out.appendChild(el("div",{class:"note"},target.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" — "+target.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})));
+  };
+}
 /* ============ القائمة ============ */
 const TOOLS=[
+  {id:"calc",ic:"🧮",t:"آلة حاسبة",d:"أقواس وكسور وجذر ودوال حسابية",cat:"حسابات",nw:1,run:calcTool},
+  {id:"pct",ic:"📊",t:"النسبة المئوية",d:"نسبة من رقم والتغيير بين رقمين",cat:"حسابات",nw:1,run:pctTool},
+  {id:"draw",ic:"🎲",t:"قرعة عشوائية",d:"اسحب اسم من قائمة من غير تكرار",cat:"أدوات",nw:1,run:drawTool},
+  {id:"countdown",ic:"⏳",t:"عدّاد تنازلي",d:"فاضل كام يوم على يوم معين",cat:"وقت",nw:1,run:countdownTool},
   {id:"img",ic:"🗜️",t:"ضغط الصور",d:"صغّر صورة من موبايلك قبل ما ترفعها",cat:"صور",nw:1,run:imgTool},
   {id:"vat",ic:"🧾",t:"الفاتورة والضريبة",d:"احسب ضريبة ١٤٪ والخصم والإجمالي",cat:"حسابات",nw:1,run:vatTool},
   {id:"loan",ic:"💰",t:"حاسبة التقسيط",d:"القسط الشهري وإجمالي الفوايد",cat:"حسابات",nw:1,run:loanTool},
