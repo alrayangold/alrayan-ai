@@ -187,6 +187,19 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .previewRows{width:100%;border-collapse:collapse;font-size:11.5px}
 .previewRows td{padding:5px 6px;border-bottom:1px dashed rgba(18,48,36,.9);color:#a8c7b8}
 .previewRows td:first-child{color:#6f8d7f;width:42%}
+.modes{display:flex;gap:8px;margin-top:4px}
+.modes .btn{flex:1}
+.btn.real{background:linear-gradient(180deg,#1c2b33,#0e171d);border:1px solid #2c4a56;color:#bfe9ff}
+.btn.real.on{background:linear-gradient(180deg,#153a44,#0d2229);border-color:#3f7f92;color:#d9f6ff}
+
+/* ===== lock screen ===== */
+.lock .lockico{font-size:34px;line-height:1;margin-bottom:6px}
+.lock h1{font-size:19px;margin:0 0 6px}
+.lock .numin{letter-spacing:3px;text-align:center}
+.lock .numin.bad{border-color:#7a2233;box-shadow:0 0 0 2px rgba(255,77,109,.18) inset}
+.linkbtn{display:block;width:100%;margin-top:8px;background:none;border:none;color:#7d9a8c;
+  font-size:11.5px;font-family:inherit;text-decoration:underline dotted;cursor:pointer;padding:6px 0}
+.card.lockshake{animation:bigshake .5s cubic-bezier(.36,.07,.19,.97)}
 
 /* ===== themes ===== */
 body.th-green{--green:#39ff88;--green2:#0f9d58;--dim:#7ef0b0;--line:#123024}
@@ -486,8 +499,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
     <label class="flabel">الرقم الجاهز</label>
     <div class="numin fixednum" id="numFixed" dir="ltr">01012345678</div>
+    <div id="realBox" class="hide">
+      <label class="flabel" for="numIn">رقم الموبايل — وضع حقيقي</label>
+      <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
+             autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
+      <button class="btn go" id="btnRealGo" type="button" style="width:100%;margin-top:8px">▶ ابدأ بالرقم ده</button>
+    </div>
     <p class="hint" id="numHint">الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.</p>
-    <button class="btn go" id="btnStart2" type="button" style="width:100%">▶ تجريبي</button>
+    <div class="modes">
+      <button class="btn go" id="btnDemo" type="button">▶ تجريبي</button>
+      <button class="btn real" id="btnReal" type="button">🎯 الحقيقي</button>
+    </div>
     <p class="note">سيب الموبايل على الطاولة وسيب الشاشة تشتغل… وابعت اللينك لصاحبك.</p>
   </div>
 </div>
@@ -533,6 +555,20 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   </div>
 </div>
 
+<!-- شاشة القفل -->
+<div class="over hide" id="lockScreen">
+  <div class="card lock" id="lockCard">
+    <div class="lockico" aria-hidden="true">🔒</div>
+    <h1>التطبيق مقفول</h1>
+    <p class="sub">اكتب كلمة المرور عشان تفتح شاشة التحكم.</p>
+    <input class="numin" id="lockIn" type="password" inputmode="text" dir="ltr" maxlength="32"
+           placeholder="••••••••" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="كلمة المرور">
+    <p class="hint" id="lockHint">كلمة المرور اللي اتفقنا عليها.</p>
+    <button class="btn go" id="lockGo" type="button" style="width:100%">🔓 فتح</button>
+    <button class="linkbtn" id="lockForgot" type="button">نسيت كلمة المرور؟</button>
+  </div>
+</div>
+
 <!-- نافذة عن التطبيق -->
 <div class="over hide" id="aboutScreen">
   <div class="card about">
@@ -560,12 +596,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var finScr  = document.getElementById('finScreen');
   var btnStart= document.getElementById('btnStart');
   var btnStop = document.getElementById('btnStop');
-  var btnStart2=document.getElementById('btnStart2');
+  var btnDemo  = document.getElementById('btnDemo');
+  var btnReal  = document.getElementById('btnReal');
+  var btnRealGo= document.getElementById('btnRealGo');
+  var realBox  = document.getElementById('realBox');
+  var numFixed = document.getElementById('numFixed');
   var btnAgain= document.getElementById('btnAgain');
   var btnClose= document.getElementById('btnClose');
   var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
                  c3:document.getElementById('c3'),c4:document.getElementById('c4')};
-  var numIn    = document.getElementById('numFixed') || null;
+  var numIn    = document.getElementById('numIn');
+  var MODE     = 'demo';   /* demo = رقم جاهز وعرض بس | real = المستخدم يكتب ويشغّل */
   var numHint  = document.getElementById('numHint');
   var targetNum= document.getElementById('targetNum');
   var targetSt = document.getElementById('targetState');
@@ -1028,16 +1069,26 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   function isValidNum(v){ var d = digitsOf(v); return d.length >= 7 && d.length <= 15; }
 
   function updateNumUI(){
+    if (numFixed) numFixed.textContent = DEMO_NUM;
+    if (MODE === 'real'){
+      numVal = cleanNum(numIn.value || '');
+      var ok = isValidNum(numVal);
+      if (numHint) numHint.textContent = ok ? 'السيناريو هيمشي على الرقم ده.' : 'اكتب رقم من ٧ لـ ١٥ رقم (مثال 01012345678).';
+      if (numHint) numHint.classList.toggle('bad', !!numIn.value && !ok);
+      if (btnRealGo) btnRealGo.textContent = ok ? '▶ ابدأ بالرقم ده' : 'اكتب الرقم الأول';
+      targetNum.textContent = ok ? numVal : '—';
+      targetSt.textContent = ok ? 'جاهز' : 'غير محدد';
+      if (ok) targetBar.classList.add('ready'); else targetBar.classList.remove('ready');
+      return;
+    }
     numVal = cleanNum(DEMO_NUM);
-    if (btnStart2) btnStart2.textContent = '▶ تجريبي';
-    var nf = document.getElementById('numFixed');
-    if (nf) nf.textContent = DEMO_NUM;
     if (numHint) numHint.textContent = 'الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.';
     if (numHint) numHint.classList.remove('bad');
     targetNum.textContent = numVal;
     targetSt.textContent = 'جاهز';
     targetBar.classList.add('ready');
   }
+
 
 
   /* ============ العدادات ============ */
@@ -1092,7 +1143,16 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   function start(){
     if (running) return;
-    numVal = cleanNum(DEMO_NUM);
+    numVal = (MODE === 'real') ? cleanNum(numIn.value) : cleanNum(DEMO_NUM);
+    if (!isValidNum(numVal)){
+      startScr.classList.remove('hide');
+      if (realBox) realBox.classList.remove('hide');
+      numHint.classList.add('bad');
+      numHint.textContent = 'اكتب رقم صح الأول (من ٧ لـ ١٥ رقم).';
+      try { numIn.focus(); } catch(e){}
+      beep(300, 0.12, 'square', 0.05, 0);
+      return;
+    }
     var fake = fakeFor();
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
@@ -1236,8 +1296,12 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
 
 
-  btnStart.addEventListener('click', start);
-  btnStart2.addEventListener('click', start);
+  btnStart.addEventListener('click', function(){ setMode('demo'); start(); });
+  btnDemo.addEventListener('click', function(){ setMode('demo'); start(); });
+  btnReal.addEventListener('click', function(){ requireUnlock(function(){ setMode('real'); }); });
+  btnRealGo.addEventListener('click', function(){ if (MODE === 'real') start(); });
+  numIn.addEventListener('input', updateNumUI);
+  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter' && MODE === 'real'){ e.preventDefault(); start(); } });
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
   btnAgain.addEventListener('click', function(){ stop(true); start(); });
@@ -1881,7 +1945,14 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
       tReset();
       curToolId = k;
-      openPreview(TOOLNAME[k] || 'أداة', TOOLTARGET[k] || 'جهاز', 'متقدم');
+      if (MODE === 'real' && isUnlocked()){
+        toolTitle.textContent = TOOLNAME[k] || 'أداة';
+        toolScr.classList.remove('hide');
+        if (TOOLRUN[k]) TOOLRUN[k]();
+        sfxStage();
+      } else {
+        openPreview(TOOLNAME[k] || 'أداة', TOOLTARGET[k] || 'جهاز', 'متقدم');
+      }
     });
   });
   document.getElementById('toolClose').addEventListener('click', function(){
@@ -2059,9 +2130,74 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
   function openGeneric(item){
-    openPreview(item.name, item.t, item.m);
-  }
+    if (MODE !== 'real' || !isUnlocked()){ openPreview(item.name, item.t, item.m); return; }
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    tReset();
+    toolTitle.textContent = item.name;
+    toolScr.classList.remove('hide');
+    sfxStage();
 
+    var kind = targetKind(item.t);
+    var lbl = document.createElement('div');
+    lbl.className = 'flabel';
+    lbl.textContent = labelFor(kind);
+    toolExtra.appendChild(lbl);
+
+    var row = document.createElement('div'); row.className = 'nrow2';
+    var inp = document.createElement('input');
+    inp.className = 'netinput'; inp.type = 'text';
+    inp.placeholder = placeholderFor(kind);
+    inp.setAttribute('aria-label', labelFor(kind));
+    if (kind === 'phone' || kind === 'server' || kind === 'camera') inp.dir = 'ltr';
+    inp.maxLength = 40;
+    var go = document.createElement('button');
+    go.className = 'netbtn'; go.type = 'button'; go.textContent = 'تشغيل';
+    row.appendChild(inp); row.appendChild(go);
+    toolExtra.appendChild(row);
+
+    function submit(){
+      var v = (inp.value || '').trim();
+      if (!validInput(kind, v)){
+        tLine(hintFor(kind), 'red');
+        inp.classList.add('bad');
+        try { inp.focus(); } catch(e){}
+        beep(300, 0.1, 'square', 0.04, 0);
+        return;
+      }
+      inp.classList.remove('bad');
+      if (row.parentNode) row.parentNode.removeChild(row);
+      if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
+      runSim(item, v);
+    }
+    go.addEventListener('click', submit);
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); submit(); } });
+
+    if (kind === 'wifi'){
+      var names = [], used = {}, PRE = ['TP-LINK','WE','Vodafone','Orange','TE-Data','HomeNet','Etisalat','LinkSys'];
+      while (names.length < 8){
+        var nm = pick(PRE) + (Math.random() < 0.3 ? '_Home' : '_' + hex4());
+        if (used[nm]) continue;
+        used[nm] = 1; names.push(nm);
+      }
+      var list = document.createElement('div'); list.className = 'netlist';
+      for (var i=0;i<names.length;i++){
+        (function(nn){
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'netrow';
+          b.textContent = '📶 ' + nn + '   🔒';
+          b.addEventListener('click', function(){
+            if (list.parentNode) list.parentNode.removeChild(list);
+            if (row.parentNode) row.parentNode.removeChild(row);
+            if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
+            runSim(item, nn);
+          });
+          list.appendChild(b);
+        })(names[i]);
+      }
+      toolExtra.appendChild(list);
+    }
+  }
 
   function runSim(item, value){
     var primary = item.t.split(' و')[0];
@@ -2088,6 +2224,78 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
 
+
+  /* ============ القفل بكلمة مرور ============ */
+  var LOCK_PW = 'Osamavcx';
+  var lockScr  = document.getElementById('lockScreen');
+  var lockCard = document.getElementById('lockCard');
+  var lockIn   = document.getElementById('lockIn');
+  var lockHint = document.getElementById('lockHint');
+  var lockGo   = document.getElementById('lockGo');
+  var pendingUnlock = null;
+
+  function isUnlocked(){
+    try { return sessionStorage.getItem('hr_unlocked') === '1'; } catch(e){ return false; }
+  }
+  function markUnlocked(){
+    try { sessionStorage.setItem('hr_unlocked', '1'); } catch(e){}
+  }
+  function requireUnlock(fn){
+    if (isUnlocked()){ fn(); return; }
+    pendingUnlock = fn;
+    lockHint.textContent = 'كلمة المرور اللي اتفقنا عليها.';
+    lockIn.value = '';
+    lockIn.classList.remove('bad');
+    lockScr.classList.remove('hide');
+    setTimeout(function(){ try { lockIn.focus(); } catch(e){} }, 120);
+  }
+  function lockShake(){
+    lockCard.classList.remove('lockshake');
+    void lockCard.offsetWidth;
+    lockCard.classList.add('lockshake');
+    setTimeout(function(){ lockCard.classList.remove('lockshake'); }, 600);
+  }
+  function tryUnlock(){
+    var v = (lockIn.value || '').trim();
+    if (v === LOCK_PW){
+      markUnlocked();
+      lockScr.classList.add('hide');
+      lockIn.value = '';
+      lockIn.classList.remove('bad');
+      sfxDone();
+      var fn = pendingUnlock; pendingUnlock = null;
+      if (fn) setTimeout(fn, 120);
+      return;
+    }
+    lockIn.classList.add('bad');
+    lockHint.textContent = v ? 'كلمة المرور غلط — جرّب تاني.' : 'اكتب كلمة المرور الأول.';
+    lockShake();
+    impactSoft();
+    sfxAlarm();
+    setTimeout(function(){ lockIn.value = ''; }, 500);
+  }
+  lockGo.addEventListener('click', function(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    tryUnlock();
+  });
+  lockIn.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); tryUnlock(); }
+  });
+  document.getElementById('lockForgot').addEventListener('click', function(){
+    lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — الباسورد هو اللي في آخر رسالة، اكتبه وافتح.';
+    lockShake();
+  });
+
+  function setMode(m){
+    MODE = m;
+    if (realBox) realBox.classList.toggle('hide', m !== 'real');
+    if (btnReal) btnReal.classList.toggle('on', m === 'real');
+    if (btnDemo) btnDemo.classList.toggle('on', m === 'demo');
+    if (numFixed) numFixed.style.display = (m === 'real') ? 'none' : 'flex';
+    updateNumUI();
+    if (m === 'real') setTimeout(function(){ try { numIn.focus(); } catch(e){} }, 120);
+  }
 
   /* ============ الثيمات ============ */
   var THEMES = ['th-green','th-red','th-blue'];
