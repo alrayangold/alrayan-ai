@@ -511,7 +511,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <h1>هكر الملك ريان</h1>
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
     <div class="modebadge" id="modeBadge">🎭 وضع تجريبي وهمي</div>
-    <label class="flabel">الرقم الجاهز</label>
+    <label class="flabel" id="numFixedLbl">الرقم الجاهز</label>
     <div class="numin fixednum" id="numFixed" dir="ltr">01012345678</div>
     <div id="realBox" class="hide">
       <label class="flabel" for="numIn">رقم الموبايل — وضع حقيقي</label>
@@ -2307,6 +2307,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (btnReal) btnReal.classList.toggle('on', m === 'real');
     if (btnDemo) btnDemo.classList.toggle('on', m === 'demo');
     if (numFixed) numFixed.style.display = (m === 'real') ? 'none' : 'flex';
+    var nfl = document.getElementById('numFixedLbl');
+    if (nfl) nfl.style.display = (m === 'real') ? 'none' : 'block';
     var db = document.getElementById('demoBar');
     if (db) db.classList.toggle('hide', m === 'real');
     var mb = document.getElementById('modeBadge');
