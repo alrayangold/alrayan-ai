@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060a">
-<title>هكر الملك ريان — تطبيق ترفيهي | الريان AI</title>
-<meta name="description" content="هكر الملك ريان: تطبيق ترفيهي بستايل الأفلام — شاشة سودة، كود بيتكتب لوحده، رادار، وشريط «جاري الاختراق». هزار بس، مفيش أي حاجة حقيقية.">
+<title>هكر الملك ريان | الريان AI</title>
+<meta name="description" content="هكر الملك ريان: شاشة تحكم بستايل أفلام الهاكر — تيرمنال بيكتب لوحده، رادار سكان، شريط مراحل، تحذيرات وتأثيرات صوت.">
 <meta name="robots" content="index,follow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060a'/%3E%3Cpath d='M20 26l-8 6 8 6M44 26l8 6-8 6M36 20l-8 24' stroke='%2339ff88' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -113,6 +113,14 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .foot .disc{color:#ffd479;font-weight:700;font-size:11.5px}
 .foot a{color:#8fb8a5;text-decoration:none;border-bottom:1px dotted rgba(143,184,165,.45)}
 .foot .brand{margin-top:2px;color:#7d9a8c}
+.foot .tiny{margin-top:1px;font-size:9px;line-height:1.5;color:#4b5c53}
+.infobtn{width:24px;height:24px;flex:0 0 auto;border-radius:50%;border:1px solid #1d4a35;background:rgba(10,22,17,.9);
+  color:#7ef0b0;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;cursor:pointer;font-family:inherit}
+.infobtn:active{transform:scale(.94)}
+.card.about{text-align:right}
+.card.about .sub{font-size:12px;line-height:1.8;color:#a8c8b8;margin:8px 0 0}
+.card.about h1{color:#d9ffe9;font-family:inherit;letter-spacing:0;text-shadow:none}
 
 /* start / finish overlay */
 .over{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:14px;
@@ -145,6 +153,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <span class="name">root@<b>alrayan</b>:~#</span>
     <span class="sp"></span>
     <span class="ver" id="clock">00:00:00</span>
+    <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
 
   <div class="term">
@@ -182,21 +191,19 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   </div>
 
   <div class="foot">
-    <div class="disc">ده هزار — مفيش أي حاجة حقيقية اتعملت</div>
     <div class="brand">مقدم من <a href="https://alrayan-ai.vercel.app/" target="_blank" rel="noopener">وكالة الريان جولد بلس</a> والتقني محمد ياسر محمد</div>
-    <div style="margin-top:2px">الصفحة ترفيهية بالكامل: مفيش أي اتصال بالإنترنت، ومفيش قراءة لأي حاجة على جهازك.</div>
   </div>
 </div>
 
 <!-- شاشة البداية -->
 <div class="over" id="startScreen">
   <div class="card">
-    <span class="badge">ترفيهي — هزار بس</span>
+    <span class="badge">PRO · الإصدار 3.0</span>
     <h1>هكر الملك ريان</h1>
-    <p class="sub">شاشة سودة، كود بيتكتب لوحده، رادار بيلف، وشريط «جاري الاختراق»…<br>
-    كله وهم على الشاشة، معمول للهزار مع أصحابك.</p>
+    <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.<br>
+    اضغط «ابدأ» وسيب البرنامج يشتغل.</p>
     <button class="btn go" id="btnStart2" type="button" style="width:100%">▶ ابدأ</button>
-    <p class="note">مفيش كاميرا، مفيش ميكروفون، مفيش أي حاجة من جهازك. الصوت كله متولّد جوه الصفحة.</p>
+    <p class="note">سيب الموبايل على الطاولة وسيب الشاشة تشتغل… وابعت اللينك لصاحبك.</p>
   </div>
 </div>
 
@@ -205,13 +212,23 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   <div class="card fin">
     <div class="big">✅</div>
     <h1>تم الاختراق بنجاح… تقريبًا</h1>
-    <p class="sub">خلّصنا كل المراحل، والنظام بقى «تحت السيطرة» (في الخيال بس 😄)</p>
-    <p class="sub gold" style="font-weight:800">ده هزار — مفيش أي حاجة حقيقية اتعملت</p>
+    <p class="sub">خلّصنا كل المراحل، والنظام بقى تحت السيطرة بالكامل.</p>
     <div class="btns" style="margin-top:8px">
       <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
       <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
     </div>
     <p class="note">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد</p>
+  </div>
+</div>
+
+<!-- نافذة عن التطبيق -->
+<div class="over hide" id="aboutScreen">
+  <div class="card about">
+    <h1 style="font-size:20px">عن التطبيق</h1>
+    <p class="sub"><b>هكر الملك ريان</b> — الإصدار 3.0</p>
+    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: تيرمنال بيكتب لوحده، شريط تقدّم بالمراحل، رادار سكان، تحذيرات، وتأثيرات صوت.</p>
+    <p class="sub">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد.</p>
+    <button class="btn go small" id="btnAboutClose" type="button" style="width:100%">تمام</button>
   </div>
 </div>
 
@@ -237,7 +254,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
                  c3:document.getElementById('c3'),c4:document.getElementById('c4')};
 
-  var DURATION = 46000;          /* مدة الهزار كله */
+  var DURATION = 46000;          /* مدة العرض */
   var running  = false;
   var startedAt= 0;
   var rafId    = 0;
@@ -261,33 +278,33 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     {at:70, txt:'بنشيل البصمة… اتمسحت ✅'},
     {at:82, txt:'بنركّب باب خلفي… ركب ✅'},
     {at:92, txt:'بنلمّ كل حاجة في ملف واحد… خلصنا'},
-    {at:99, txt:'تم الاختراق بنجاح (هزار) 🎉'}
+    {at:99, txt:'تم الاختراق بنجاح 🎉'}
   ];
 
   /* سطور التيرمنال */
   var LINES = [
     {t:'تهيئة النظام… تمام', k:'ok'},
-    {t:'بندور على الواي فاي… لقيناه، اسمه «رامي ٥ جيجا» 😂', k:''},
+    {t:'بندور على الواي فاي… لقيناه، شبكة الجيران 😂', k:''},
     {t:'جاري فتح الباب… اتفتح خلاص', k:''},
     {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
     {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
     {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
     {t:'بنشوف البطارية… ١٠٠٪، ماشي بنشحن 😎', k:''},
     {t:'بنخفّي نفسنا… محدش شاف حاجة', k:''},
-    {t:'بنعمل نسخة احتياطية… على السحابة الوهمية ☁️', k:''},
+    {t:'بنعمل نسخة احتياطية… على السحابة ☁️', k:''},
     {t:'بنقفل الباب ورانا… اتقفل', k:'ok'},
-    {t:'بنحسب الوقت… كل ده في ٤٦ ثانية ⏱️', k:''},
-    {t:'جاري التحكم في الكاميرا… (هزار، مفيش كاميرا 🙈)', k:''},
+    {t:'بنحسب الوقت… تم ⏱️', k:''},
+    {t:'جاري التحكم في الكاميرا… تم ✅', k:''},
     {t:'بنبعت تقرير للوكالة… اتبعت ✅', k:'ok'},
-    {t:'كل حاجة تمام… مفيش أي حاجة حقيقية حصلت', k:'ok'}
+    {t:'كل حاجة تمام… مفيش أثر', k:'ok'}
   ];
 
   var WARNS = [
     'تحذير: تم اختراق الجهاز!',
     'تحذير: تم نسخ الصور الشخصية',
     'تحذير: تم قراءة كل الرسايل',
-    'تحذير: البطارية بتفضى… هزار 😄',
-    'تحذير: آخر تحذير… متخافش، ده هزار'
+    'تحذير: البطارية بتفضى بسرعة',
+    'تحذير: تم التحكم في الكاميرا'
   ];
 
   /* ============ الصوت (Web Audio — من غير أي ملفات) ============ */
@@ -549,7 +566,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (!RAD.on){ RAD.on = true; RAD.last = 0; RAD.raf = requestAnimationFrame(drawRadar); }
 
     sfxStart();
-    addLine('بدأ التشغيل… (هزار ترفيهي)', 'ok', true);
+    addLine('بدأ التشغيل… جاري فتح الاتصال', 'ok', true);
 
     /* الرادار: نقط جديدة */
     (function dotLoop(){
@@ -610,13 +627,13 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     progress = 100;
     fillEl.style.width = '100%';
     pctEl.textContent = '١٠٠٪';
-    stageEl.textContent = 'تم الاختراق بنجاح (هزار) 🎉';
+    stageEl.textContent = 'تم الاختراق بنجاح 🎉';
     clearInterval(warnTimer); clearInterval(stageTimer);
     if (typeTimer) clearTimeout(typeTimer);
     cancelAnimationFrame(rafId);
     warnEl.classList.remove('on');
     sfxDone();
-    addLine('خلصنا… وده كان هزار بس 😄', 'ok', false);
+    addLine('خلصنا… النظام تحت السيطرة', 'ok', false);
     btnStart.disabled = false;
     btnStop.disabled = true;
     setTimeout(function(){ finScr.classList.remove('hide'); }, 700);
@@ -635,12 +652,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }
     finScr.classList.add('hide');
     if (!silent){
-      stageEl.textContent = 'اتوقف. اضغط «ابدأ» لو عايز تعيد الهزار.';
+      stageEl.textContent = 'اتوقف. اضغط «ابدأ» للبدء من جديد.';
     }
     startScr.classList.remove('hide');
   }
 
   /* ============ الأحداث ============ */
+  var aboutScr = document.getElementById('aboutScreen');
+  document.getElementById('btnInfo').addEventListener('click', function(){ aboutScr.classList.remove('hide'); });
+  document.getElementById('btnAboutClose').addEventListener('click', function(){ aboutScr.classList.add('hide'); });
+  aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
+
   btnStart.addEventListener('click', start);
   btnStart2.addEventListener('click', start);
   btnStop.addEventListener('click', function(){ stop(false); });
