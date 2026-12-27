@@ -40,6 +40,20 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .top .sp{flex:1}
 .top .ver{font-family:var(--mono);font-size:10.5px;color:#6d8f7f;white-space:nowrap}
 
+/* mute + net + cams */
+.mutebtn{width:26px;height:26px;flex:0 0 auto;border-radius:8px;border:1px solid #1d4a35;background:rgba(10,22,17,.9);
+  color:#9fe9c4;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.mutebtn:active{transform:scale(.94)}
+.net{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.net .nrow{border:1px solid var(--line);border-radius:10px;background:rgba(8,15,12,.9);padding:5px 7px;
+  display:flex;flex-direction:column;gap:1px;min-width:0}
+.net .nrow span{font-size:9.5px;color:#6f9b86}
+.net .nrow b{font-family:var(--mono);font-size:11px;color:var(--green);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camsbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:6px 7px 7px}
+.camhead{display:flex;align-items:center;font-size:10px;color:#6f9b86;margin-bottom:4px}
+.camhead .cnum{margin-inline-start:auto;color:#8fb8a5;font-family:var(--mono)}
+#cams{display:block;width:100%;height:auto;border-radius:8px;background:#04100a}
+
 /* target strip */
 .target{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;
   background:linear-gradient(180deg,rgba(10,20,15,.92),rgba(5,9,7,.94));font-family:var(--mono);font-size:11.5px}
@@ -49,7 +63,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .target.ready{border-color:rgba(57,255,136,.45);box-shadow:0 0 14px rgba(57,255,136,.10)}
 
 /* terminal */
-.term{position:relative;flex:1 1 auto;min-height:150px;border:1px solid var(--line);border-radius:14px;
+.term{position:relative;flex:0 0 auto;height:clamp(122px,24vh,210px);border:1px solid var(--line);border-radius:14px;
   background:linear-gradient(180deg,rgba(6,14,10,.94),rgba(4,8,6,.96));overflow:hidden;display:flex;flex-direction:column}
 .term .head{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);
   background:rgba(10,20,15,.7);font-family:var(--mono);font-size:10.5px;color:#6f9b86;flex:0 0 auto}
@@ -85,10 +99,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 
 /* radar + chips */
 .mid{display:flex;gap:8px;align-items:stretch}
-.radar-box{flex:0 0 auto;width:132px;height:132px;border:1px solid var(--line);border-radius:14px;
+.radar-box{flex:0 0 auto;width:140px;height:140px;border:1px solid var(--line);border-radius:14px;
   background:radial-gradient(circle at 50% 50%,rgba(10,32,22,.9),rgba(4,9,7,.98));
   display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-#radar{width:120px;height:120px;display:block}
+#radar{width:128px;height:128px;display:block}
 .radar-box .tag{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:9px;color:#5f8a76}
 .chips{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:stretch}
 .chip{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:rgba(8,15,12,.9);
@@ -105,7 +119,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 
 /* buttons */
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;z-index:6;
+  background:linear-gradient(180deg,rgba(5,6,10,.55),rgba(5,6,10,.98) 45%);padding:6px 0 2px;margin-top:auto}
 .btn{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.12);font-family:inherit;
   font-size:16px;font-weight:800;cursor:pointer;color:#eafff4;
   background:linear-gradient(180deg,#14241c,#0b1511);transition:transform .06s ease,filter .15s ease}
@@ -173,6 +188,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <span class="name">root@<b>alrayan</b>:~#</span>
     <span class="sp"></span>
     <span class="ver" id="clock">00:00:00</span>
+    <button class="mutebtn" id="btnMute" type="button" aria-label="كتم الصوت">🔊</button>
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
 
@@ -199,7 +215,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   <div class="mid">
     <div class="radar-box">
       <span class="tag">SCAN</span>
-      <canvas id="radar" width="240" height="240" aria-hidden="true"></canvas>
+      <canvas id="radar" width="280" height="280" aria-hidden="true"></canvas>
     </div>
     <div class="chips">
       <div class="chip"><span>أجهزة متصلة</span><b id="c1">0</b></div>
@@ -207,6 +223,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       <div class="chip"><span>رسايل</span><b id="c3">0</b></div>
       <div class="chip"><span>باسوردات</span><b id="c4">0</b></div>
     </div>
+  </div>
+
+  <div class="net">
+    <div class="nrow"><span>سيرفر</span><b id="srvName">srv-eu-04</b></div>
+    <div class="nrow"><span>IP</span><b id="ipVal" dir="ltr">10.42.7.19</b></div>
+    <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → دبي</b></div>
+  </div>
+
+  <div class="camsbox">
+    <div class="camhead"><span>شبكة الكاميرات</span><span class="cnum" id="camCount">6 متصلة</span></div>
+    <canvas id="cams" width="360" height="120" aria-hidden="true"></canvas>
   </div>
 
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
@@ -295,6 +322,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var rNum     = document.getElementById('rNum');
   var rName    = document.getElementById('rName');
   var rCity    = document.getElementById('rCity');
+  var srvName  = document.getElementById('srvName');
+  var ipVal    = document.getElementById('ipVal');
+  var routeVal = document.getElementById('routeVal');
+  var camCount = document.getElementById('camCount');
 
   var DURATION = 46000;          /* مدة العرض */
   var running  = false;
@@ -302,6 +333,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var rafId    = 0;
   var typeTimer= null;
   var warnTimer= null;
+  var netTimer = null;
   var stageTimer=null;
   var audioCtx = null;
   var muted    = false;
@@ -378,14 +410,26 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   ];
 
   /* ============ الصوت (Web Audio — من غير أي ملفات) ============ */
+  var master = null, noiseBuf = null, riseOsc = null, riseGain = null, btnMute = null;
+
   function initAudio(){
     if (audioCtx) return audioCtx;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    try { audioCtx = new AC(); } catch(e){ audioCtx = null; }
+    try { audioCtx = new AC(); } catch(e){ audioCtx = null; return null; }
+    try{
+      master = audioCtx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(audioCtx.destination);
+      var n = Math.floor(audioCtx.sampleRate * 0.5);
+      noiseBuf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i=0;i<n;i++) d[i] = Math.random()*2 - 1;
+    }catch(e){}
     return audioCtx;
   }
-  function beep(freq, dur, type, vol, delay){
+
+  function tone(freq, dur, type, vol, delay, freq2){
     if (!audioCtx || muted) return;
     try{
       var t0 = audioCtx.currentTime + (delay || 0);
@@ -393,41 +437,95 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       var g = audioCtx.createGain();
       o.type = type || 'square';
       o.frequency.setValueAtTime(freq, t0);
+      if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(audioCtx.destination);
+      o.connect(g); g.connect(master || audioCtx.destination);
       o.start(t0); o.stop(t0 + dur + 0.02);
     }catch(e){}
   }
-  function sweep(f1, f2, dur, type, vol){
-    if (!audioCtx || muted) return;
+  var beep = tone;
+
+  function sweep(f1, f2, dur, type, vol, delay){
+    tone(f1, dur, type || 'sawtooth', vol || 0.05, delay || 0, f2);
+  }
+
+  /* ضوضاء مُفلترة: طقطقة كيبورد / جلتش / إنذار */
+  function noiseHit(dur, freq, q, vol, delay, ftype){
+    if (!audioCtx || muted || !noiseBuf) return;
     try{
-      var t0 = audioCtx.currentTime;
-      var o = audioCtx.createOscillator();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf; src.loop = true;
+      var bp = audioCtx.createBiquadFilter();
+      bp.type = ftype || 'bandpass';
+      bp.frequency.setValueAtTime(freq || 2000, t0);
+      bp.Q.value = q || 1;
       var g = audioCtx.createGain();
-      o.type = type || 'sawtooth';
-      o.frequency.setValueAtTime(f1, t0);
-      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(t0); o.stop(t0 + dur + 0.02);
+      src.connect(bp); bp.connect(g); g.connect(master || audioCtx.destination);
+      src.start(t0); src.stop(t0 + dur + 0.03);
     }catch(e){}
   }
-  function sfxClick(){ beep(1500 + Math.random()*400, 0.02, 'square', 0.022, 0); }
-  function sfxStage(){ beep(880,0.07,'square',0.05,0); beep(1320,0.09,'square',0.045,0.08); }
+
+  function sfxClick(){ noiseHit(0.028, 1700 + Math.random()*1700, 1.6, 0.05); }
+  function sfxKey(){ noiseHit(0.02, 2600 + Math.random()*900, 2.2, 0.035); }
+  function sfxStage(){ tone(880,0.07,'square',0.05,0); tone(1320,0.09,'square',0.045,0.08); }
   function sfxAlarm(){
-    sweep(900,380,0.30,'sawtooth',0.055);
-    sweep(900,380,0.30,'sawtooth',0.055);
+    sweep(1050,340,0.30,'sawtooth',0.075,0);
+    sweep(1050,340,0.30,'sawtooth',0.075,0.32);
+    sweep(1050,340,0.30,'sawtooth',0.075,0.64);
+    noiseHit(0.55, 900, 0.8, 0.03, 0);
   }
   function sfxDone(){
-    beep(660,0.12,'triangle',0.07,0);
-    beep(880,0.12,'triangle',0.07,0.13);
-    beep(1320,0.22,'triangle',0.07,0.26);
+    tone(660,0.12,'triangle',0.07,0);
+    tone(880,0.12,'triangle',0.07,0.13);
+    tone(1320,0.24,'triangle',0.075,0.26);
   }
-  function sfxStart(){ sweep(220,880,0.35,'square',0.05); }
+  function sfxStart(){ sweep(200,900,0.40,'square',0.05,0); noiseHit(0.18, 700, 0.9, 0.05, 0); }
+  function sfxGlitch(){
+    noiseHit(0.09, 480, 0.6, 0.075);
+    tone(1500,0.08,'square',0.028,0.02,180);
+  }
+
+  /* نغمة تصاعدية مع تقدم الشريط */
+  function riseStart(){
+    if (!audioCtx || riseOsc || muted) return;
+    try{
+      riseOsc = audioCtx.createOscillator();
+      riseGain = audioCtx.createGain();
+      riseOsc.type = 'sine';
+      riseOsc.frequency.value = 150;
+      riseGain.gain.value = 0.0001;
+      riseOsc.connect(riseGain); riseGain.connect(master || audioCtx.destination);
+      riseOsc.start();
+      riseGain.gain.exponentialRampToValueAtTime(0.02, audioCtx.currentTime + 1.2);
+    }catch(e){ riseOsc = null; riseGain = null; }
+  }
+  function riseSet(p){
+    if (!riseOsc || !audioCtx) return;
+    try { riseOsc.frequency.setTargetAtTime(150 + p*7, audioCtx.currentTime, 0.15); } catch(e){}
+  }
+  function riseStop(){
+    if (!riseOsc || !audioCtx) return;
+    try{
+      riseGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      riseOsc.stop(audioCtx.currentTime + 0.3);
+    }catch(e){}
+    riseOsc = null; riseGain = null;
+  }
+  function setMuted(m){
+    muted = !!m;
+    if (master){ try { master.gain.value = muted ? 0 : 0.9; } catch(e){} }
+    if (btnMute){
+      btnMute.textContent = muted ? '🔇' : '🔊';
+      btnMute.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
+    }
+    if (muted) riseStop();
+  }
 
   /* ============ مطر الكود (Matrix) ============ */
   var rain = document.getElementById('rain');
@@ -468,63 +566,161 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     rainRAF = requestAnimationFrame(rainStep);
   }
 
-  /* ============ الرادار ============ */
+  /* ============ الرادار (نقط بتتنقل بين مدن وهمية) ============ */
   var radar = document.getElementById('radar');
   var gctx = radar.getContext('2d');
-  var RAD = {angle:0, dots:[], raf:0, on:false, last:0};
+  var CITY = ['القاهرة','دبي','لندن','برلين','موسكو','طوكيو','نيويورك','ساو باولو'];
+  var RAD = {angle:0, dots:[], raf:0, on:false, last:0, cur:0};
+
+  function cityPos(i, cx, cy, R){
+    var a = (i / CITY.length) * Math.PI * 2 - Math.PI/2;
+    return {x: cx + Math.cos(a)*R, y: cy + Math.sin(a)*R, a: a};
+  }
 
   function drawRadar(ts){
     if (!RAD.on) return;
     if (ts - RAD.last < 33){ RAD.raf = requestAnimationFrame(drawRadar); return; }
     RAD.last = ts;
 
-    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 6;
+    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 22;
     gctx.clearRect(0,0,W,H);
 
-    /* دوائر */
-    gctx.strokeStyle = 'rgba(57,255,136,.22)'; gctx.lineWidth = 2;
-    for (var r=1;r<=3;r++){
-      gctx.beginPath(); gctx.arc(cx,cy,R*r/3,0,Math.PI*2); gctx.stroke();
-    }
-    /* خطين */
-    gctx.strokeStyle = 'rgba(57,255,136,.14)'; gctx.lineWidth = 1;
+    /* شبكة */
+    gctx.strokeStyle = 'rgba(57,255,136,.20)'; gctx.lineWidth = 2;
+    for (var r=1;r<=3;r++){ gctx.beginPath(); gctx.arc(cx,cy,R*r/3,0,Math.PI*2); gctx.stroke(); }
+    gctx.strokeStyle = 'rgba(57,255,136,.12)'; gctx.lineWidth = 1;
     gctx.beginPath(); gctx.moveTo(cx-R,cy); gctx.lineTo(cx+R,cy);
     gctx.moveTo(cx,cy-R); gctx.lineTo(cx,cy+R); gctx.stroke();
 
     /* مسح */
-    RAD.angle += 0.055;
+    RAD.angle += 0.05;
     if (RAD.angle > Math.PI*2) RAD.angle -= Math.PI*2;
-    for (var k=0;k<26;k++){
+    for (var k=0;k<24;k++){
       var a = RAD.angle - k*0.055;
-      var alpha = (1 - k/26) * 0.42;
-      gctx.beginPath();
-      gctx.moveTo(cx,cy);
-      gctx.arc(cx,cy,R,a-0.06,a+0.01);
-      gctx.closePath();
-      gctx.fillStyle = 'rgba(57,255,136,' + alpha.toFixed(3) + ')';
-      gctx.fill();
+      var alpha = (1 - k/24) * 0.40;
+      gctx.beginPath(); gctx.moveTo(cx,cy); gctx.arc(cx,cy,R,a-0.06,a+0.01); gctx.closePath();
+      gctx.fillStyle = 'rgba(57,255,136,' + alpha.toFixed(3) + ')'; gctx.fill();
     }
-    /* نقط */
+
+    /* مدن */
+    for (var c=0;c<CITY.length;c++){
+      var p = cityPos(c, cx, cy, R);
+      gctx.beginPath(); gctx.arc(p.x,p.y,3,0,Math.PI*2);
+      gctx.fillStyle = 'rgba(57,255,136,.75)'; gctx.fill();
+    }
+
+    /* نقط بتنقل بين المدن */
     for (var i=RAD.dots.length-1;i>=0;i--){
       var d = RAD.dots[i];
-      d.life--;
-      if (d.life <= 0){ RAD.dots.splice(i,1); continue; }
-      var dx = cx + Math.cos(d.a)*d.r*R, dy = cy + Math.sin(d.a)*d.r*R;
-      var pulse = 2.5 + (1 - d.life/60)*4;
-      gctx.beginPath(); gctx.arc(dx,dy,3.2,0,Math.PI*2);
-      gctx.fillStyle = 'rgba(57,255,136,.95)'; gctx.fill();
-      gctx.beginPath(); gctx.arc(dx,dy,pulse,0,Math.PI*2);
-      gctx.strokeStyle = 'rgba(57,255,136,' + (d.life/120).toFixed(2) + ')';
+      d.t += d.sp;
+      if (d.t >= 1){
+        d.from = d.to; d.to = Math.floor(Math.random()*CITY.length);
+        if (d.to === d.from) d.to = (d.to+1) % CITY.length;
+        d.t = 0; d.sp = 0.004 + Math.random()*0.006;
+        RAD.cur = d.to;
+      }
+      var A = cityPos(d.from, cx, cy, R), B = cityPos(d.to, cx, cy, R);
+      var x = A.x + (B.x-A.x)*d.t, y = A.y + (B.y-A.y)*d.t;
+      /* أثر */
+      gctx.beginPath(); gctx.moveTo(A.x,A.y); gctx.lineTo(x,y);
+      gctx.strokeStyle = 'rgba(57,255,136,.22)'; gctx.lineWidth = 1.5; gctx.stroke();
+      /* نقطة */
+      gctx.beginPath(); gctx.arc(x,y,3.4,0,Math.PI*2); gctx.fillStyle = '#b6ffd4'; gctx.fill();
+      gctx.beginPath(); gctx.arc(x,y,6,0,Math.PI*2); gctx.strokeStyle = 'rgba(57,255,136,.45)';
       gctx.lineWidth = 1.5; gctx.stroke();
     }
+
+    /* اسم المدينة الحالية */
+    gctx.font = '15px "Segoe UI",Tahoma,sans-serif';
+    gctx.textAlign = 'center'; gctx.fillStyle = 'rgba(182,255,212,.85)';
+    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 16);
+    gctx.textAlign = 'start';
+
     RAD.raf = requestAnimationFrame(drawRadar);
   }
 
   function addDot(){
     if (!RAD.on) return;
-    RAD.dots.push({a:Math.random()*Math.PI*2, r:0.18 + Math.random()*0.78, life:120});
-    if (RAD.dots.length > 9) RAD.dots.shift();
-    if (Math.random() < 0.35) beep(1800 + Math.random()*600, 0.03, 'sine', 0.018, 0);
+    var from = Math.floor(Math.random()*CITY.length);
+    var to = Math.floor(Math.random()*CITY.length);
+    if (to === from) to = (to+1) % CITY.length;
+    RAD.dots.push({from:from, to:to, t:0, sp:0.004 + Math.random()*0.006});
+    if (RAD.dots.length > 4) RAD.dots.shift();
+    if (Math.random() < 0.4) tone(1700 + Math.random()*700, 0.03, 'sine', 0.018, 0);
+  }
+
+  /* ============ شبكة وهمية: IP وسيرفرات ============ */
+  function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+  function fakeIP(){
+    var k = Math.floor(Math.random()*3);
+    if (k === 0) return '10.'  + rnd(0,255)  + '.' + rnd(0,255) + '.' + rnd(1,254);
+    if (k === 1) return '172.' + rnd(16,31)  + '.' + rnd(0,255) + '.' + rnd(1,254);
+    return '192.168.' + rnd(0,255) + '.' + rnd(1,254);
+  }
+  function fakeServer(){
+    var zone = pick(['eu','us','me','as','af']);
+    var kind = pick(['srv','node','relay','gw','edge']);
+    return kind + '-' + zone + '-' + (rnd(1,9) < 10 ? '0' : '') + rnd(1,49);
+  }
+  function fakeRoute(){
+    var a = pick(CITY), b = pick(CITY);
+    if (b === a) b = CITY[(CITY.indexOf(a)+3) % CITY.length];
+    return a + ' → ' + b;
+  }
+  function updateNet(){
+    srvName.textContent  = fakeServer();
+    ipVal.textContent    = fakeIP();
+    routeVal.textContent = fakeRoute();
+    if (Math.random() < 0.3) sfxGlitch();
+  }
+
+  /* ============ شبكة الكاميرات الوهمية (رسم محلي — مش كاميرا) ============ */
+  var camsCv  = document.getElementById('cams');
+  var camsCtx = camsCv.getContext('2d');
+  var noiseCv = document.createElement('canvas'); noiseCv.width = 120; noiseCv.height = 40;
+  var noiseCtx= noiseCv.getContext('2d');
+  var camImg  = noiseCtx.createImageData(120,40);
+  var camLast = 0, camOn = true;
+
+  function drawCams(ts){
+    if (!camOn) return;
+    if (ts - camLast < 110){ requestAnimationFrame(drawCams); return; }
+    camLast = ts;
+
+    var d = camImg.data;
+    for (var i=0;i<d.length;i+=4){
+      var v = 10 + Math.random()*95;
+      d[i] = v*0.45; d[i+1] = v; d[i+2] = v*0.6; d[i+3] = 255;
+    }
+    noiseCtx.putImageData(camImg,0,0);
+
+    var W = camsCv.width, H = camsCv.height;
+    camsCtx.clearRect(0,0,W,H);
+    var cols = 3, rows = 2, cw = W/cols, ch = H/rows;
+    for (var r=0;r<rows;r++){
+      for (var c=0;c<cols;c++){
+        var x = c*cw, y = r*ch, idx = r*cols + c;
+        camsCtx.save();
+        camsCtx.beginPath(); camsCtx.rect(x+1,y+1,cw-2,ch-2); camsCtx.clip();
+        camsCtx.globalAlpha = 0.55;
+        camsCtx.drawImage(noiseCv, c*40, r*20, 40, 20, x, y, cw, ch);
+        camsCtx.globalAlpha = 1;
+        camsCtx.restore();
+        camsCtx.strokeStyle = 'rgba(57,255,136,.30)'; camsCtx.lineWidth = 1;
+        camsCtx.strokeRect(x+1.5,y+1.5,cw-3,ch-3);
+        camsCtx.fillStyle = 'rgba(57,255,136,.90)';
+        camsCtx.font = '11px "Courier New",monospace';
+        camsCtx.fillText('CAM 0' + (idx+1), x+5, y+14);
+        camsCtx.fillStyle = 'rgba(57,255,136,.55)';
+        camsCtx.font = '9px "Courier New",monospace';
+        camsCtx.fillText(idx === 4 ? 'SIGNAL OK' : 'LIVE', x+5, y+ch-6);
+        if (idx === 4 && Math.random() < 0.25){
+          camsCtx.fillStyle = 'rgba(255,77,109,.85)';
+          camsCtx.fillText('NOISE', x+cw-42, y+ch-6);
+        }
+      }
+    }
+    requestAnimationFrame(drawCams);
   }
 
   /* ============ التيرمنال ============ */
@@ -677,6 +873,13 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     queue = buildQueue(numVal, fake);
     rNum.textContent = numVal; rName.textContent = fake.name; rCity.textContent = fake.city;
     sfxStart();
+    riseStart();
+    updateNet();
+    if (netTimer) clearInterval(netTimer);
+    netTimer = setInterval(function(){
+      if (!running){ clearInterval(netTimer); return; }
+      updateNet();
+    }, 2000);
     addLine('بدأ التشغيل… جاري الاتصال بالهدف ' + numVal, 'ok', true);
 
     /* الرادار: نقط جديدة */
@@ -721,6 +924,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       var p = Math.floor(progress);
       if (p !== lastPct){
         lastPct = p;
+        riseSet(progress);
         fillEl.style.width = progress.toFixed(1) + '%';
         pctEl.textContent = toAr(p) + '٪';
       }
@@ -743,7 +947,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (typeTimer) clearTimeout(typeTimer);
     cancelAnimationFrame(rafId);
     warnEl.classList.remove('on');
-    sfxDone();
+    riseStop();
+    sfxAlarm();
+    setTimeout(sfxDone, 900);
     addLine('خلصنا… النظام تحت السيطرة', 'ok', false);
     btnStart.disabled = false;
     btnStop.disabled = true;
@@ -756,6 +962,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (typeTimer) clearTimeout(typeTimer);
     cancelAnimationFrame(rafId);
     warnEl.classList.remove('on');
+    riseStop();
+    if (netTimer){ clearInterval(netTimer); netTimer = null; }
     btnStart.disabled = false;
     btnStop.disabled = true;
     if (audioCtx && audioCtx.state === 'running' && audioCtx.suspend){
@@ -769,6 +977,19 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   }
 
   /* ============ الأحداث ============ */
+  btnMute = document.getElementById('btnMute');
+  btnMute.addEventListener('click', function(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    setMuted(!muted);
+    if (!muted) tone(880,0.08,'sine',0.05,0);
+  });
+  document.addEventListener('pointerdown', function once(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    document.removeEventListener('pointerdown', once);
+  }, {passive:true});
+
   var aboutScr = document.getElementById('aboutScreen');
   document.getElementById('btnInfo').addEventListener('click', function(){ aboutScr.classList.remove('hide'); });
   document.getElementById('btnAboutClose').addEventListener('click', function(){ aboutScr.classList.add('hide'); });
@@ -794,6 +1015,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   });
 
   updateNumUI();
+  setMuted(false);
+  updateNet();
+  requestAnimationFrame(drawCams);
 
   /* شاشة البداية: خلفية المطر شغالة بهدوء */
   rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep);
