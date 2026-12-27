@@ -1220,7 +1220,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       var blob = new Blob([t], {type:'text/plain;charset=utf-8'});
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'hacker-report.txt';
+      a.download = 'report.txt';
       document.body.appendChild(a); a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 1500);
       flashBtn(repSaveBtn, 'اتحفظ ✅');
