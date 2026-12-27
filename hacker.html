@@ -203,6 +203,11 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .btn.real{background:linear-gradient(180deg,#1c2b33,#0e171d);border:1px solid #2c4a56;color:#bfe9ff}
 .btn.real.on{background:linear-gradient(180deg,#153a44,#0d2229);border-color:#3f7f92;color:#d9f6ff}
 .coderow{display:flex;gap:8px;align-items:center}
+.codeamt{flex:0 0 84px;text-align:center;font-family:var(--mono);padding:9px 6px}
+.codequick{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.codequick button{flex:1 1 auto;background:rgba(255,255,255,.04);border:1px solid var(--line);
+  color:var(--dim);border-radius:9px;padding:6px 8px;font-size:11px;font-family:inherit;cursor:pointer}
+.codequick button:active{background:rgba(57,255,136,.12)}
 .codesel{flex:1;background:#0c1512;color:var(--ink);border:1px solid var(--line);border-radius:10px;
   padding:9px 10px;font-family:inherit;font-size:12.5px}
 .coderes{margin-top:8px;border:1px solid rgba(246,198,91,.35);border-radius:10px;padding:8px 10px;
@@ -436,7 +441,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   </div>
 
   <div class="toolsbox">
-    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٤٢ أداة</span></div>
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٦٢ أداة</span></div>
     <div class="tgrid">
       <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
       <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
@@ -480,6 +485,26 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       <button class="tool" type="button" data-tool="ransom">🔒 تشفير ملفات</button>
       <button class="tool" type="button" data-tool="finger">👆 مسح بصمة</button>
       <button class="tool" type="button" data-tool="earbuds">🎧 اختراق سماعة</button>
+      <button class="tool" type="button" data-tool="pubg">🎮 اختراق ببجي</button>
+      <button class="tool" type="button" data-tool="freefire">🔥 اختراق فري فاير</button>
+      <button class="tool" type="button" data-tool="cod">🎯 كول أوف ديوتي</button>
+      <button class="tool" type="button" data-tool="fortnite">🏆 فورتنايت</button>
+      <button class="tool" type="button" data-tool="roblox">🧱 روبلوكس</button>
+      <button class="tool" type="button" data-tool="minecraft">⛏️ ماين كرافت</button>
+      <button class="tool" type="button" data-tool="efootball">⚽ إي فوتبول</button>
+      <button class="tool" type="button" data-tool="tiktok">🎵 اختراق تيك توك</button>
+      <button class="tool" type="button" data-tool="youtube">▶️ اختراق يوتيوب</button>
+      <button class="tool" type="button" data-tool="twitter">🐦 حساب تويتر X</button>
+      <button class="tool" type="button" data-tool="linkedin">💼 لينكدإن</button>
+      <button class="tool" type="button" data-tool="discord">🗨️ ديسكورد</button>
+      <button class="tool" type="button" data-tool="spotify">🎧 سبوتيفاي</button>
+      <button class="tool" type="button" data-tool="google">🔎 حساب جوجل</button>
+      <button class="tool" type="button" data-tool="bank">🏦 اختراق بنك</button>
+      <button class="tool" type="button" data-tool="wallet">💳 محافظ كاش</button>
+      <button class="tool" type="button" data-tool="instapay">🏧 إنستاباي</button>
+      <button class="tool" type="button" data-tool="vodacash">📲 فودافون كاش</button>
+      <button class="tool" type="button" data-tool="etisalatcash">📞 اتصالات كاش</button>
+      <button class="tool" type="button" data-tool="shahid">🎬 شاهد VIP</button>
     </div>
   </div>
 
@@ -507,14 +532,20 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="catbox codebox hide" id="codeBox">
     <div class="cathead"><span>توليد كود اشتراك</span><span class="cnum" id="codeWho">للمالك</span></div>
     <div class="coderow">
-      <select class="codesel" id="codeDur" aria-label="مدة الاشتراك">
-        <option value="1">يوم</option>
-        <option value="7">أسبوع</option>
-        <option value="30" selected>شهر</option>
-        <option value="90">٣ شهور</option>
-        <option value="365">سنة</option>
+      <input class="numin codeamt" id="codeAmt" type="number" min="1" value="1" inputmode="numeric" aria-label="المدة">
+      <select class="codesel" id="codeUnit" aria-label="الوحدة">
+        <option value="1">دقيقة</option>
+        <option value="60">ساعة</option>
+        <option value="1440" selected>يوم</option>
       </select>
-      <button class="btn small" id="codeGen" type="button">🎟️ ولّد كود</button>
+      <button class="btn small" id="codeGen" type="button">🎟️ ولّد</button>
+    </div>
+    <div class="codequick">
+      <button type="button" data-min="60">ساعة</button>
+      <button type="button" data-min="1440">يوم</button>
+      <button type="button" data-min="10080">أسبوع</button>
+      <button type="button" data-min="43200">شهر</button>
+      <button type="button" data-min="525600">سنة</button>
     </div>
     <div class="coderes hide" id="codeRes">
       <div class="codeval" id="codeVal" dir="ltr">—</div>
@@ -1379,7 +1410,11 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
                     vulns:'سيرفر', hash:'كلمة سر', cookie:'حساب', vpn:'شبكة', keygen:'كلمة سر',
                     whatsapp:'رسايل', telegram:'رسايل', snap:'حساب', instagram:'حساب',
                     facebook:'حساب', selfie:'موبايل', router:'جهاز', galleryx:'صور',
-                    cargps:'موقع', ransom:'ملفات', finger:'بصمة', earbuds:'جهاز'};
+                    cargps:'موقع', ransom:'ملفات', finger:'بصمة', earbuds:'جهاز',
+                    pubg:'حساب', freefire:'حساب', cod:'حساب', fortnite:'حساب', roblox:'حساب',
+                    minecraft:'حساب', efootball:'حساب', tiktok:'حساب', youtube:'حساب', twitter:'حساب',
+                    linkedin:'حساب', discord:'حساب', spotify:'حساب', google:'حساب', bank:'حساب',
+                    wallet:'حساب', instapay:'حساب', vodacash:'حساب', etisalatcash:'حساب', shahid:'حساب'};
 
   function openPreview(name, target, method){
     initAudio();
@@ -1973,7 +2008,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
                   facebook:mkGeneric('اختراق فيسبوك','حساب'), selfie:mkGeneric('كاميرا أمامية','موبايل'),
                   router:mkGeneric('تحكم في الراوتر','جهاز'), galleryx:mkGeneric('سحب المعرض','صور'),
                   cargps:mkGeneric('تتبع العربية','موقع'), ransom:mkGeneric('تشفير ملفات','ملفات'),
-                  finger:mkGeneric('مسح بصمة','بصمة'), earbuds:mkGeneric('اختراق سماعة','جهاز')};
+                  finger:mkGeneric('مسح بصمة','بصمة'), earbuds:mkGeneric('اختراق سماعة','جهاز'),
+                  pubg:mkGeneric('اختراق ببجي','حساب'), freefire:mkGeneric('اختراق فري فاير','حساب'),
+                  cod:mkGeneric('كول أوف ديوتي','حساب'), fortnite:mkGeneric('فورتنايت','حساب'),
+                  roblox:mkGeneric('روبلوكس','حساب'), minecraft:mkGeneric('ماين كرافت','حساب'),
+                  efootball:mkGeneric('إي فوتبول','حساب'), tiktok:mkGeneric('اختراق تيك توك','حساب'),
+                  youtube:mkGeneric('اختراق يوتيوب','حساب'), twitter:mkGeneric('حساب تويتر X','حساب'),
+                  linkedin:mkGeneric('لينكدإن','حساب'), discord:mkGeneric('ديسكورد','حساب'),
+                  spotify:mkGeneric('سبوتيفاي','حساب'), google:mkGeneric('حساب جوجل','حساب'),
+                  bank:mkGeneric('اختراق بنك','حساب'), wallet:mkGeneric('محافظ كاش','حساب'),
+                  instapay:mkGeneric('إنستاباي','حساب'), vodacash:mkGeneric('فودافون كاش','حساب'),
+                  etisalatcash:mkGeneric('اتصالات كاش','حساب'), shahid:mkGeneric('شاهد VIP','حساب')};
   var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات',
                   wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل',
                   ip:'تتبع IP', links:'فحص الروابط', smsbomb:'تفجير رسايل', passgen:'مولّد باسوردات', leak:'فحص إيميل مسرّب',
@@ -1984,7 +2029,12 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
                   whatsapp:'سحب واتساب', telegram:'اختراق تيليجرام', snap:'اختراق سناب',
                   instagram:'اختراق إنستجرام', facebook:'اختراق فيسبوك', selfie:'كاميرا أمامية',
                   router:'تحكم في الراوتر', galleryx:'سحب المعرض', cargps:'تتبع العربية',
-                  ransom:'تشفير ملفات', finger:'مسح بصمة', earbuds:'اختراق سماعة'};
+                  ransom:'تشفير ملفات', finger:'مسح بصمة', earbuds:'اختراق سماعة',
+                  pubg:'اختراق ببجي', freefire:'اختراق فري فاير', cod:'كول أوف ديوتي', fortnite:'فورتنايت',
+                  roblox:'روبلوكس', minecraft:'ماين كرافت', efootball:'إي فوتبول', tiktok:'اختراق تيك توك',
+                  youtube:'اختراق يوتيوب', twitter:'حساب تويتر X', linkedin:'لينكدإن', discord:'ديسكورد',
+                  spotify:'سبوتيفاي', google:'حساب جوجل', bank:'اختراق بنك', wallet:'محافظ كاش',
+                  instapay:'إنستاباي', vodacash:'فودافون كاش', etisalatcash:'اتصالات كاش', shahid:'شاهد VIP'};
 
   Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
     b.addEventListener('click', function(){
@@ -2321,7 +2371,9 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     lockCard.classList.add('lockshake');
     setTimeout(function(){ lockCard.classList.remove('lockshake'); }, 600);
   }
+  var wasUnlocked = false;
   function unlockDone(){
+    wasUnlocked = true;
     lockScr.classList.add('hide');
     lockIn.value = '';
     lockIn.classList.remove('bad');
@@ -2380,13 +2432,14 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     var hex = ('0000' + h.toString(16).toUpperCase()).slice(-4);
     return hex;
   }
-  function makeCode(days){
-    var d = new Date();
-    d.setDate(d.getDate() + (parseInt(days, 10) || 30));
-    var ymd = '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
-    return { code: 'ALR-' + ymd + '-' + codeChecksum(ymd),
-             exp: new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59) };
+  function makeCode(minutes){
+    var mins = parseInt(minutes, 10);
+    if (!(mins > 0)) mins = 1440;
+    var d = new Date(Date.now() + mins * 60000);
+    var st = '' + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + pad2(d.getHours()) + pad2(d.getMinutes());
+    return { code: 'ALR-' + st + '-' + codeChecksum(st), exp: d, minutes: mins };
   }
+
   function parseCode(v){
     var raw = String(v || '').trim().toUpperCase();
     if (!raw) return { ok:false, why:'empty' };
@@ -2395,17 +2448,20 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
         if (String(VALID_CODES[i]).toUpperCase() === raw) return { ok:true, manual:true, exp:null };
       }
     }
-    var m = /^ALR-(\d{8})-([0-9A-F]{4})$/.exec(raw);
+    var m = /^ALR-(\d{8}|\d{12})-([0-9A-F]{4})$/.exec(raw);
     if (!m) return { ok:false, why:'format' };
-    var ymd = m[1];
-    if (codeChecksum(ymd) !== m[2]) return { ok:false, why:'tampered' };
-    var y = parseInt(ymd.slice(0,4),10), mo = parseInt(ymd.slice(4,6),10), da = parseInt(ymd.slice(6,8),10);
-    if (!(mo >= 1 && mo <= 12) || !(da >= 1 && da <= 31)) return { ok:false, why:'tampered' };
-    var exp = new Date(y, mo-1, da, 23, 59, 59);
+    var st = m[1];
+    if (codeChecksum(st) !== m[2]) return { ok:false, why:'tampered' };
+    var y  = parseInt(st.slice(0,4),10), mo = parseInt(st.slice(4,6),10), da = parseInt(st.slice(6,8),10);
+    var hh = st.length === 12 ? parseInt(st.slice(8,10),10) : 23;
+    var mi = st.length === 12 ? parseInt(st.slice(10,12),10) : 59;
+    if (!(mo >= 1 && mo <= 12) || !(da >= 1 && da <= 31) || hh > 23 || mi > 59) return { ok:false, why:'tampered' };
+    var exp = new Date(y, mo-1, da, hh, mi, st.length === 12 ? 0 : 59);
     if (isNaN(exp.getTime())) return { ok:false, why:'tampered' };
     if (Date.now() > exp.getTime()) return { ok:false, why:'expired', exp: exp };
     return { ok:true, exp: exp };
   }
+
   function validCode(v){ return parseCode(v).ok; }
   window.__alr = { make: makeCode, parse: parseCode, sum: codeChecksum };  /* أداة فحص داخلية */
 
@@ -2544,6 +2600,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     whatsapp:'chat', telegram:'chat', snap:'card', instagram:'gallery', facebook:'card',
     selfie:'gallery', router:'table', galleryx:'gallery', cargps:'map', ransom:'files',
     finger:'finger', earbuds:'bars',
+    pubg:'card', freefire:'card', cod:'card', fortnite:'card', roblox:'card', minecraft:'files',
+    efootball:'card', tiktok:'gallery', youtube:'card', twitter:'chat', linkedin:'table',
+    discord:'chat', spotify:'bars', google:'card', bank:'table', wallet:'card', instapay:'table',
+    vodacash:'card', etisalatcash:'card', shahid:'gallery',
     'شبكة':'table', 'واي فاي':'bars', 'حساب':'card', 'موبايل':'chat', 'كاميرا':'gallery',
     'سيرفر':'term', 'شريحة':'card', 'رسايل':'chat', 'راوتر':'table', 'بلوتوث':'bars',
     'جهاز':'table', 'موقع':'map', 'تطبيق':'card', 'بريد':'chat', 'ملفات':'files',
@@ -2969,7 +3029,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   /* ============ شاشة توليد كود الاشتراك (للمالك) ============ */
   var codeBox = document.getElementById('codeBox');
-  var codeDur = document.getElementById('codeDur');
+  var codeAmt = document.getElementById('codeAmt');
+  var codeUnit= document.getElementById('codeUnit');
   var codeGen = document.getElementById('codeGen');
   var codeRes = document.getElementById('codeRes');
   var codeVal = document.getElementById('codeVal');
@@ -2991,15 +3052,41 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     }
   }
 
-  if (codeGen) codeGen.addEventListener('click', function(){
-    var days = codeDur ? codeDur.value : '30';
-    var r = makeCode(days);
+  function genCode(minutes){
+    var r = makeCode(minutes);
     codeVal.textContent = r.code;
-    codeExp.textContent = 'صالح لحد ' + arDate(r.exp) + ' (كود لمرة الاستخدام على أي جهاز)';
+    var t = r.exp;
+    codeExp.textContent = 'صالح لحد ' + arDate(t) + ' الساعة ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ' (' + arDur(minutes) + ')';
     codeRes.classList.remove('hide');
     sfxDone();
     addHist('توليد كود: ' + r.code);
+  }
+  function arDur(m){
+    m = parseInt(m, 10) || 0;
+    if (m < 60) return 'المدة: ' + toAr(m) + ' دقيقة';
+    if (m < 1440) return 'المدة: ' + toAr(Math.round(m/60)) + ' ساعة';
+    if (m < 43200) return 'المدة: ' + toAr(Math.round(m/1440)) + ' يوم';
+    if (m < 525600) return 'المدة: ' + toAr(Math.round(m/43200)) + ' شهر';
+    return 'المدة: ' + toAr(Math.round(m/525600)) + ' سنة';
+  }
+  if (codeGen) codeGen.addEventListener('click', function(){
+    var amt = parseInt(codeAmt && codeAmt.value, 10);
+    var unit = parseInt(codeUnit && codeUnit.value, 10) || 1440;
+    if (!(amt > 0)) amt = 1;
+    genCode(amt * unit);
     flashBtn(codeGen, 'اتولّد ✅');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.codequick button'), function(b){
+    b.addEventListener('click', function(){
+      var mins = parseInt(b.getAttribute('data-min'), 10) || 1440;
+      if (codeAmt && codeUnit){
+        if (mins % 1440 === 0 && mins >= 1440){ codeAmt.value = String(mins / 1440); codeUnit.value = '1440'; }
+        else if (mins % 60 === 0){ codeAmt.value = String(mins / 60); codeUnit.value = '60'; }
+        else { codeAmt.value = String(mins); codeUnit.value = '1'; }
+      }
+      genCode(mins);
+      flashBtn(b, '✅');
+    });
   });
 
   if (codeCopy) codeCopy.addEventListener('click', function(){
@@ -3015,6 +3102,26 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       navigator.clipboard.writeText(t).then(function(){ flashBtn(codeCopy, 'اتنسخ ✅'); }, fallback);
     } else { fallback(); }
   });
+
+  /* ============ خروج تلقائي لما كود الاشتراك ينتهي ============ */
+  function expireSession(){
+    try { if (running) stop(true); } catch(e){}
+    try { tReset(); toolScr.classList.add('hide'); } catch(e){}
+    try { finScr.classList.add('hide'); } catch(e){}
+    if (lockHint) lockHint.textContent = 'انتهى كود الاشتراك — اطلب كود جديد من صاحب الموقع.';
+    if (lockIn) lockIn.value = '';
+    if (lockScr) lockScr.classList.remove('hide');
+    sfxAlarm();
+    impactSoft();
+    addHist('انتهى كود الاشتراك');
+    refreshAccess();
+  }
+  function checkExpiry(){
+    var now = isUnlocked();
+    if (MODE === 'real' && wasUnlocked && !now) expireSession();
+    wasUnlocked = now;
+  }
+  setInterval(checkExpiry, 30000);
 
   (function initExtras(){
     var saved = 0;
