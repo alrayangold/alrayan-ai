@@ -110,6 +110,33 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .chip span{font-size:10.5px;color:#7fa595;line-height:1.2}
 .chip b{font-family:var(--mono);font-size:14px;color:var(--green);font-weight:700;line-height:1.2}
 
+/* tools grid */
+.toolsbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:7px 8px 8px}
+.thead{display:flex;align-items:center;gap:6px;font-size:11px;color:#8fb8a5;margin-bottom:6px;font-weight:700}
+.thead .thint{margin-inline-start:auto;font-size:9.5px;color:#5f8a76;font-weight:400}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{min-height:44px;border-radius:10px;border:1px solid #1a4432;background:linear-gradient(180deg,#0f2018,#08120d);
+  color:#b9ffd6;font-family:inherit;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:6px 8px;cursor:pointer}
+.tool:active{transform:scale(.98)}
+.tool.wide{grid-column:1 / -1}
+
+/* tool modal */
+.toolcard{max-width:400px;text-align:right}
+.toolhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.toolhead b{font-size:15px;color:#d9ffe9}
+.toolhead button{margin-inline-start:auto;width:30px;height:30px;border-radius:8px;border:1px solid #1a4432;
+  background:#0b1a13;color:#b9ffd6;font-size:14px;cursor:pointer;padding:0}
+#toolCanvas{display:none;width:100%;height:auto;border-radius:10px;background:#04100a;border:1px solid #123024;margin-bottom:8px}
+.tbarwrap{height:10px;border-radius:999px;background:#0b1a13;border:1px solid #1a4432;overflow:hidden;margin-bottom:8px}
+#toolBar{height:100%;width:0%;background:linear-gradient(90deg,#0f9d58,#39ff88);transition:width .2s linear}
+.tpct{font-family:var(--mono);font-size:11px;color:#7ef0b0;text-align:left;margin-bottom:4px}
+.toollog{max-height:170px;overflow-y:auto;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#9fe9c4;direction:rtl}
+.toollog div{animation:fadein .12s ease both}
+.toollog .ok{color:#b9ffd6}
+.toollog .red{color:#ff8fa3}
+.toollog .dim{color:#6f9b86}
+
 /* warning banner */
 .warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
   background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
@@ -236,6 +263,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <canvas id="cams" width="360" height="120" aria-hidden="true"></canvas>
   </div>
 
+  <div class="toolsbox">
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٥ أدوات</span></div>
+    <div class="tgrid">
+      <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
+      <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
+      <button class="tool" type="button" data-tool="geo">📍 تحديد موقع</button>
+      <button class="tool" type="button" data-tool="cam">🎥 فتح كاميرا</button>
+      <button class="tool wide" type="button" data-tool="files">📂 سحب ملفات</button>
+    </div>
+  </div>
+
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
 
   <div class="btns">
@@ -279,6 +317,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
     </div>
     <p class="note">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد</p>
+  </div>
+</div>
+
+<!-- نافذة أداة -->
+<div class="over hide" id="toolScreen">
+  <div class="card toolcard">
+    <div class="toolhead"><b id="toolTitle">أداة</b><button id="toolClose" type="button" aria-label="قفل">✕</button></div>
+    <canvas id="toolCanvas" width="320" height="180"></canvas>
+    <div class="tpct" id="toolPct">٠٪</div>
+    <div class="tbarwrap"><div id="toolBar"></div></div>
+    <div class="toollog" id="toolLog"></div>
   </div>
 </div>
 
@@ -582,7 +631,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (ts - RAD.last < 33){ RAD.raf = requestAnimationFrame(drawRadar); return; }
     RAD.last = ts;
 
-    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 22;
+    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 36;
     gctx.clearRect(0,0,W,H);
 
     /* شبكة */
@@ -633,7 +682,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     /* اسم المدينة الحالية */
     gctx.font = '15px "Segoe UI",Tahoma,sans-serif';
     gctx.textAlign = 'center'; gctx.fillStyle = 'rgba(182,255,212,.85)';
-    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 16);
+    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 26);
     gctx.textAlign = 'start';
 
     RAD.raf = requestAnimationFrame(drawRadar);
@@ -663,9 +712,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     return kind + '-' + zone + '-' + (rnd(1,9) < 10 ? '0' : '') + rnd(1,49);
   }
   function fakeRoute(){
-    var a = pick(CITY), b = pick(CITY);
-    if (b === a) b = CITY[(CITY.indexOf(a)+3) % CITY.length];
-    return a + ' → ' + b;
+    return '→ ' + pick(CITY);
   }
   function updateNet(){
     srvName.textContent  = fakeServer();
@@ -1013,6 +1060,202 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   });
   document.addEventListener('visibilitychange', function(){
     if (document.hidden && running) stop(false);
+  });
+
+  /* ============ جميع أدوات الهكر (شكل بس — مفيش أي تنفيذ حقيقي) ============ */
+  var toolScr   = document.getElementById('toolScreen');
+  var toolTitle = document.getElementById('toolTitle');
+  var toolLog   = document.getElementById('toolLog');
+  var toolCv    = document.getElementById('toolCanvas');
+  var toolCtx   = toolCv.getContext('2d');
+  var toolBar   = document.getElementById('toolBar');
+  var toolPct   = document.getElementById('toolPct');
+  var toolTimers= [], toolRAF = 0;
+
+  function tReset(){
+    for (var i=0;i<toolTimers.length;i++) clearInterval(toolTimers[i]);
+    toolTimers = [];
+    if (toolRAF) cancelAnimationFrame(toolRAF);
+    toolRAF = 0;
+    toolLog.innerHTML = '';
+    toolBar.style.width = '0%';
+    toolPct.textContent = '٠٪';
+    toolCv.style.display = 'none';
+    toolCtx.clearRect(0,0,toolCv.width,toolCv.height);
+  }
+  function tLine(txt, cls){
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = txt;
+    toolLog.appendChild(d);
+    while (toolLog.children.length > 40) toolLog.removeChild(toolLog.firstChild);
+    toolLog.scrollTop = toolLog.scrollHeight;
+  }
+  function tSet(p){
+    p = Math.max(0, Math.min(100, p));
+    toolBar.style.width = p + '%';
+    toolPct.textContent = toAr(Math.round(p)) + '٪';
+  }
+  function tEvery(fn, ms){ var id = setInterval(fn, ms); toolTimers.push(id); return id; }
+
+  var PORTS = [['21','FTP'],['22','SSH'],['23','Telnet'],['25','SMTP'],['53','DNS'],['80','HTTP'],['443','HTTPS'],['3306','MySQL'],['8080','Proxy']];
+  var CAND  = ['123456','password','12345678','qwerty','111111','iloveyou','admin','000000','abc123','letmein','welcome','123123'];
+  var FILES = ['photo_001.jpg','photo_002.jpg','photo_003.jpg','video_001.mp4','backup_2026.zip','notes.txt','contacts.csv','gallery_01.jpg','voice_01.m4a','invoice.pdf','config.json','readme.txt'];
+
+  function runPorts(){
+    tLine('بدء سكان البورتات على الهدف…', 'dim');
+    var i = 0, open = 0;
+    var id = tEvery(function(){
+      if (i >= PORTS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('خلصنا — ' + toAr(open) + ' بورت مفتوح', 'ok');
+        sfxStage();
+        return;
+      }
+      var p = PORTS[i++];
+      var isOpen = Math.random() < 0.55;
+      if (isOpen) open++;
+      tLine('بورت ' + p[0] + ' (' + p[1] + ') … ' + (isOpen ? 'مفتوح ✅' : 'مقفول'), isOpen ? 'ok' : 'dim');
+      tSet(i / PORTS.length * 100);
+      sfxClick();
+    }, 320);
+  }
+
+  function runPass(){
+    tLine('بنخمّن كلمة السر…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= CAND.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('كلمة السر: •••••• (٦ حروف)', 'ok');
+        tLine('اتكسرت في ' + toAr(CAND.length) + ' محاولة', 'ok');
+        sfxStage();
+        return;
+      }
+      tLine('محاولة ' + toAr(i+1) + ': ' + CAND[i], 'dim');
+      i++;
+      tSet(i / CAND.length * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  function runGeo(){
+    toolCv.style.display = 'block';
+    var lat = (18 + Math.random()*18).toFixed(4);
+    var lon = (24 + Math.random()*24).toFixed(4);
+    var city = pick(CITY);
+    tLine('بنحدد الموقع…', 'dim');
+    function draw(){
+      var W = toolCv.width, H = toolCv.height;
+      toolCtx.fillStyle = '#04100a'; toolCtx.fillRect(0,0,W,H);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.13)'; toolCtx.lineWidth = 1;
+      for (var x=0;x<W;x+=26){ toolCtx.beginPath(); toolCtx.moveTo(x,0); toolCtx.lineTo(x,H); toolCtx.stroke(); }
+      for (var y=0;y<H;y+=26){ toolCtx.beginPath(); toolCtx.moveTo(0,y); toolCtx.lineTo(W,y); toolCtx.stroke(); }
+      toolCtx.strokeStyle = 'rgba(57,255,136,.28)'; toolCtx.lineWidth = 7;
+      toolCtx.beginPath(); toolCtx.moveTo(0,H*0.72); toolCtx.lineTo(W,H*0.28); toolCtx.stroke();
+      var cx = W/2, cy = H/2, r = 9 + Math.sin(Date.now()/300)*4;
+      toolCtx.beginPath(); toolCtx.arc(cx,cy,r+9,0,Math.PI*2);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.5)'; toolCtx.lineWidth = 2; toolCtx.stroke();
+      toolCtx.beginPath(); toolCtx.arc(cx,cy,5,0,Math.PI*2); toolCtx.fillStyle = '#b6ffd4'; toolCtx.fill();
+      toolCtx.direction = 'ltr'; toolCtx.textAlign = 'left';
+      toolCtx.fillStyle = 'rgba(57,255,136,.85)'; toolCtx.font = '11px "Courier New",monospace';
+      toolCtx.fillText('LAT ' + lat, 8, 16);
+      toolCtx.fillText('LON ' + lon, 8, 30);
+      toolRAF = requestAnimationFrame(draw);
+    }
+    toolRAF = requestAnimationFrame(draw);
+    var p = 0;
+    var id = tEvery(function(){
+      p = Math.min(100, p + 11);
+      tSet(p);
+      if (p >= 100){
+        clearInterval(id);
+        tLine('الموقع: ' + city + ' — دقة ٣ متر', 'ok');
+        tLine('الإحداثيات: ' + lat + ' , ' + lon, 'ok');
+        sfxStage();
+      }
+    }, 260);
+  }
+
+  function runCam(){
+    toolCv.style.display = 'block';
+    var off = document.createElement('canvas'); off.width = 80; off.height = 45;
+    var octx = off.getContext('2d');
+    var img = octx.createImageData(80,45);
+    tLine('بنفتح الكاميرا…', 'dim');
+    function draw(){
+      var d = img.data;
+      for (var i=0;i<d.length;i+=4){ var v = 10 + Math.random()*100; d[i]=v*0.45; d[i+1]=v; d[i+2]=v*0.6; d[i+3]=255; }
+      octx.putImageData(img,0,0);
+      var W = toolCv.width, H = toolCv.height;
+      toolCtx.clearRect(0,0,W,H);
+      toolCtx.imageSmoothingEnabled = false;
+      toolCtx.drawImage(off,0,0,W,H);
+      toolCtx.direction = 'ltr'; toolCtx.textAlign = 'left';
+      toolCtx.fillStyle = 'rgba(255,77,109,.95)'; toolCtx.font = '12px "Courier New",monospace';
+      toolCtx.fillText('● REC  CAM 01', 10, 18);
+      toolCtx.fillStyle = 'rgba(57,255,136,.9)';
+      var t = new Date();
+      toolCtx.fillText((t.getHours()<10?'0':'')+t.getHours()+':'+(t.getMinutes()<10?'0':'')+t.getMinutes()+':'+(t.getSeconds()<10?'0':'')+t.getSeconds(), 10, H-10);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.4)'; toolCtx.lineWidth = 1;
+      toolCtx.strokeRect(4,4,W-8,H-8);
+      toolRAF = requestAnimationFrame(draw);
+    }
+    toolRAF = requestAnimationFrame(draw);
+    var p = 0, done = false;
+    var id = tEvery(function(){
+      p = Math.min(100, p + 9);
+      tSet(p);
+      if (p >= 100 && !done){
+        done = true;
+        clearInterval(id);
+        tLine('الكاميرا مفتوحة — إشارة ضعيفة', 'ok');
+        sfxStage();
+      }
+    }, 240);
+  }
+
+  function runFiles(){
+    tLine('بنفتح الملفات…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= FILES.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('تم سحب ' + toAr(FILES.length) + ' ملف', 'ok');
+        sfxStage();
+        return;
+      }
+      var f = FILES[i++];
+      var kb = Math.floor(40 + Math.random()*4200);
+      tLine('سحب ' + f + ' — ' + (kb > 1024 ? (kb/1024).toFixed(1) + ' MB' : kb + ' KB'), 'dim');
+      tSet(i / FILES.length * 100);
+      sfxClick();
+    }, 300);
+  }
+
+  var TOOLRUN  = {ports:runPorts, pass:runPass, geo:runGeo, cam:runCam, files:runFiles};
+  var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات'};
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-tool');
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+      tReset();
+      toolTitle.textContent = TOOLNAME[k] || 'أداة';
+      toolScr.classList.remove('hide');
+      if (TOOLRUN[k]) TOOLRUN[k]();
+      sfxStage();
+    });
+  });
+  document.getElementById('toolClose').addEventListener('click', function(){
+    tReset(); toolScr.classList.add('hide');
+  });
+  toolScr.addEventListener('click', function(e){
+    if (e.target === toolScr){ tReset(); toolScr.classList.add('hide'); }
   });
 
   updateNumUI();
