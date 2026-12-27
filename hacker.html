@@ -131,6 +131,17 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .tbarwrap{height:10px;border-radius:999px;background:#0b1a13;border:1px solid #1a4432;overflow:hidden;margin-bottom:8px}
 #toolBar{height:100%;width:0%;background:linear-gradient(90deg,#0f9d58,#39ff88);transition:width .2s linear}
 .tpct{font-family:var(--mono);font-size:11px;color:#7ef0b0;text-align:left;margin-bottom:4px}
+.toolextra{margin-bottom:8px}
+.nrow2{display:flex;gap:6px;margin-bottom:6px}
+.netinput{flex:1;min-height:38px;border-radius:9px;border:1px solid #1a4432;background:#06110c;color:#d9ffe9;
+  font-family:inherit;font-size:12.5px;padding:4px 8px;outline:none;min-width:0}
+.netinput:focus{border-color:rgba(57,255,136,.6)}
+.netbtn{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid rgba(57,255,136,.45);
+  background:linear-gradient(180deg,#12c46a,#0b8a4a);color:#04160c;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer}
+.netlist{display:grid;gap:5px;max-height:150px;overflow-y:auto}
+.netrow{text-align:right;min-height:36px;border-radius:9px;border:1px solid #1a4432;background:rgba(9,20,15,.95);
+  color:#b9ffd6;font-family:var(--mono);font-size:11.5px;padding:6px 9px;cursor:pointer}
+.netrow:active{transform:scale(.99)}
 .toollog{max-height:170px;overflow-y:auto;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#9fe9c4;direction:rtl}
 .toollog div{animation:fadein .12s ease both}
 .toollog .ok{color:#b9ffd6}
@@ -331,6 +342,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="toolhead"><b id="toolTitle">أداة</b><button id="toolClose" type="button" aria-label="قفل">✕</button></div>
     <canvas id="toolCanvas" width="320" height="180"></canvas>
     <div class="tpct" id="toolPct">٠٪</div>
+    <div class="toolextra" id="toolExtra"></div>
     <div class="tbarwrap"><div id="toolBar"></div></div>
     <div class="toollog" id="toolLog"></div>
   </div>
@@ -1079,6 +1091,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var toolCtx   = toolCv.getContext('2d');
   var toolBar   = document.getElementById('toolBar');
   var toolPct   = document.getElementById('toolPct');
+  var toolExtra = document.getElementById('toolExtra');
   var toolTimers= [], toolRAF = 0, toolGen = 0;
 
   function tReset(){
@@ -1088,6 +1101,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (toolRAF) cancelAnimationFrame(toolRAF);
     toolRAF = 0;
     toolLog.innerHTML = '';
+    toolExtra.innerHTML = '';
     toolBar.style.width = '0%';
     toolPct.textContent = '٠٪';
     toolCv.style.display = 'none';
@@ -1246,43 +1260,80 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }, 300);
   }
 
-  var WIFI = [['TP-LINK_4F2A',3],['WE_5G_8812',4],['Vodafone-9C31',2],['Orange-2B77',3],['TE-Data-7A1C',1],['HomeNet_3D',2]];
-  function runWifi(){
-    tLine('بنمسح شبكات الواي فاي…', 'dim');
-    var i = 0;
-    var scan = tEvery(function(){
-      if (i >= WIFI.length){
-        clearInterval(scan);
-        tLine('لقينا ' + toAr(WIFI.length) + ' شبكة — بنختار الأقوى', 'ok');
-        guessWifi(WIFI[1][0]);
-        return;
-      }
-      var w = WIFI[i++];
-      var bars = '';
-      for (var b=0;b<4;b++) bars += (b < w[1] ? '▮' : '▯');
-      tLine(w[0] + '  ' + bars + '  🔒', 'dim');
-      tSet(i / WIFI.length * 35);
-      sfxClick();
-    }, 340);
+  function hex4(){
+    var h = '';
+    for (var i=0;i<4;i++) h += '0123456789ABCDEF'.charAt(Math.floor(Math.random()*16));
+    return h;
+  }
+  function genPass(){
+    var pats = [
+      function(){ return String(Math.floor(10000000 + Math.random()*89999999)); },
+      function(){ return pick(['Cairo','Nile','Home','Family','Net','Speed','Wifi','Smart']) + Math.floor(10 + Math.random()*89); },
+      function(){ return pick(['WE','TE','VF','OR']) + '-' + Math.floor(1000 + Math.random()*8999) + '-' + Math.floor(10 + Math.random()*89); },
+      function(){ var h=''; for (var i=0;i<8;i++) h += '0123456789abcdef'.charAt(Math.floor(Math.random()*16)); return h; }
+    ];
+    return pick(pats)();
+  }
 
-    function guessWifi(ssid){
-      var cands = ['12345678','wifi1234','01000000000','password','admin123','88888888','1234567890'];
-      var j = 0;
-      tLine('بنخمّن باسورد «' + ssid + '»…', 'dim');
-      var g = tEvery(function(){
-        if (j >= cands.length){
-          clearInterval(g);
+  function runWifi(){
+    var PRE = ['TP-LINK','WE','Vodafone','Orange','TE-Data','HomeNet','Etisalat','LinkSys'];
+    var names = [], used = {};
+    while (names.length < 8){
+      var nm = pick(PRE) + (Math.random() < 0.3 ? '_Home' : '_' + hex4());
+      if (used[nm]) continue;
+      used[nm] = 1; names.push(nm);
+    }
+
+    var row = document.createElement('div'); row.className = 'nrow2';
+    var inp = document.createElement('input');
+    inp.className = 'netinput'; inp.type = 'text'; inp.placeholder = 'اكتب اسم شبكة'; inp.maxLength = 32;
+    inp.setAttribute('aria-label', 'اسم الشبكة');
+    var go = document.createElement('button');
+    go.className = 'netbtn'; go.type = 'button'; go.textContent = 'اختار';
+    row.appendChild(inp); row.appendChild(go);
+    toolExtra.appendChild(row);
+
+    var list = document.createElement('div'); list.className = 'netlist';
+    for (var i=0;i<names.length;i++){
+      (function(nm){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'netrow';
+        b.textContent = '📶 ' + nm + '   🔒';
+        b.addEventListener('click', function(){ choose(nm); });
+        list.appendChild(b);
+      })(names[i]);
+    }
+    toolExtra.appendChild(list);
+
+    function choose(nm){
+      if (list.parentNode) list.parentNode.removeChild(list);
+      if (row.parentNode) row.parentNode.removeChild(row);
+      tLine('الشبكة المختارة: ' + nm, 'ok');
+      var ST = ['تجربة WPS… تم','قائمة كلمات… ١٢٤ كلمة','هجوم تخمين… تم'];
+      var k = 0;
+      var id = tEvery(function(){
+        if (k >= ST.length){
+          clearInterval(id);
           tSet(100);
-          tLine('تم الاتصال بـ ' + ssid + ' ✅', 'ok');
+          tLine('باسورد «' + nm + '»: ' + genPass(), 'ok');
+          tLine('تم الاتصال بـ ' + nm + ' ✅', 'ok');
           sfxStage();
           return;
         }
-        tLine('محاولة: ' + cands[j], 'dim');
-        j++;
-        tSet(35 + j / cands.length * 65);
+        tLine(ST[k++], 'dim');
+        tSet(k / ST.length * 100);
         sfxKey();
-      }, 420);
+      }, 620);
     }
+
+    go.addEventListener('click', function(){
+      var v = (inp.value || '').trim();
+      if (!v){ inp.focus(); return; }
+      choose(v);
+    });
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); go.click(); } });
+
+    tLine('قايمة الشبكات المتاحة — اختار شبكة:', 'dim');
   }
 
   var SENDERS = ['01******234','01******789','01******415','01******902'];
