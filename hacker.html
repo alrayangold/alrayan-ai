@@ -178,6 +178,16 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .toollog .dim{color:#6f9b86}
 
 
+/* ===== demo mode bar ===== */
+.demobar{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+  padding:7px 10px;border:1px solid rgba(246,198,91,.55);border-radius:12px;
+  background:linear-gradient(180deg,rgba(246,198,91,.18),rgba(246,198,91,.06));
+  color:var(--gold);font-size:12px;font-weight:700;line-height:1.5}
+.demobar .e{font-size:13px;line-height:1}
+.modebadge{display:inline-flex;align-items:center;gap:5px;margin:2px auto 4px;padding:5px 11px;
+  border:1px solid rgba(246,198,91,.5);border-radius:999px;background:rgba(246,198,91,.1);
+  color:var(--gold);font-size:11px;font-weight:700}
+
 /* ===== fixed demo number + preview ===== */
 .numin.fixednum{display:flex;align-items:center;justify-content:center;color:var(--green);
   letter-spacing:1.5px;font-family:var(--mono);cursor:default}
@@ -366,6 +376,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
 
+  <div class="demobar" id="demoBar"><span class="e" aria-hidden="true">🎭</span><span>تجريبي وهمي — مفيش أي تنفيذ حقيقي</span></div>
+
   <div class="target" id="targetBar">
     <span class="tl">الهدف:</span>
     <span class="tv" id="targetNum">—</span>
@@ -497,6 +509,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <span class="badge" dir="ltr">PRO v3.0</span>
     <h1>هكر الملك ريان</h1>
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
+    <div class="modebadge" id="modeBadge">🎭 وضع تجريبي وهمي</div>
     <label class="flabel">الرقم الجاهز</label>
     <div class="numin fixednum" id="numFixed" dir="ltr">01012345678</div>
     <div id="realBox" class="hide">
@@ -2293,6 +2306,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (btnReal) btnReal.classList.toggle('on', m === 'real');
     if (btnDemo) btnDemo.classList.toggle('on', m === 'demo');
     if (numFixed) numFixed.style.display = (m === 'real') ? 'none' : 'flex';
+    var db = document.getElementById('demoBar');
+    if (db) db.classList.toggle('hide', m === 'real');
+    var mb = document.getElementById('modeBadge');
+    if (mb) mb.classList.toggle('hide', m === 'real');
     updateNumUI();
     if (m === 'real') setTimeout(function(){ try { numIn.focus(); } catch(e){} }, 120);
   }
