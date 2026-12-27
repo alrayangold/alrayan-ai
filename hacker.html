@@ -202,6 +202,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .modes .btn{flex:1}
 .btn.real{background:linear-gradient(180deg,#1c2b33,#0e171d);border:1px solid #2c4a56;color:#bfe9ff}
 .btn.real.on{background:linear-gradient(180deg,#153a44,#0d2229);border-color:#3f7f92;color:#d9f6ff}
+.codein{letter-spacing:2px;text-align:center;text-transform:uppercase;font-family:var(--mono)}
+.codein.bad{border-color:#7a2233;box-shadow:0 0 0 2px rgba(255,77,109,.16) inset}
+.hint.bad{color:#ff8fa3}
 
 /* ===== lock screen ===== */
 .lock .lockico{font-size:34px;line-height:1;margin-bottom:6px}
@@ -517,6 +520,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       <label class="flabel" for="numIn">رقم الموبايل — وضع حقيقي</label>
       <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
              autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
+      <label class="flabel" for="codeIn">كود الاشتراك</label>
+      <input class="numin codein" id="codeIn" type="text" dir="ltr" placeholder="RYAN2026"
+             autocomplete="off" autocorrect="off" spellcheck="false" maxlength="24" aria-label="كود الاشتراك">
+      <p class="hint" id="codeHint">اكتب كود الاشتراك بتاعك.</p>
       <button class="btn go" id="btnRealGo" type="button" style="width:100%;margin-top:8px">▶ ابدأ بالرقم ده</button>
     </div>
     <p class="hint" id="numHint">الرقم محطوط من عندنا — اضغط «تجريبي» واتفرج على السيناريو كامل.</p>
@@ -613,6 +620,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var btnDemo  = document.getElementById('btnDemo');
   var btnReal  = document.getElementById('btnReal');
   var btnRealGo= document.getElementById('btnRealGo');
+  var codeIn   = document.getElementById('codeIn');
+  var codeHint = document.getElementById('codeHint');
   var realBox  = document.getElementById('realBox');
   var numFixed = document.getElementById('numFixed');
   var btnAgain= document.getElementById('btnAgain');
@@ -634,6 +643,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var camCount = document.getElementById('camCount');
 
   var DEMO_NUM = '01012345678';  /* الرقم الجاهز اللي السيناريو بيمشي عليه — غيّره من هنا */
+  var VALID_CODES = [];          /* أكواد الاشتراك الصالحة — سيبها فاضية = أي كود ٤ حروف/أرقام أو أكتر يعدّي */
   var DURATION = 46000;          /* مدة العرض */
   var running  = false;
   var startedAt= 0;
@@ -1167,6 +1177,16 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       beep(300, 0.12, 'square', 0.05, 0);
       return;
     }
+    if (MODE === 'real' && !validCode(codeIn.value)){
+      startScr.classList.remove('hide');
+      if (realBox) realBox.classList.remove('hide');
+      codeIn.classList.add('bad');
+      codeHint.classList.add('bad');
+      codeHint.textContent = codeIn.value ? 'كود الاشتراك غلط — اتأكد منه وجرّب تاني.' : 'اكتب كود الاشتراك الأول.';
+      try { codeIn.focus(); } catch(e){}
+      beep(300, 0.12, 'square', 0.05, 0);
+      return;
+    }
     var fake = fakeFor();
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
@@ -1315,6 +1335,14 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   btnReal.addEventListener('click', function(){ requireUnlock(function(){ setMode('real'); }); });
   btnRealGo.addEventListener('click', function(){ if (MODE === 'real') start(); });
   numIn.addEventListener('input', updateNumUI);
+  codeIn.addEventListener('input', function(){
+    var v = String(codeIn.value || '').trim();
+    var ok = validCode(v);
+    codeIn.classList.toggle('bad', !!v && !ok);
+    codeHint.classList.toggle('bad', !!v && !ok);
+    codeHint.textContent = !v ? 'اكتب كود الاشتراك بتاعك.' : (ok ? 'الكود صحيح ✅' : 'كود الاشتراك غلط — اتأكد منه وجرّب تاني.');
+    if (ok) codeIn.classList.remove('bad');
+  });
   numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter' && MODE === 'real'){ e.preventDefault(); start(); } });
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
@@ -2300,6 +2328,18 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — الباسورد هو اللي في آخر رسالة، اكتبه وافتح.';
     lockShake();
   });
+
+  function validCode(v){
+    v = String(v || '').trim();
+    if (!v) return false;
+    if (VALID_CODES && VALID_CODES.length){
+      for (var i=0;i<VALID_CODES.length;i++){
+        if (String(VALID_CODES[i]).toUpperCase() === v.toUpperCase()) return true;
+      }
+      return false;
+    }
+    return /^[A-Za-z0-9]{4,}$/.test(v);
+  }
 
   function setMode(m){
     MODE = m;
