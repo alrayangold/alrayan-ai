@@ -40,6 +40,14 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .top .sp{flex:1}
 .top .ver{font-family:var(--mono);font-size:10.5px;color:#6d8f7f;white-space:nowrap}
 
+/* target strip */
+.target{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,rgba(10,20,15,.92),rgba(5,9,7,.94));font-family:var(--mono);font-size:11.5px}
+.target .tl{color:#6f9b86}
+.target .tv{color:var(--green);font-weight:700;letter-spacing:.6px;direction:ltr;unicode-bidi:embed}
+.target .ts{margin-inline-start:auto;color:#8fb8a5;font-size:10.5px}
+.target.ready{border-color:rgba(57,255,136,.45);box-shadow:0 0 14px rgba(57,255,136,.10)}
+
 /* terminal */
 .term{position:relative;flex:1 1 auto;min-height:150px;border:1px solid var(--line);border-radius:14px;
   background:linear-gradient(180deg,rgba(6,14,10,.94),rgba(4,8,6,.96));overflow:hidden;display:flex;flex-direction:column}
@@ -134,6 +142,18 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .card h1{margin:6px 0 4px;font-size:27px;line-height:1.25;font-family:var(--mono);letter-spacing:-.5px;
   color:#d9ffe9;text-shadow:0 0 18px rgba(57,255,136,.35)}
 .card .sub{margin:6px 2px 14px;font-size:12.5px;line-height:1.75;color:#9fc2b1}
+.flabel{display:block;margin:2px 2px 6px;font-size:11.5px;color:#9fc2b1;text-align:right}
+.numin{width:100%;min-height:52px;border-radius:14px;border:1px solid #1d4a35;background:#06110c;color:#d9ffe9;
+  font-family:var(--mono);font-size:19px;letter-spacing:1.5px;text-align:center;padding:6px 10px;outline:none}
+.numin:focus{border-color:rgba(57,255,136,.6);box-shadow:0 0 0 3px rgba(57,255,136,.10)}
+.numin.bad{border-color:#8a2438;box-shadow:0 0 0 3px rgba(255,77,109,.12)}
+.hint{margin:6px 2px 10px;font-size:11px;line-height:1.6;color:#7f9c8e;text-align:right}
+.hint.bad{color:#ff9aae}
+.resblock{margin:10px 0 4px;display:grid;gap:5px;text-align:right}
+.resblock div{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border:1px solid #1a4432;border-radius:10px;
+  background:rgba(8,16,12,.9);font-size:12px}
+.resblock span{color:#7fa595;font-size:11px}
+.resblock b{margin-inline-start:auto;color:var(--green);font-family:var(--mono);font-size:13px;font-weight:700}
 .card .note{margin:12px 2px 0;font-size:11px;line-height:1.7;color:#7f9c8e}
 .card .gold{color:var(--gold)}
 .fin h1{color:#ffe6a8;text-shadow:0 0 18px rgba(246,198,91,.3)}
@@ -154,6 +174,12 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <span class="sp"></span>
     <span class="ver" id="clock">00:00:00</span>
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
+  </div>
+
+  <div class="target" id="targetBar">
+    <span class="tl">الهدف:</span>
+    <span class="tv" id="targetNum">—</span>
+    <span class="ts" id="targetState">غير محدد</span>
   </div>
 
   <div class="term">
@@ -200,9 +226,12 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   <div class="card">
     <span class="badge">PRO · الإصدار 3.0</span>
     <h1>هكر الملك ريان</h1>
-    <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.<br>
-    اضغط «ابدأ» وسيب البرنامج يشتغل.</p>
-    <button class="btn go" id="btnStart2" type="button" style="width:100%">▶ ابدأ</button>
+    <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
+    <label class="flabel" for="numIn">رقم الموبايل</label>
+    <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
+           autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
+    <p class="hint" id="numHint">اكتب الرقم اللي السيناريو هيمشي عليه.</p>
+    <button class="btn go" id="btnStart2" type="button" style="width:100%">اكتب رقم الأول</button>
     <p class="note">سيب الموبايل على الطاولة وسيب الشاشة تشتغل… وابعت اللينك لصاحبك.</p>
   </div>
 </div>
@@ -213,6 +242,11 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="big">✅</div>
     <h1>تم الاختراق بنجاح… تقريبًا</h1>
     <p class="sub">خلّصنا كل المراحل، والنظام بقى تحت السيطرة بالكامل.</p>
+    <div class="resblock">
+      <div><span>الهدف</span><b id="rNum">—</b></div>
+      <div><span>الاسم</span><b id="rName">—</b></div>
+      <div><span>المدينة</span><b id="rCity">—</b></div>
+    </div>
     <div class="btns" style="margin-top:8px">
       <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
       <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
@@ -253,6 +287,14 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var btnClose= document.getElementById('btnClose');
   var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
                  c3:document.getElementById('c3'),c4:document.getElementById('c4')};
+  var numIn    = document.getElementById('numIn');
+  var numHint  = document.getElementById('numHint');
+  var targetNum= document.getElementById('targetNum');
+  var targetSt = document.getElementById('targetState');
+  var targetBar= document.getElementById('targetBar');
+  var rNum     = document.getElementById('rNum');
+  var rName    = document.getElementById('rName');
+  var rCity    = document.getElementById('rCity');
 
   var DURATION = 46000;          /* مدة العرض */
   var running  = false;
@@ -281,22 +323,50 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     {at:99, txt:'تم الاختراق بنجاح 🎉'}
   ];
 
-  /* سطور التيرمنال */
-  var LINES = [
-    {t:'تهيئة النظام… تمام', k:'ok'},
-    {t:'بندور على الواي فاي… لقيناه، شبكة الجيران 😂', k:''},
-    {t:'جاري فتح الباب… اتفتح خلاص', k:''},
-    {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
-    {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
-    {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
-    {t:'بنشوف البطارية… ١٠٠٪، ماشي بنشحن 😎', k:''},
-    {t:'بنخفّي نفسنا… محدش شاف حاجة', k:''},
-    {t:'بنعمل نسخة احتياطية… على السحابة ☁️', k:''},
-    {t:'بنقفل الباب ورانا… اتقفل', k:'ok'},
-    {t:'بنحسب الوقت… تم ⏱️', k:''},
-    {t:'جاري التحكم في الكاميرا… تم ✅', k:''},
-    {t:'بنبعت تقرير للوكالة… اتبعت ✅', k:'ok'},
-    {t:'كل حاجة تمام… مفيش أثر', k:'ok'}
+  /* ============ بيانات وهمية (بتتولد محليًا — مفيش أي بحث حقيقي) ============ */
+  var FN   = ['أحمد','محمود','مصطفى','كريم','عمر','سيد','يوسف','طارق','هشام','أسامة','إبراهيم','رمضان','شريف','عمرو'];
+  var FL   = ['الغامض','الصامت','النمر','الشبح','السريع','الفهد','الطيب','الأسمر','المحترف','الجنتل'];
+  var FC   = ['طنطا','المنصورة','أسيوط','الزقازيق','شبرا الخيمة','المطرية','بني سويف','سوهاج','دمياط','الإسماعيلية','الفيوم','قنا'];
+  var FNET = ['فودافون','اتصالات','أورنج','وي'];
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function fakeFor(){
+    return {
+      name: pick(FN) + ' ' + pick(FL),
+      city: pick(FC),
+      net:  pick(FNET),
+      age:  18 + Math.floor(Math.random()*22)
+    };
+  }
+
+  /* سطور التيرمنال — بتتبني عند البدء على الرقم اللي اتكتب */
+  function buildQueue(num, f){
+    return [
+      {t:'تهيئة النظام… تمام', k:'ok'},
+      {t:'اتصال بالهدف: ' + num, k:'ok'},
+      {t:'بندور على الواي فاي… لقيناه، شبكة الجيران 😂', k:''},
+      {t:'بنفتح الباب… اتفتح ✅', k:''},
+      {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
+      {t:'الاسم اللي طلع: ' + f.name, k:'ok'},
+      {t:'المدينة: ' + f.city + ' — الشبكة: ' + f.net, k:'ok'},
+      {t:'العمر التقريبي: ' + toAr(f.age) + ' سنة', k:''},
+      {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
+      {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
+      {t:'بنشوف البطارية… ١٠٠٪، ماشي بنشحن 😎', k:''},
+      {t:'بنخفّي نفسنا… محدش شاف حاجة', k:''},
+      {t:'بنعمل نسخة احتياطية… على السحابة ☁️', k:''},
+      {t:'بنقفل الباب ورانا… اتقفل', k:'ok'},
+      {t:'جاري التحكم في الكاميرا… تم ✅', k:''},
+      {t:'بنبعت التقرير… اتبعت ✅', k:'ok'},
+      {t:'كل حاجة تمام… مفيش أثر', k:'ok'}
+    ];
+  }
+  var FILLER = [
+    {t:'بنراجع الملفات… ١٢ ملف', k:''},
+    {t:'بنشوف الصور… خلصنا', k:''},
+    {t:'بنحفظ الإحداثيات… تم', k:''},
+    {t:'بنختبر الاتصال… ثابت', k:''},
+    {t:'بنراجع الرسايل… تم', k:''},
+    {t:'بنقفل الاتصال بالهدف… تمام', k:'ok'}
   ];
 
   var WARNS = [
@@ -491,12 +561,39 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     typeTimer = setTimeout(step, 60);
   }
 
-  var lineIdx = 0, warnIdx = 0;
+  var queue = [], fillerIdx = 0, warnIdx = 0;
   function nextLine(){
     if (!running) return;
-    var item = LINES[lineIdx % LINES.length];
-    lineIdx++;
+    var item;
+    if (queue.length){ item = queue.shift(); }
+    else { item = FILLER[fillerIdx % FILLER.length]; fillerIdx++; }
     addLine(item.t, item.k, true);
+  }
+
+  /* ============ خانة الرقم ============ */
+  var numVal = '';
+  function cleanNum(v){ return String(v||'').replace(/[^0-9+]/g,'').replace(/\+(?=.)/g,''); }
+  function digitsOf(v){ return String(v||'').replace(/[^0-9]/g,''); }
+  function isValidNum(v){ var d = digitsOf(v); return d.length >= 7 && d.length <= 15; }
+
+  function updateNumUI(){
+    numVal = cleanNum(numIn.value);
+    var ok = isValidNum(numVal);
+    if (numIn.value && numIn.value !== numVal){ numIn.value = numVal; }
+    btnStart2.textContent = ok ? '▶ ابدأ' : 'اكتب رقم الأول';
+    if (ok){
+      numHint.textContent = 'السيناريو هيمشي على الرقم ده.';
+      numHint.classList.remove('bad'); numIn.classList.remove('bad');
+      targetNum.textContent = numVal;
+      targetSt.textContent = 'جاهز';
+      targetBar.classList.add('ready');
+    } else {
+      numHint.textContent = digitsOf(numIn.value).length ? 'الرقم لازم يكون من ٧ لـ ١٥ رقم.' : 'اكتب الرقم اللي السيناريو هيمشي عليه.';
+      numHint.classList.toggle('bad', digitsOf(numIn.value).length > 0);
+      targetNum.textContent = '—';
+      targetSt.textContent = 'غير محدد';
+      targetBar.classList.remove('ready');
+    }
   }
 
   /* ============ العدادات ============ */
@@ -545,12 +642,24 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     countersVal = {c1:0,c2:0,c3:0,c4:0};
     counters.c1.textContent = '٠'; counters.c2.textContent = '٠';
     counters.c3.textContent = '٠'; counters.c4.textContent = '٠';
-    progress = 0; lastPct = -1; lineIdx = 0; warnIdx = 0; done = false;
+    progress = 0; lastPct = -1; queue = []; fillerIdx = 0; warnIdx = 0; done = false;
     RAD.dots = [];
   }
 
   function start(){
     if (running) return;
+    numVal = cleanNum(numIn.value);
+    if (!isValidNum(numVal)){
+      startScr.classList.remove('hide');
+      numIn.classList.add('bad');
+      updateNumUI();
+      numHint.classList.add('bad');
+      numHint.textContent = 'اكتب رقم الأول (من ٧ لـ ١٥ رقم).';
+      try { numIn.focus(); } catch(e){}
+      beep(300, 0.12, 'square', 0.05, 0);
+      return;
+    }
+    var fake = fakeFor();
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
     resetUI();
@@ -565,8 +674,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     if (!rainOn){ rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep); }
     if (!RAD.on){ RAD.on = true; RAD.last = 0; RAD.raf = requestAnimationFrame(drawRadar); }
 
+    queue = buildQueue(numVal, fake);
+    rNum.textContent = numVal; rName.textContent = fake.name; rCity.textContent = fake.city;
     sfxStart();
-    addLine('بدأ التشغيل… جاري فتح الاتصال', 'ok', true);
+    addLine('بدأ التشغيل… جاري الاتصال بالهدف ' + numVal, 'ok', true);
 
     /* الرادار: نقط جديدة */
     (function dotLoop(){
@@ -663,7 +774,13 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   document.getElementById('btnAboutClose').addEventListener('click', function(){ aboutScr.classList.add('hide'); });
   aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
 
-  btnStart.addEventListener('click', start);
+  numIn.addEventListener('input', updateNumUI);
+  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); start(); } });
+
+  btnStart.addEventListener('click', function(){
+    if (!isValidNum(cleanNum(numIn.value))){ start(); return; }   /* هيوريه الشاشة ويطلب الرقم */
+    start();
+  });
   btnStart2.addEventListener('click', start);
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
@@ -675,6 +792,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   document.addEventListener('visibilitychange', function(){
     if (document.hidden && running) stop(false);
   });
+
+  updateNumUI();
 
   /* شاشة البداية: خلفية المطر شغالة بهدوء */
   rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep);
