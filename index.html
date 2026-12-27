@@ -241,6 +241,14 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
 #ttbar .tx b{display:block;color:#fe2c55;font-size:15.5px}
 #ttbar .tx small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ttbar .chev{flex:0 0 auto;color:#fe2c55;font-size:22px;line-height:1}
+#calbar{display:flex;flex:0 0 auto;align-items:center;gap:10px;width:calc(100% - 24px);margin:8px 12px 0;padding:9px 12px;border-radius:14px;background:rgba(28,28,32,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(52,211,153,.4);color:var(--tx);font-family:inherit;font-size:15px;font-weight:normal;line-height:1.4;white-space:normal;text-align:right;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:border-color .15s,transform .15s}
+#calbar:hover{border-color:#34d399;transform:translateY(-1px)}
+#calbar:active{transform:scale(.99)}
+#calbar .ic{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#34d399,#059669);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 3px 10px rgba(52,211,153,.3)}
+#calbar .tx{flex:1;min-width:0}
+#calbar .tx b{display:block;color:#34d399;font-size:15.5px}
+#calbar .tx small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#calbar .chev{flex:0 0 auto;color:#34d399;font-size:22px;line-height:1}
 #srchbar .tx b{display:block;color:#38bdf8;font-size:15.5px}
 #srchbar .tx small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #srchbar .chev{flex:0 0 auto;color:#38bdf8;font-size:22px;line-height:1}
@@ -398,7 +406,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
 <button type="button" id="gamebar" onclick="location.href='/games'"><span class="ic">🎮</span><span class="tx"><b>العاب</b><small>اوصف اللعبة والريان يعملهالك والعبها فورًا</small></span><span class="chev">‹</span></button>
 <button type="button" id="pybar" onclick="location.href='/py'"><span class="ic">🐍</span><span class="tx"><b>أدوات بايثون</b><small>اوصف الأداة والريان يكتبهالك بايثون 3 وشغّلها فورًا</small></span><span class="chev">‹</span></button>
 <button type="button" id="stubar" onclick="location.href='/studio.html'"><span class="ic">🎬</span><span class="tx"><b>استوديو الفيديو</b><small>اكتب فكرة وطلّع فيديو كامل بصوت مصري وكابشن وبراندنج — جاهز للنشر</small></span><span class="chev">‹</span></button>
-<button type="button" id="tlsbar" onclick="location.href='/tools.html'"><span class="ic">🧰</span><span class="tx"><b>أدوات سريعة</b><small>QR، صور لـ PDF، تلخيص، كابشن، سيرة ذاتية، وكلمات متقاطعة — كلها مجانًا</small></span><span class="chev">‹</span></button>
+<button type="button" id="tlsbar" onclick="location.href='/tools.html'"><span class="ic">🧰</span><span class="tx"><b>أدوات سريعة</b><small>QR، صور لـ PDF، تلخيص، كابشن، سيرة ذاتية، وكلمات متقاطعة — كلها مجانًا</small></span><span class="chev">‹</span></button><button type="button" id="calbar" onclick="location.href='/calc.html'"><span class="ic">🧮</span><span class="tx"><b>حاسبات ومحولات</b><small>ضغط صور، زكاة، تقسيط، فاتورة وضريبة، وحدات، تفقيط — ١٣ حاسبة مجانية</small></span><span class="chev">‹</span></button>
 <button type="button" id="ttbar"><span class="ic">🎬</span><span class="tx"><b>فيديو تيك توك</b><small>اكتب الفكرة والريان يعملك فيديو تيك توك عمودي بالصوت والحركة</small></span><span class="chev">‹</span></button>
 </div>
 <div id="mhmdue"><span style="font-size:20px">⏰</span><span class="tx"></span><button type="button">▶️ شغّل دلوقتي</button></div>
@@ -449,6 +457,7 @@ header#top button:hover{border-color:var(--g);transform:translateY(-1px);box-sha
     <button type="button" id="spk">🔊 نطق</button>
     <div class="tsec">حسابي</div>
     <a id="toolsBtn" href="/tools.html">🧰 أدوات سريعة</a>
+    <a id="calcBtn" href="/calc.html">🧮 حاسبات ومحولات</a>
     <a id="ctReport" href="#">🛠️ بلّغ عن مشكلة</a>
     <a id="libBtn" href="/library.html">📚 مكتبتي</a>
     <a id="apkBtn" href="/app.apk" download="الريان-AI.apk">⬇️ حمّل التطبيق</a>

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبات ومحولات الريان AI</title>
+<meta name="description" content="حاسبات ومحولات مجانية بالعربي: ضغط الصور، الزكاة، التقسيط، الفاتورة والضريبة، الدرجات، الوحدات، كلمة سر، تفقيط الأرقام، العمر، عدّاد الكلمات، مفكرة، مؤقت. شغالة من غير نت ومن غير تسجيل.">
+<link rel="canonical" href="https://alrayan-ai.vercel.app/calc.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="الريان AI">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="حاسبات ومحولات الريان AI">
+<meta property="og:description" content="١٣ حاسبة ومحول مجاني بالعربي — شغالة من غير نت ومن غير تسجيل دخول.">
+<meta property="og:url" content="https://alrayan-ai.vercel.app/calc.html">
+<meta property="og:image" content="https://alrayan-ai.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="حاسبات ومحولات الريان AI">
+<meta name="twitter:description" content="١٣ حاسبة ومحول مجاني بالعربي — شغالة من غير نت ومن غير تسجيل دخول.">
+<meta name="twitter:image" content="https://alrayan-ai.vercel.app/icon-512.png">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="/manifest.json">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;overflow-x:hidden}
+body{font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#eee;padding:12px;padding-bottom:34px}
+a{color:#8ab4f8;text-decoration:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 10px}
+header h1{font-size:18px;color:#f5c542;margin:0}
+header .lnks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+header a{font-size:13px;border:1px solid #2a2f3a;border-radius:20px;padding:6px 10px;color:#eee;white-space:nowrap}
+.top{background:#151920;border:1px solid #232a35;border-radius:14px;padding:10px;margin-bottom:10px}
+.top input{width:100%;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:11px;font-size:15px;font-family:inherit}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.chips button{flex:0 0 auto;background:#1b202a;border:1px solid #2a2f3a;color:#cfd6e2;border-radius:20px;padding:6px 12px;font-size:13px;font-family:inherit}
+.chips button.on{background:#f5c542;border-color:#f5c542;color:#111;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#151920;border:1px solid #232a35;border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;text-align:right;color:#eee;font-family:inherit;position:relative}
+.card:active{border-color:#f5c542}
+.card .ic{font-size:22px;line-height:1}
+.card b{font-size:14px}
+.card small{color:#9aa3b2;font-size:12px;line-height:1.5}
+.card .nw{position:absolute;top:8px;left:8px;background:#f5c542;color:#111;font-size:10px;font-weight:bold;border-radius:8px;padding:2px 6px}
+[hidden]{display:none!important}
+#panel{margin-top:4px}
+#panelBody{background:#151920;border:1px solid #232a35;border-radius:14px;padding:14px}
+#panelBody h2{font-size:16px;color:#f5c542;margin:0 0 4px}
+.hint{color:#9aa3b2;font-size:13px;line-height:1.7;margin:0 0 10px}
+.in{width:100%;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:11px;font-size:15px;font-family:inherit;margin-bottom:8px}
+textarea.in{min-height:100px;resize:vertical}
+label.f{display:block;font-size:13px;color:#9aa3b2;margin:0 0 4px}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:bold;background:#f5c542;color:#111;font-family:inherit;cursor:pointer;margin:0 0 8px}
+.btn.g{background:#a5d6a7}
+.btn.s{background:#2b2f3a;color:#eee}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+.out{margin-top:10px;font-size:14px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.out img{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+.err{color:#ff8a80}
+.ok{color:#a5d6a7}
+.big{font-size:26px;font-weight:bold;color:#f5c542;display:block;margin:6px 0}
+.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #232a35;padding:6px 0}
+.kv:last-child{border:0}
+.kv b{color:#f5c542}
+.note{font-size:12px;color:#8b94a3;line-height:1.7;margin-top:10px}
+.bar{height:8px;background:#232a35;border-radius:8px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#f5c542;width:0}
+.noteitem{background:#0d1016;border:1px solid #232a35;border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.noteitem .meta{font-size:11px;color:#8b94a3;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.noteitem button{background:none;border:0;color:#ff8a80;font-family:inherit;font-size:12px;cursor:pointer}
+.timer{font-size:46px;font-weight:bold;text-align:center;color:#f5c542;font-variant-numeric:tabular-nums;margin:6px 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.chk input{width:18px;height:18px}
+footer{margin-top:18px;text-align:center;font-size:12px;color:#7f8794;line-height:1.9}
+footer b{color:#c9a227}
+</style></head><body>
+<header>
+  <h1>🧮 حاسبات ومحولات</h1>
+  <div class="lnks"><a href="/tools.html">🧰 أدوات AI</a><a href="/">← الشات</a></div>
+</header>
+<div class="top">
+  <input id="q" placeholder="دوّر على حاسبة… (زكاة، ضغط صور، عمر)" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</div>
+<main id="grid" class="grid"></main>
+<section id="panel" hidden><button id="back" class="btn s">← كل الحاسبات</button><div id="panelBody"></div></section>
+<footer>كل الحاسبات دي بتشتغل على موبايلك من غير نت ومن غير تسجيل، ومفيش أي بيانات بتتبعت للسيرفر.<br><b>وكالة الريان جولد بلس</b> — التقني محمد ياسر محمد</footer>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+function el(tag,attrs,...kids){
+  const n=document.createElement(tag);
+  for(const k in (attrs||{})){
+    const v=attrs[k];
+    if(k==="class")n.className=v;
+    else if(k==="html")n.innerHTML=v;
+    else if(k.startsWith("on"))n.addEventListener(k.slice(2),v);
+    else if(v===true)n.setAttribute(k,"");
+    else if(v!==false&&v!=null)n.setAttribute(k,v);
+  }
+  for(const kid of kids){
+    if(kid==null||kid===false)continue;
+    n.appendChild(typeof kid==="string"?document.createTextNode(kid):kid);
+  }
+  return n;
+}
+const AR="٠١٢٣٤٥٦٧٨٩";
+function num(v){
+  if(typeof v==="number")return v;
+  const s=String(v==null?"":v).replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[,\u066C\s]/g,"").replace(/[٫،]/g,".");
+  const n=parseFloat(s);
+  return isFinite(n)?n:0;
+}
+function fmt(n,d){
+  const x=Number(n)||0;
+  return x.toLocaleString("en-US",{minimumFractionDigits:(d==null?2:d),maximumFractionDigits:(d==null?2:d)});
+}
+function copy(txt,btn){
+  const done=()=>{if(btn){const o=btn.textContent;btn.textContent="✅ اتنسخ";setTimeout(()=>btn.textContent=o,1400);}};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fb());}
+  else fb();
+  function fb(){
+    const ta=el("textarea",{style:"position:fixed;top:-100px"});ta.value=txt;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();
+  }
+}
+const timers=[];
+function clearTimers(){while(timers.length){try{clearInterval(timers.pop());}catch(e){}}}
+/* ============ 1) ضغط الصور ============ */
+function imgTool(box){
+  box.appendChild(el("p",{class:"hint"},"اختار صورة من موبايلك، ونصغّرها ونخفّفها من غير ما تبوظ. مفيدة لما النت يكون ضعيف أو ترفعها على واتساب."));
+  const inp=el("input",{type:"file",accept:"image/*",class:"in"});
+  const q=el("select",{class:"in"},el("option",{value:"0.6"},"حجم صغير جدًا (أقل جودة)"),el("option",{value:"0.75",selected:true},"متوازن (المقترح)"),el("option",{value:"0.88"},"جودة عالية"));
+  const w=el("select",{class:"in"},el("option",{value:"1000"},"أقصى عرض ١٠٠٠ بكسل"),el("option",{value:"1600",selected:true},"أقصى عرض ١٦٠٠ بكسل"),el("option",{value:"2400"},"أقصى عرض ٢٤٠٠ بكسل"));
+  const go=el("button",{class:"btn"},"🗜️ اضغط الصورة");
+  const out=el("div",{class:"out"});
+  box.append(el("label",{class:"f"},"الصورة:"),inp,el("label",{class:"f"},"الجودة:"),q,el("label",{class:"f"},"المقاس:"),w,go,out);
+  go.onclick=async()=>{
+    const f=inp.files&&inp.files[0];
+    if(!f){out.className="out err";out.textContent="اختار صورة الأول";return;}
+    out.className="out";out.textContent="بضغط…";
+    try{
+      const img=await new Promise((res,rej)=>{
+        const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("الصورة مش مقروءة، جرب صورة تانية"));i.src=URL.createObjectURL(f);
+      });
+      const maxW=parseInt(w.value,10);
+      const scale=Math.min(1,maxW/img.width);
+      const c=document.createElement("canvas");
+      c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+      const ctx=c.getContext("2d");
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",parseFloat(q.value)));
+      if(!blob)throw new Error("مش قادر أضغط الصورة دي");
+      const before=f.size,after=blob.size;
+      const save=before>0?Math.max(0,Math.round((1-after/before)*100)):0;
+      out.innerHTML="";
+      out.appendChild(el("div",{class:"kv"},el("span","الحجم قبل"),el("b",{},(before/1024).toFixed(0)+" كيلوبايت")));
+      out.appendChild(el("div",{class:"kv"},el("span","الحجم بعد"),el("b",{},(after/1024).toFixed(0)+" كيلوبايت")));
+      out.appendChild(el("div",{class:"kv"},el("span","وفّرت"),el("b",{},save+"%")));
+      out.appendChild(el("div",{class:"kv"},el("span","المقاس"),el("b",{},c.width+"×"+c.height)));
+      const prev=el("img",{src:URL.createObjectURL(blob),alt:"الصورة بعد الضغط"});
+      const dlb=el("button",{class:"btn g"},"⬇️ نزّل الصورة");
+      dlb.onclick=()=>{
+        const a=document.createElement("a");
+        a.href=URL.createObjectURL(blob);a.download="alrayan-compressed.jpg";
+        document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+      };
+      out.append(prev,dlb);
+      if(after>before*0.95)out.appendChild(el("div",{class:"note"},"الصورة دي أصغر أصلاً من كده، جرّب جودة أقل لو عايز حجم أصغر."));
+    }catch(e){out.className="out err";out.textContent=e.message||"حصل خطأ";}
+  };
+}
+/* ============ 2) الفاتورة والضريبة ============ */
+function vatTool(box){
+  const a=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"المبلغ قبل الضريبة (جنيه)"});
+  const v=el("input",{class:"in",type:"number",inputmode:"decimal",value:"14",placeholder:"نسبة الضريبة %"});
+  const d=el("input",{class:"in",type:"number",inputmode:"decimal",value:"0",placeholder:"خصم % (اختياري)"});
+  const go=el("button",{class:"btn"},"🧾 احسب الفاتورة");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"فاتورة بضريبة القيمة المضافة وخصم — النتيجة تطلع بالتفصيل."),el("label",{class:"f"},"المبلغ:"),a,el("label",{class:"f"},"الضريبة % (١٤٪ هي المتعارف عليها في مصر):"),v,el("label",{class:"f"},"الخصم %:"),d,go,out);
+  go.onclick=()=>{
+    const amt=num(a.value);
+    if(!(amt>0)){out.className="out err";out.textContent="اكتب المبلغ الأول";return;}
+    const vr=num(v.value),dr=num(d.value);
+    const disc=amt*dr/100;
+    const base=amt-disc;
+    const tax=base*vr/100;
+    const total=base+tax;
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("div",{class:"kv"},el("span","المبلغ الأساسي"),el("b",{},fmt(amt)+" ج")));
+    if(disc>0)out.appendChild(el("div",{class:"kv"},el("span","الخصم ("+dr+"%)"),el("b",{},"- "+fmt(disc)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","قبل الضريبة"),el("b",{},fmt(base)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","الضريبة ("+vr+"%)"),el("b",{},fmt(tax)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","الإجمالي"),el("b",{class:"big"},fmt(total)+" ج")));
+    const b=el("button",{class:"btn s"},"📋 انسخ التفصيل");
+    b.onclick=()=>copy("المبلغ: "+fmt(amt)+" ج\nالخصم: "+fmt(disc)+" ج\nقبل الضريبة: "+fmt(base)+" ج\nالضريبة: "+fmt(tax)+" ج\nالإجمالي: "+fmt(total)+" ج",b);
+    out.appendChild(b);
+  };
+}
+/* ============ 3) التقسيط ============ */
+function loanTool(box){
+  const a=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"المبلغ (جنيه)"});
+  const r=el("input",{class:"in",type:"number",inputmode:"decimal",value:"0",placeholder:"الفايدة السنوية %"});
+  const n=el("input",{class:"in",type:"number",inputmode:"numeric",value:"12",placeholder:"عدد الشهور"});
+  const go=el("button",{class:"btn"},"💰 احسب القسط");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"اعرف قسطك الشهري وإجمالي الفوايد قبل ما توقّع."),el("label",{class:"f"},"المبلغ:"),a,el("label",{class:"f"},"الفايدة السنوية %:"),r,el("label",{class:"f"},"عدد الشهور:"),n,go,out);
+  go.onclick=()=>{
+    const P=num(a.value),yr=num(r.value),m=Math.round(num(n.value));
+    if(!(P>0)||!(m>0)){out.className="out err";out.textContent="اكتب المبلغ وعدد الشهور";return;}
+    const i=yr/100/12;
+    let pmt;
+    if(i<=0)pmt=P/m;
+    else pmt=P*i/(1-Math.pow(1+i,-m));
+    const total=pmt*m,interest=total-P;
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},fmt(pmt)+" ج / شهر"));
+    out.appendChild(el("div",{class:"kv"},el("span","إجمالي المدفوع"),el("b",{},fmt(total)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","إجمالي الفوايد"),el("b",{},fmt(interest)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","نسبة الزيادة"),el("b",{},(P>0?(interest/P*100).toFixed(1):"0")+"%")));
+    out.appendChild(el("div",{class:"note"},"الحساب تقريبي على فايدة ثابتة (طريقة القسط الثابت). البنك ممكن يحسبها بطريقة تانية أو يزوّد مصاريف إدارية."));
+  };
+}
+/* ============ 4) الزكاة ============ */
+function zakatTool(box){
+  const cash=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"فلوس في البنك أو معاك (جنيه)"});
+  const goldG=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"دهب (جرام)"});
+  const goldP=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"سعر جرام الدهب اليوم (جنيه)",value:"4000"});
+  const silverG=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"فضة (جرام)"});
+  const silverP=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"سعر جرام الفضة (جنيه)",value:"50"});
+  const other=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"أسهم/بضاعة/ذهب للبيع (جنيه)"});
+  const debt=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"ديون عليك (جنيه)"});
+  const go=el("button",{class:"btn"},"🕌 احسب الزكاة");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"الزكاة ٢٫٥٪ من اللي عدّى النصاب وحال عليه الحول (سنة هجرية). النصاب = ٨٥ جرام دهب."),
+    el("label",{class:"f"},"الفلوس:"),cash,el("label",{class:"f"},"الدهب (جرام) وسعر الجرام:"),goldG,goldP,
+    el("label",{class:"f"},"الفضة (جرام) وسعر الجرام:"),silverG,silverP,
+    el("label",{class:"f"},"أصول تانية (بالجنيه):"),other,el("label",{class:"f"},"ديون عليك:"),debt,go,out);
+  go.onclick=()=>{
+    const c=num(cash.value),gg=num(goldG.value),gp=num(goldP.value),sg=num(silverG.value),sp=num(silverP.value),o=num(other.value),d=num(debt.value);
+    const goldVal=gg*gp, silverVal=sg*sp;
+    const net=c+goldVal+silverVal+o-d;
+    const nisabGold=85*gp, nisabSilver=595*sp;
+    const nisab=Math.max(nisabGold,nisabSilver);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("div",{class:"kv"},el("span","إجمالي مالك"),el("b",{},fmt(Math.max(0,net))+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","قيمة الدهب"),el("b",{},fmt(goldVal)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","قيمة الفضة"),el("b",{},fmt(silverVal)+" ج")));
+    out.appendChild(el("div",{class:"kv"},el("span","النصاب (٨٥ جم دهب)"),el("b",{},fmt(nisab)+" ج")));
+    if(gp<=0){out.appendChild(el("div",{class:"note"},"اكتب سعر جرام الدهب عشان نحسب النصاب صح."));return;}
+    if(net<nisab){
+      out.appendChild(el("div",{class:"kv"},el("span","الزكاة"),el("b",{class:"ok"},"مفيش زكاة")));
+      out.appendChild(el("div",{class:"note"},"مالك لسه أقل من النصاب. الفرق للنصاب: "+fmt(nisab-net)+" ج."));
+    }else{
+      const z=net*0.025;
+      out.appendChild(el("div",{class:"kv"},el("span","الزكاة (٢٫٥٪)"),el("b",{class:"big"},fmt(z)+" ج")));
+      const b=el("button",{class:"btn s"},"📋 انسخ الحساب");
+      b.onclick=()=>copy("إجمالي المال: "+fmt(net)+" ج\nالنصاب: "+fmt(nisab)+" ج\nالزكاة: "+fmt(z)+" ج",b);
+      out.appendChild(b);
+    }
+    out.appendChild(el("div",{class:"note"},"الحساب استرشادي بس — راجع شيخ أو دار الإفتاء في حالتك (خصوصًا لو عندك ديون أو أصول للبيع)."));
+  };
+}
+/* ============ 5) الدرجات ============ */
+function gradeTool(box){
+  const t=el("input",{class:"in",type:"number",inputmode:"numeric",placeholder:"عدد الأسئلة أو الدرجة الكلية"});
+  const g=el("input",{class:"in",type:"number",inputmode:"numeric",placeholder:"اللي جبته صح / درجتك"});
+  const p=el("input",{class:"in",type:"number",inputmode:"numeric",value:"50",placeholder:"درجة النجاح %"});
+  const go=el("button",{class:"btn"},"🎓 احسب النسبة");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"نسبتك وتقديرك، وكمان تعرف جبت كام من كام محتاج للنجاح."),el("label",{class:"f"},"الكل:"),t,el("label",{class:"f"},"الصح:"),g,el("label",{class:"f"},"النجاح %:"),p,go,out);
+  go.onclick=()=>{
+    const tot=num(t.value),got=num(g.value),pass=num(p.value);
+    if(!(tot>0)){out.className="out err";out.textContent="اكتب الدرجة الكلية";return;}
+    const pct=got/tot*100;
+    let label="راسب";
+    if(pct>=85)label="ممتاز";
+    else if(pct>=75)label="جيد جدًا";
+    else if(pct>=65)label="جيد";
+    else if(pct>=pass)label="مقبول";
+    const need=tot*pass/100;
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},pct.toFixed(1)+"%"));
+    out.appendChild(el("div",{class:"kv"},el("span","التقدير"),el("b",{class:pct>=pass?"ok":"err"},label)));
+    out.appendChild(el("div",{class:"kv"},el("span","درجتك"),el("b",{},got+" من "+tot)));
+    out.appendChild(el("div",{class:"kv"},el("span","لازم تجيب للنجاح"),el("b",{},need.toFixed(1))));
+    out.appendChild(el("div",{class:"bar"},el("i",{style:"width:"+Math.max(0,Math.min(100,pct))+"%"})));
+  };
+}
+/* ============ 6) محول الوحدات ============ */
+function unitsTool(box){
+  const cats={
+    "طول":{"متر":1,"سنتيمتر":0.01,"مليمتر":0.001,"كيلومتر":1000,"بوصة":0.0254,"قدم":0.3048,"ميل":1609.344},
+    "وزن":{"كيلوجرام":1,"جرام":0.001,"طن":1000,"باوند":0.45359237,"أونصة":0.028349523},
+    "مساحة":{"متر مربع":1,"سنتيمتر مربع":0.0001,"كيلومتر مربع":1e6,"فدان":4200.83,"قيراط":175.03,"هكتار":10000},
+    "بيانات":{"ميجابايت":1,"كيلوبايت":0.0009765625,"جيجابايت":1024,"تيرابايت":1048576},
+    "سرعة":{"كم/ساعة":1,"متر/ثانية":3.6,"ميل/ساعة":1.609344},
+    "وقت":{"دقيقة":1,"ثانية":1/60,"ساعة":60,"يوم":1440,"أسبوع":10080}
+  };
+  const cat=el("select",{class:"in"},...Object.keys(cats).map(k=>el("option",{value:k},k)));
+  const from=el("select",{class:"in"});
+  const to=el("select",{class:"in"});
+  const val=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"اكتب الرقم",value:"1"});
+  const out=el("div",{class:"out"});
+  function fill(){
+    from.innerHTML="";to.innerHTML="";
+    Object.keys(cats[cat.value]).forEach(u=>{
+      from.appendChild(el("option",{value:u},u));
+      to.appendChild(el("option",{value:u},u));
+    });
+    const ks=Object.keys(cats[cat.value]);
+    to.value=ks[1]||ks[0];
+    calc();
+  }
+  function calc(){
+    const f=cats[cat.value][from.value],t=cats[cat.value][to.value];
+    const v=num(val.value);
+    if(!f||!t){out.textContent="";return;}
+    const res=v*f/t;
+    out.className="out";
+    out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},fmt(res,res<1?4:2)+" "+to.value));
+    out.appendChild(el("div",{class:"note"},fmt(v,2)+" "+from.value+" = "+fmt(res,4)+" "+to.value));
+  }
+  cat.onchange=fill;from.onchange=calc;to.onchange=calc;val.oninput=calc;
+  box.append(el("p",{class:"hint"},"حوّل بين وحدات الطول والوزن والمساحة والبيانات والسرعة والوقت."),el("label",{class:"f"},"النوع:"),cat,el("label",{class:"f"},"من:"),from,el("label",{class:"f"},"إلى:"),to,el("label",{class:"f"},"الرقم:"),val,out);
+  fill();
+}
+/* ============ 7) كلمة سر ============ */
+function passTool(box){
+  const len=el("input",{class:"in",type:"number",inputmode:"numeric",value:"16",min:"8",max:"40"});
+  const up=el("input",{type:"checkbox",checked:true});
+  const dg=el("input",{type:"checkbox",checked:true});
+  const sy=el("input",{type:"checkbox",checked:true});
+  const go=el("button",{class:"btn"},"🔐 اعمل كلمة سر");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"كلمة سر عشوائية قوية، بتتولد على جهازك ومش بتتبعت لأي مكان."),
+    el("label",{class:"f"},"الطول (٨–٤٠):"),len,
+    el("label",{class:"chk"},up,"حروف كبيرة (A-Z)"),el("label",{class:"chk"},dg,"أرقام (0-9)"),el("label",{class:"chk"},sy,"رموز (!@#$)"),go,out);
+  go.onclick=()=>{
+    let n=Math.max(8,Math.min(40,Math.round(num(len.value)||16)));
+    let chars="abcdefghijklmnopqrstuvwxyz";
+    const need=[];
+    if(up.checked){chars+="ABCDEFGHIJKLMNOPQRSTUVWXYZ";need.push("ABCDEFGHIJKLMNOPQRSTUVWXYZ");}
+    if(dg.checked){chars+="0123456789";need.push("0123456789");}
+    if(sy.checked){chars+="!@#$%^&*-_=+?";need.push("!@#$%^&*-_=+?");}
+    if(!chars){chars="abcdefghijklmnopqrstuvwxyz";}
+    const rnd=k=>{
+      const a=new Uint32Array(1);
+      crypto.getRandomValues(a);
+      return a[0]%k;
+    };
+    let pass="";
+    for(let i=0;i<n;i++)pass+=chars[rnd(chars.length)];
+    need.forEach((set,i)=>{
+      if(!new RegExp("["+set.replace(/[-[\]{}()*+?.,\\^$|#\s]/g,"\\$&")+"]").test(pass)){
+        const arr=pass.split("");
+        arr[i]=set[rnd(set.length)];
+        pass=arr.join("");
+      }
+    });
+    const score=(up.checked?1:0)+(dg.checked?1:0)+(sy.checked?1:0)+(n>=14?1:0);
+    out.className="out";out.innerHTML="";
+    const code=el("div",{class:"noteitem",style:"font-size:18px;letter-spacing:1px;direction:ltr;text-align:left;color:#a5d6a7;font-family:monospace"},pass);
+    const b=el("button",{class:"btn s"},"📋 انسخ");
+    b.onclick=()=>copy(pass,b);
+    out.append(code,b);
+    out.appendChild(el("div",{class:"note"},"القوة: "+(score>=4?"قوية جدًا ✅":score>=3?"قوية ✅":score>=2?"متوسطة ⚠️":"ضعيفة ❌")+" — متستخدمش نفس الكلمة في أكتر من حساب."));
+  };
+}
+/* ============ 8) تفقيط ============ */
+const W_ONES=["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة"];
+const W_TENS=["","عشرة","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
+const W_HUND=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
+function three(n){
+  const parts=[];
+  const h=Math.floor(n/100),r=n%100;
+  if(h)parts.push(W_HUND[h]);
+  if(r>=11&&r<=19){
+    const t=r-10;
+    parts.push(t===1?"أحد عشر":t===2?"اثنا عشر":W_ONES[t]+" عشر");
+  }else{
+    const t=Math.floor(r/10),o=r%10;
+    if(o)parts.push(W_ONES[o]);
+    if(t)parts.push(W_TENS[t]);
+  }
+  return parts.join(" و");
+}
+function groupWords(n,sing,dual,plural){
+  if(n===0)return "";
+  if(n===1)return sing;
+  if(n===2)return dual;
+  if(n>=3&&n<=10)return three(n)+" "+plural;
+  return three(n)+" "+sing;
+}
+function lastGroup(n){
+  if(n%1000)return n%1000;
+  if(n%1000000)return 1000;
+  return 1000000;
+}
+function poundsSuffix(n){
+  const last=lastGroup(n);
+  if(last>=3&&last<=10)return " جنيهات";
+  if(last%100===0)return " جنيه مصري";
+  return " جنيهًا مصريًا";
+}
+function piastSuffix(n){
+  if(n>=3&&n<=10)return " قروش";
+  if(n%100===0)return " قرش";
+  return " قرشًا";
+}
+function tafqeet(numVal){
+  let v=Math.abs(numVal);
+  let n=Math.floor(v);
+  let piast=Math.round((v-n)*100);
+  if(piast>=100){n+=1;piast=0;}
+  if(n===0&&piast===0)return "صفر جنيه";
+  let s="";
+  if(n===1)s="جنيه واحد";
+  else if(n===2)s="جنيهان";
+  else if(n>0){
+    const parts=[];
+    const millions=Math.floor(n/1000000);
+    const thousands=Math.floor((n%1000000)/1000);
+    const rest=n%1000;
+    if(millions)parts.push(groupWords(millions,"مليون","مليونان","ملايين"));
+    if(thousands)parts.push(groupWords(thousands,"ألف","ألفان","آلاف"));
+    if(rest)parts.push(three(rest));
+    s=parts.join(" و")+poundsSuffix(n);
+  }
+  if(piast===1)s+=(s?" و":"")+"قرش واحد";
+  else if(piast===2)s+=(s?" و":"")+"قرشان";
+  else if(piast>0)s+=(s?" و":"")+three(piast)+piastSuffix(piast);
+  return s;
+}
+function tafqeetTool(box){
+  const v=el("input",{class:"in",type:"number",inputmode:"decimal",placeholder:"اكتب المبلغ بالأرقام — مثال: 25430.50"});
+  const go=el("button",{class:"btn"},"🔢 اكتبها بالحروف");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"بيحوّل المبلغ لكلام عربي — ينفع في الشيكات والفواتير والعقود."),el("label",{class:"f"},"المبلغ بالجنيه:"),v,go,out);
+  go.onclick=()=>{
+    const n=num(v.value);
+    if(!n&&v.value.trim()===""){out.className="out err";out.textContent="اكتب المبلغ";return;}
+    if(n>=1000000000){out.className="out err";out.textContent="الأرقام الكبيرة أوي مش مدعومة";return;}
+    const txt=tafqeet(n);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("div",{class:"noteitem",style:"font-size:16px;color:#a5d6a7"},txt));
+    const b=el("button",{class:"btn s"},"📋 انسخ");
+    b.onclick=()=>copy(txt,b);
+    out.appendChild(b);
+  };
+}
+/* ============ 9) العمر ============ */
+function ageTool(box){
+  const d=el("input",{class:"in",type:"date"});
+  const go=el("button",{class:"btn"},"🎂 احسب عمري");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"عمرك بالسنين والشهور والأيام، وفاضل كام يوم لعيد ميلادك، والتاريخ الهجري النهارده."),el("label",{class:"f"},"تاريخ الميلاد:"),d,go,out);
+  function hijri(dt){
+    try{return new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).format(dt);}
+    catch(e){return "";}
+  }
+  out.appendChild(el("div",{class:"note"},"النهارده هجري: "+hijri(new Date())));
+  go.onclick=()=>{
+    if(!d.value){out.className="out err";out.textContent="اختار تاريخ الميلاد";return;}
+    const b=new Date(d.value+"T00:00:00");
+    const now=new Date();
+    if(b>now){out.className="out err";out.textContent="التاريخ ده في المستقبل";return;}
+    let y=now.getFullYear()-b.getFullYear();
+    let m=now.getMonth()-b.getMonth();
+    let day=now.getDate()-b.getDate();
+    if(day<0){m--;const prev=new Date(now.getFullYear(),now.getMonth(),0).getDate();day+=prev;}
+    if(m<0){y--;m+=12;}
+    const days=Math.floor((now-b)/86400000);
+    let nb=new Date(now.getFullYear(),b.getMonth(),b.getDate());
+    if(nb<new Date(now.getFullYear(),now.getMonth(),now.getDate()))nb=new Date(now.getFullYear()+1,b.getMonth(),b.getDate());
+    const toBd=Math.ceil((nb-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},y+" سنة و "+m+" شهر و "+day+" يوم"));
+    out.appendChild(el("div",{class:"kv"},el("span","إجمالي الأيام"),el("b",{},fmt(days,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","إجمالي الأسابيع"),el("b",{},fmt(Math.floor(days/7),0))));
+    out.appendChild(el("div",{class:"kv"},el("span","فاضل لعيد ميلادك"),el("b",{},toBd===0?"🎉 النهارده!":toBd+" يوم")));
+    out.appendChild(el("div",{class:"kv"},el("span","الميلاد هجري"),el("b",{},hijri(b)||"—")));
+  };
+}
+/* ============ 10) عدّاد الكلمات ============ */
+function countTool(box){
+  const t=el("textarea",{class:"in",placeholder:"الصق النص هنا…"});
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"عدد الكلمات والحروف ووقت القراءة — بيتحدّث وانت بتكتب."),t,out);
+  function upd(){
+    const s=t.value;
+    const words=s.trim()?s.trim().split(/\s+/).length:0;
+    const chars=s.length;
+    const noSpaces=s.replace(/\s/g,"").length;
+    const lines=s?s.split(/\n/).length:0;
+    const mins=words/200;
+    out.innerHTML="";
+    out.appendChild(el("div",{class:"kv"},el("span","كلمات"),el("b",{},fmt(words,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","حروف (بالفراغات)"),el("b",{},fmt(chars,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","حروف (بدون فراغات)"),el("b",{},fmt(noSpaces,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","سطور"),el("b",{},fmt(lines,0))));
+    out.appendChild(el("div",{class:"kv"},el("span","وقت القراءة"),el("b",{},mins<1?"أقل من دقيقة":Math.round(mins)+" دقيقة")));
+    out.appendChild(el("div",{class:"note"},"تويتر: "+(chars<=280?"ماشي ✅ ("+(280-chars)+" فاضل)":"أطول من ٢٨٠ حرف ❌")+" — واتساب من غير حدود."));
+  }
+  t.oninput=upd;upd();
+}
+/* ============ 11) مفكرة ============ */
+function notesTool(box){
+  const KEY="alr_notes_v1";
+  const t=el("textarea",{class:"in",placeholder:"اكتب ملاحظة… (هتتحفظ على جهازك)"});
+  const add=el("button",{class:"btn"},"➕ احفظ الملاحظة");
+  const list=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"مفكرة سريعة بتتحفظ على موبايلك بس، ومش بتتبعت للسيرفر ولا بتظهر لحد تاني."),t,add,list);
+  function load(){
+    let arr=[];
+    try{arr=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){arr=[];}
+    return arr;
+  }
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}
+  function render(){
+    const arr=load();
+    list.innerHTML="";
+    if(!arr.length){list.appendChild(el("div",{class:"note"},"مفيش ملاحظات لسه."));return;}
+    arr.forEach((n,i)=>{
+      const item=el("div",{class:"noteitem"});
+      item.appendChild(el("div",{class:"meta"},el("span",{},new Date(n.ts).toLocaleString("ar-EG"))));
+      item.appendChild(el("div",{},n.txt));
+      const del=el("button",{},"🗑️ امسح");
+      del.onclick=()=>{const a=load();a.splice(i,1);save(a);render();};
+      item.appendChild(del);
+      list.appendChild(item);
+    });
+  }
+  add.onclick=()=>{
+    const v=t.value.trim();
+    if(!v)return;
+    const a=load();
+    a.unshift({txt:v,ts:Date.now()});
+    if(a.length>100)a.length=100;
+    save(a);t.value="";render();
+  };
+  render();
+}
+/* ============ 12) بومودورو ============ */
+function pomoTool(box){
+  let left=25*60,total=left,run=false,mode="شغل";
+  const disp=el("div",{class:"timer"},"25:00");
+  const st=el("div",{class:"hint",style:"text-align:center"},"٢٥ دقيقة شغل — بعدها ٥ دقايق راحة");
+  const bar=el("div",{class:"bar"},el("i",{style:"width:0%"}));
+  const go=el("button",{class:"btn"},"▶️ ابدأ");
+  const rs=el("button",{class:"btn s"},"🔄 من الأول");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"مؤقت بومودورو: ٢٥ دقيقة تركيز وبعدها ٥ دقايق راحة. بيشتغل والتاب مفتوح."),disp,bar,st,el("div",{class:"row"},go,rs),out);
+  function show(){
+    const m=Math.floor(left/60),s=left%60;
+    disp.textContent=(m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+    bar.firstChild.style.width=(((total-left)/total)*100)+"%";
+  }
+  function beep(){
+    try{
+      const A=window.AudioContext||window.webkitAudioContext;
+      if(!A)return;
+      const ctx=new A();
+      [0,0.35,0.7].forEach(t=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.frequency.value=880;o.type="sine";
+        g.gain.setValueAtTime(0.001,ctx.currentTime+t);
+        g.gain.exponentialRampToValueAtTime(0.25,ctx.currentTime+t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+t+0.28);
+        o.connect(g);g.connect(ctx.destination);
+        o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+0.3);
+      });
+      setTimeout(()=>{try{ctx.close();}catch(e){}},1600);
+    }catch(e){}
+  }
+  go.onclick=()=>{
+    run=!run;
+    go.textContent=run?"⏸️ وقف مؤقت":"▶️ ابدأ";
+    if(run){
+      const id=setInterval(()=>{
+        if(!run)return;
+        left--;
+        if(left<=0){
+          beep();
+          if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
+          mode=mode==="شغل"?"راحة":"شغل";
+          total=left=mode==="شغل"?25*60:5*60;
+          st.textContent=mode==="شغل"?"٢٥ دقيقة شغل":"٥ دقايق راحة — ارتاح شوية";
+          out.className="out ok";out.textContent=mode==="شغل"?"خلصت الراحة — يلا نرجع نشتغل 💪":"خلصت ٢٥ دقيقة شغل — خد ٥ دقايق راحة ☕";
+        }
+        show();
+      },1000);
+      timers.push(id);
+    }
+  };
+  rs.onclick=()=>{
+    run=false;go.textContent="▶️ ابدأ";mode="شغل";total=left=25*60;
+    st.textContent="٢٥ دقيقة شغل — بعدها ٥ دقايق راحة";out.textContent="";show();
+  };
+  show();
+}
+/* ============ 13) تاريخ هجري ============ */
+function hijriTool(box){
+  const d=el("input",{class:"in",type:"date"});
+  const go=el("button",{class:"btn"},"📅 حوّل للهجري");
+  const out=el("div",{class:"out"});
+  box.append(el("p",{class:"hint"},"حوّل أي تاريخ ميلادي للتاريخ الهجري (أم القرى)."),el("label",{class:"f"},"التاريخ الميلادي:"),d,go,out);
+  function h(dt){
+    try{
+      return new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(dt);
+    }catch(e){return "";}
+  }
+  out.appendChild(el("div",{class:"kv"},el("span","النهارده هجري"),el("b",{},h(new Date())||"—")));
+  out.appendChild(el("div",{class:"kv"},el("span","النهارده ميلادي"),el("b",{},new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))));
+  go.onclick=()=>{
+    if(!d.value){out.className="out err";out.textContent="اختار تاريخ";return;}
+    const dt=new Date(d.value+"T00:00:00");
+    const res=h(dt);
+    out.className="out";out.innerHTML="";
+    out.appendChild(el("span",{class:"big"},res||"—"));
+    out.appendChild(el("div",{class:"note"},"التاريخ الميلادي: "+dt.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"})));
+    if(!res)out.appendChild(el("div",{class:"note err"},"المتصفح ده مش بيدعم التحويل، جرّب من كروم."));
+  };
+}
+/* ============ القائمة ============ */
+const TOOLS=[
+  {id:"img",ic:"🗜️",t:"ضغط الصور",d:"صغّر صورة من موبايلك قبل ما ترفعها",cat:"صور",nw:1,run:imgTool},
+  {id:"vat",ic:"🧾",t:"الفاتورة والضريبة",d:"احسب ضريبة ١٤٪ والخصم والإجمالي",cat:"حسابات",nw:1,run:vatTool},
+  {id:"loan",ic:"💰",t:"حاسبة التقسيط",d:"القسط الشهري وإجمالي الفوايد",cat:"حسابات",nw:1,run:loanTool},
+  {id:"zakat",ic:"🕌",t:"حاسبة الزكاة",d:"٢٫٥٪ على الفلوس والدهب والفضة",cat:"حسابات",nw:1,run:zakatTool},
+  {id:"grade",ic:"🎓",t:"حاسبة الدرجات",d:"نسبتك وتقديرك في أي امتحان",cat:"دراسة",nw:1,run:gradeTool},
+  {id:"units",ic:"📐",t:"محول الوحدات",d:"طول، وزن، مساحة، بيانات، سرعة، وقت",cat:"محولات",nw:1,run:unitsTool},
+  {id:"pass",ic:"🔐",t:"مولد كلمة سر",d:"كلمة سر قوية وعشوائية",cat:"أمان",nw:1,run:passTool},
+  {id:"tafqeet",ic:"🔢",t:"تفقيط المبلغ",d:"المبلغ بالحروف للشيكات والفواتير",cat:"نصوص",nw:1,run:tafqeetTool},
+  {id:"age",ic:"🎂",t:"حاسبة العمر",d:"عمرك بالتفصيل وفاضل كام لعيد ميلادك",cat:"حسابات",nw:1,run:ageTool},
+  {id:"count",ic:"✍️",t:"عدّاد الكلمات",d:"كلمات وحروف ووقت القراءة",cat:"نصوص",nw:1,run:countTool},
+  {id:"notes",ic:"🗒️",t:"مفكرة سريعة",d:"ملاحظات بتتحفظ على جهازك",cat:"نصوص",nw:1,run:notesTool},
+  {id:"pomo",ic:"⏱️",t:"مؤقت بومودورو",d:"٢٥ دقيقة تركيز و٥ راحة",cat:"وقت",nw:1,run:pomoTool},
+  {id:"hijri",ic:"📅",t:"التاريخ الهجري",d:"حوّل أي تاريخ ميلادي لهجري",cat:"محولات",nw:1,run:hijriTool}
+];
+const grid=$("#grid"),panel=$("#panel"),pbody=$("#panelBody"),q=$("#q"),chips=$("#chips");
+let curCat="الكل";
+function cats(){const s=["الكل"];TOOLS.forEach(t=>{if(s.indexOf(t.cat)<0)s.push(t.cat);});return s;}
+function renderChips(){
+  chips.innerHTML="";
+  cats().forEach(c=>{
+    const b=el("button",{class:c===curCat?"on":"",onclick:()=>{curCat=c;renderChips();render();}},c);
+    chips.appendChild(b);
+  });
+}
+function render(){
+  const term=(q.value||"").trim().toLowerCase();
+  grid.innerHTML="";
+  let shown=0;
+  TOOLS.forEach(t=>{
+    if(curCat!=="الكل"&&t.cat!==curCat)return;
+    if(term&&!(t.t+" "+t.d+" "+t.cat).toLowerCase().includes(term))return;
+    shown++;
+    const c=el("button",{class:"card",onclick:()=>openTool(t)},
+      t.nw?el("span",{class:"nw"},"جديد"):null,
+      el("div",{class:"ic"},t.ic),el("b",{},t.t),el("small",{},t.d));
+    grid.appendChild(c);
+  });
+  if(!shown)grid.appendChild(el("div",{class:"note"},"مفيش حاسبة بالاسم ده — جرّب كلمة تانية."));
+}
+function openTool(t){
+  clearTimers();
+  panel.hidden=false;grid.hidden=true;grid.style.display="none";
+  pbody.innerHTML="";
+  pbody.appendChild(el("h2",{},""+t.ic+" "+t.t));
+  try{t.run(pbody);}catch(e){pbody.appendChild(el("div",{class:"out err"},"حصل خطأ: "+e.message));}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#back").onclick=()=>{clearTimers();panel.hidden=true;grid.hidden=false;grid.style.display="";pbody.innerHTML="";};
+q.oninput=()=>render();
+renderChips();render();
+</script>
+</body></html>
