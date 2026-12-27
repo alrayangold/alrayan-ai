@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>هكر الملك ريان — تطبيق ترفيهي | الريان AI</title>
+<meta name="description" content="هكر الملك ريان: تطبيق ترفيهي بستايل الأفلام — شاشة سودة، كود بيتكتب لوحده، رادار، وشريط «جاري الاختراق». هزار بس، مفيش أي حاجة حقيقية.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060a'/%3E%3Cpath d='M20 26l-8 6 8 6M44 26l8 6-8 6M36 20l-8 24' stroke='%2339ff88' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#05060a; --panel:#0a0f14; --line:#123024;
+  --green:#39ff88; --green2:#0f9d58; --dim:#7ef0b0;
+  --gold:#f6c65b; --gold2:#c9962b;
+  --red:#ff4d6d; --cyan:#39e6ff; --ink:#e8fff2;
+  --mono:"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.30;pointer-events:none}
+#vign{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(6,12,10,0) 0%,rgba(3,5,7,.72) 70%,rgba(2,3,5,.94) 100%)}
+#scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.10;
+  background:repeating-linear-gradient(180deg,rgba(57,255,136,.55) 0 1px,transparent 1px 3px)}
+.wrap{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+  width:100%;max-width:560px;margin:0 auto;padding:8px 10px 10px;gap:8px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);
+  border-radius:12px;background:linear-gradient(180deg,rgba(9,16,13,.92),rgba(5,8,7,.9))}
+.top .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);
+  animation:blink 1.1s steps(2,end) infinite;flex:0 0 auto}
+@keyframes blink{50%{opacity:.15}}
+.top .name{font-family:var(--mono);font-size:11.5px;color:var(--green);letter-spacing:.4px;white-space:nowrap}
+.top .name b{color:#fff;font-weight:700}
+.top .sp{flex:1}
+.top .ver{font-family:var(--mono);font-size:10.5px;color:#6d8f7f;white-space:nowrap}
+
+/* terminal */
+.term{position:relative;flex:1 1 auto;min-height:150px;border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,rgba(6,14,10,.94),rgba(4,8,6,.96));overflow:hidden;display:flex;flex-direction:column}
+.term .head{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);
+  background:rgba(10,20,15,.7);font-family:var(--mono);font-size:10.5px;color:#6f9b86;flex:0 0 auto}
+.term .head i{width:7px;height:7px;border-radius:50%;background:#2f6b4c;display:inline-block}
+.term .head i.r{background:#8a2438}.term .head i.y{background:#8a6f24}.term .head i.g{background:#247a48}
+.term .body{flex:1;overflow-y:auto;padding:8px 10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.85;
+  scrollbar-width:thin;scrollbar-color:#1d4a35 transparent;text-align:right;direction:rtl}
+.term .body::-webkit-scrollbar{width:5px}
+.term .body::-webkit-scrollbar-thumb{background:#1d4a35;border-radius:9px}
+.ln{color:var(--dim);word-break:break-word;animation:fadein .12s ease both}
+.ln .pfx{color:var(--green2);margin-left:4px}
+.ln.warn{color:#ff8fa3}
+.ln.warn .pfx{color:#a83248}
+.ln.ok{color:#b9ffd6}
+.ln.typing::after{content:"▌";color:var(--green);animation:blink .9s steps(2,end) infinite;margin-right:2px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* progress */
+.prog{border:1px solid var(--line);border-radius:14px;padding:9px 11px 10px;
+  background:linear-gradient(180deg,rgba(10,18,14,.94),rgba(5,9,7,.96))}
+.prog .row{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.prog .lbl{font-size:12.5px;color:#a9c6b7;font-weight:700}
+.prog .pct{margin-inline-start:auto;font-family:var(--mono);font-size:13px;color:var(--green);font-weight:700}
+.bar{position:relative;height:12px;border-radius:999px;background:#0b1a13;border:1px solid #1a4432;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#0f9d58,#39ff88 60%,#b6ffd4);
+  box-shadow:0 0 12px rgba(57,255,136,.55);transition:width .18s linear}
+.bar .stripes{position:absolute;inset:0;opacity:.28;
+  background:repeating-linear-gradient(115deg,rgba(0,0,0,.55) 0 6px,transparent 6px 14px);
+  animation:slide 1s linear infinite}
+@keyframes slide{to{transform:translateX(-28px)}}
+.stage{margin-top:7px;font-size:12.5px;color:#cdeede;min-height:18px;line-height:1.5}
+
+/* radar + chips */
+.mid{display:flex;gap:8px;align-items:stretch}
+.radar-box{flex:0 0 auto;width:132px;height:132px;border:1px solid var(--line);border-radius:14px;
+  background:radial-gradient(circle at 50% 50%,rgba(10,32,22,.9),rgba(4,9,7,.98));
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#radar{width:120px;height:120px;display:block}
+.radar-box .tag{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:9px;color:#5f8a76}
+.chips{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:stretch}
+.chip{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:rgba(8,15,12,.9);
+  display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:0}
+.chip span{font-size:10.5px;color:#7fa595;line-height:1.2}
+.chip b{font-family:var(--mono);font-size:14px;color:var(--green);font-weight:700;line-height:1.2}
+
+/* warning banner */
+.warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
+  background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
+  color:#ffc2cd;font-size:12.5px;font-weight:700;display:none;align-items:center;gap:8px}
+.warnbar.on{display:flex;animation:shake .38s ease}
+.warnbar .ico{font-size:15px;animation:blink .7s steps(2,end) infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* buttons */
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.12);font-family:inherit;
+  font-size:16px;font-weight:800;cursor:pointer;color:#eafff4;
+  background:linear-gradient(180deg,#14241c,#0b1511);transition:transform .06s ease,filter .15s ease}
+.btn:active{transform:scale(.985)}
+.btn.go{color:#04160c;background:linear-gradient(180deg,#8bffbe,#39ff88 60%,#12c46a);
+  border-color:rgba(180,255,215,.75);box-shadow:0 8px 22px rgba(57,255,136,.25)}
+.btn.stop{color:#ffdbe3;background:linear-gradient(180deg,#4a1220,#2a0a13);border-color:rgba(255,120,145,.5)}
+.btn:disabled{opacity:.45;filter:grayscale(.4)}
+.btn.small{min-height:44px;font-size:14px}
+
+/* footer */
+.foot{padding:2px 4px 6px;text-align:center;font-size:10.5px;line-height:1.7;color:#6f8d7f}
+.foot .disc{color:#ffd479;font-weight:700;font-size:11.5px}
+.foot a{color:#8fb8a5;text-decoration:none;border-bottom:1px dotted rgba(143,184,165,.45)}
+.foot .brand{margin-top:2px;color:#7d9a8c}
+
+/* start / finish overlay */
+.over{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(8,26,18,.96) 0%,rgba(3,5,7,.98) 72%);overflow:auto}
+.over.hide{display:none}
+.card{width:100%;max-width:400px;text-align:center;padding:20px 16px 18px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(12,22,17,.97),rgba(5,9,7,.98));
+  border:1px solid rgba(57,255,136,.28);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.card .badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#04160c;
+  background:linear-gradient(180deg,#9dffca,#39ff88 70%,#12c46a);padding:4px 12px;border-radius:999px}
+.card h1{margin:6px 0 4px;font-size:27px;line-height:1.25;font-family:var(--mono);letter-spacing:-.5px;
+  color:#d9ffe9;text-shadow:0 0 18px rgba(57,255,136,.35)}
+.card .sub{margin:6px 2px 14px;font-size:12.5px;line-height:1.75;color:#9fc2b1}
+.card .note{margin:12px 2px 0;font-size:11px;line-height:1.7;color:#7f9c8e}
+.card .gold{color:var(--gold)}
+.fin h1{color:#ffe6a8;text-shadow:0 0 18px rgba(246,198,91,.3)}
+.fin{border-color:rgba(246,198,91,.35)}
+.fin .big{font-size:40px;margin:2px 0 6px}
+</style>
+</head>
+<body>
+
+<canvas id="rain" aria-hidden="true"></canvas>
+<div id="vign" aria-hidden="true"></div>
+<div id="scan" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="top">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="name">root@<b>alrayan</b>:~#</span>
+    <span class="sp"></span>
+    <span class="ver" id="clock">00:00:00</span>
+  </div>
+
+  <div class="term">
+    <div class="head"><i class="r"></i><i class="y"></i><i class="g"></i><span style="margin-inline-start:6px">terminal — هكر الملك ريان</span></div>
+    <div class="body" id="log" aria-live="polite"></div>
+  </div>
+
+  <div class="prog">
+    <div class="row">
+      <span class="lbl">جاري الاختراق</span>
+      <span class="pct" id="pct">0%</span>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div><div class="stripes"></div></div>
+    <div class="stage" id="stage">مستني أمر البدء…</div>
+  </div>
+
+  <div class="mid">
+    <div class="radar-box">
+      <span class="tag">SCAN</span>
+      <canvas id="radar" width="240" height="240" aria-hidden="true"></canvas>
+    </div>
+    <div class="chips">
+      <div class="chip"><span>أجهزة متصلة</span><b id="c1">0</b></div>
+      <div class="chip"><span>ملفات</span><b id="c2">0</b></div>
+      <div class="chip"><span>رسايل</span><b id="c3">0</b></div>
+      <div class="chip"><span>باسوردات</span><b id="c4">0</b></div>
+    </div>
+  </div>
+
+  <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
+
+  <div class="btns">
+    <button class="btn go" id="btnStart" type="button">▶ ابدأ</button>
+    <button class="btn stop" id="btnStop" type="button" disabled>■ وقف</button>
+  </div>
+
+  <div class="foot">
+    <div class="disc">ده هزار — مفيش أي حاجة حقيقية اتعملت</div>
+    <div class="brand">مقدم من <a href="https://alrayan-ai.vercel.app/" target="_blank" rel="noopener">وكالة الريان جولد بلس</a> والتقني محمد ياسر محمد</div>
+    <div style="margin-top:2px">الصفحة ترفيهية بالكامل: مفيش أي اتصال بالإنترنت، ومفيش قراءة لأي حاجة على جهازك.</div>
+  </div>
+</div>
+
+<!-- شاشة البداية -->
+<div class="over" id="startScreen">
+  <div class="card">
+    <span class="badge">ترفيهي — هزار بس</span>
+    <h1>هكر الملك ريان</h1>
+    <p class="sub">شاشة سودة، كود بيتكتب لوحده، رادار بيلف، وشريط «جاري الاختراق»…<br>
+    كله وهم على الشاشة، معمول للهزار مع أصحابك.</p>
+    <button class="btn go" id="btnStart2" type="button" style="width:100%">▶ ابدأ</button>
+    <p class="note">مفيش كاميرا، مفيش ميكروفون، مفيش أي حاجة من جهازك. الصوت كله متولّد جوه الصفحة.</p>
+  </div>
+</div>
+
+<!-- شاشة النهاية -->
+<div class="over hide fin" id="finScreen">
+  <div class="card fin">
+    <div class="big">✅</div>
+    <h1>تم الاختراق بنجاح… تقريبًا</h1>
+    <p class="sub">خلّصنا كل المراحل، والنظام بقى «تحت السيطرة» (في الخيال بس 😄)</p>
+    <p class="sub gold" style="font-weight:800">ده هزار — مفيش أي حاجة حقيقية اتعملت</p>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
+      <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
+    </div>
+    <p class="note">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ عناصر ============ */
+  var logEl   = document.getElementById('log');
+  var fillEl  = document.getElementById('fill');
+  var pctEl   = document.getElementById('pct');
+  var stageEl = document.getElementById('stage');
+  var warnEl  = document.getElementById('warnbar');
+  var warnTxt = document.getElementById('warntext');
+  var clockEl = document.getElementById('clock');
+  var startScr= document.getElementById('startScreen');
+  var finScr  = document.getElementById('finScreen');
+  var btnStart= document.getElementById('btnStart');
+  var btnStop = document.getElementById('btnStop');
+  var btnStart2=document.getElementById('btnStart2');
+  var btnAgain= document.getElementById('btnAgain');
+  var btnClose= document.getElementById('btnClose');
+  var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
+                 c3:document.getElementById('c3'),c4:document.getElementById('c4')};
+
+  var DURATION = 46000;          /* مدة الهزار كله */
+  var running  = false;
+  var startedAt= 0;
+  var rafId    = 0;
+  var typeTimer= null;
+  var warnTimer= null;
+  var stageTimer=null;
+  var audioCtx = null;
+  var muted    = false;
+  var progress = 0;
+  var done     = false;
+  var lastPct  = -1;
+
+  /* ============ المراحل ============ */
+  var STAGES = [
+    {at:0,  txt:'بنفتح البوابة… البوابة اتفتحت ✅'},
+    {at:8,  txt:'بندور على الواي فاي… لقيناه ✅'},
+    {at:20, txt:'بنفتح الباب… اتفتح ✅'},
+    {at:32, txt:'بنكسر كلمة السر… ١٢٣٤٥٦ (سهلة أوي 🤦)'},
+    {at:45, txt:'بنحمّل صورك… خلصنا ✅'},
+    {at:58, txt:'بنقرا الرسايل… لقينا كلام كتير 😅'},
+    {at:70, txt:'بنشيل البصمة… اتمسحت ✅'},
+    {at:82, txt:'بنركّب باب خلفي… ركب ✅'},
+    {at:92, txt:'بنلمّ كل حاجة في ملف واحد… خلصنا'},
+    {at:99, txt:'تم الاختراق بنجاح (هزار) 🎉'}
+  ];
+
+  /* سطور التيرمنال */
+  var LINES = [
+    {t:'تهيئة النظام… تمام', k:'ok'},
+    {t:'بندور على الواي فاي… لقيناه، اسمه «رامي ٥ جيجا» 😂', k:''},
+    {t:'جاري فتح الباب… اتفتح خلاص', k:''},
+    {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
+    {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
+    {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
+    {t:'بنشوف البطارية… ١٠٠٪، ماشي بنشحن 😎', k:''},
+    {t:'بنخفّي نفسنا… محدش شاف حاجة', k:''},
+    {t:'بنعمل نسخة احتياطية… على السحابة الوهمية ☁️', k:''},
+    {t:'بنقفل الباب ورانا… اتقفل', k:'ok'},
+    {t:'بنحسب الوقت… كل ده في ٤٦ ثانية ⏱️', k:''},
+    {t:'جاري التحكم في الكاميرا… (هزار، مفيش كاميرا 🙈)', k:''},
+    {t:'بنبعت تقرير للوكالة… اتبعت ✅', k:'ok'},
+    {t:'كل حاجة تمام… مفيش أي حاجة حقيقية حصلت', k:'ok'}
+  ];
+
+  var WARNS = [
+    'تحذير: تم اختراق الجهاز!',
+    'تحذير: تم نسخ الصور الشخصية',
+    'تحذير: تم قراءة كل الرسايل',
+    'تحذير: البطارية بتفضى… هزار 😄',
+    'تحذير: آخر تحذير… متخافش، ده هزار'
+  ];
+
+  /* ============ الصوت (Web Audio — من غير أي ملفات) ============ */
+  function initAudio(){
+    if (audioCtx) return audioCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { audioCtx = new AC(); } catch(e){ audioCtx = null; }
+    return audioCtx;
+  }
+  function beep(freq, dur, type, vol, delay){
+    if (!audioCtx || muted) return;
+    try{
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }catch(e){}
+  }
+  function sweep(f1, f2, dur, type, vol){
+    if (!audioCtx || muted) return;
+    try{
+      var t0 = audioCtx.currentTime;
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type || 'sawtooth';
+      o.frequency.setValueAtTime(f1, t0);
+      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }catch(e){}
+  }
+  function sfxClick(){ beep(1500 + Math.random()*400, 0.02, 'square', 0.022, 0); }
+  function sfxStage(){ beep(880,0.07,'square',0.05,0); beep(1320,0.09,'square',0.045,0.08); }
+  function sfxAlarm(){
+    sweep(900,380,0.30,'sawtooth',0.055);
+    sweep(900,380,0.30,'sawtooth',0.055);
+  }
+  function sfxDone(){
+    beep(660,0.12,'triangle',0.07,0);
+    beep(880,0.12,'triangle',0.07,0.13);
+    beep(1320,0.22,'triangle',0.07,0.26);
+  }
+  function sfxStart(){ sweep(220,880,0.35,'square',0.05); }
+
+  /* ============ مطر الكود (Matrix) ============ */
+  var rain = document.getElementById('rain');
+  var rctx = rain.getContext('2d');
+  var cols = [], drops = [], rainRAF = 0, rainOn = false, rainFont = 13;
+  var CHARS = '01<>[]{}/\\|=+*#$%&@ABCDEF0192abcXYZ';
+
+  function sizeRain(){
+    var w = rain.clientWidth || window.innerWidth;
+    var h = rain.clientHeight || window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    rain.width = Math.floor(w*dpr); rain.height = Math.floor(h*dpr);
+    rctx.setTransform(dpr,0,0,dpr,0,0);
+    rainFont = w < 400 ? 12 : 13;
+    var n = Math.floor(w / (rainFont + 2));
+    cols = []; drops = [];
+    for (var i=0;i<n;i++){ cols.push(i*(rainFont+2)); drops.push(Math.random()*-40); }
+  }
+
+  var rainLast = 0;
+  function rainStep(ts){
+    if (!rainOn) return;
+    if (ts && ts - rainLast < 42){ rainRAF = requestAnimationFrame(rainStep); return; }
+    if (ts) rainLast = ts;
+    var w = rain.clientWidth || window.innerWidth;
+    var h = rain.clientHeight || window.innerHeight;
+    rctx.fillStyle = 'rgba(4,6,10,0.16)';
+    rctx.fillRect(0,0,w,h);
+    rctx.font = rainFont + 'px "Courier New",monospace';
+    for (var i=0;i<cols.length;i++){
+      var ch = CHARS.charAt(Math.floor(Math.random()*CHARS.length));
+      var y = drops[i]*rainFont;
+      rctx.fillStyle = (Math.random() < 0.04) ? 'rgba(200,255,225,.95)' : 'rgba(57,255,136,.55)';
+      rctx.fillText(ch, cols[i], y);
+      if (y > h && Math.random() > 0.975) drops[i] = Math.random()*-20;
+      drops[i]++;
+    }
+    rainRAF = requestAnimationFrame(rainStep);
+  }
+
+  /* ============ الرادار ============ */
+  var radar = document.getElementById('radar');
+  var gctx = radar.getContext('2d');
+  var RAD = {angle:0, dots:[], raf:0, on:false, last:0};
+
+  function drawRadar(ts){
+    if (!RAD.on) return;
+    if (ts - RAD.last < 33){ RAD.raf = requestAnimationFrame(drawRadar); return; }
+    RAD.last = ts;
+
+    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 6;
+    gctx.clearRect(0,0,W,H);
+
+    /* دوائر */
+    gctx.strokeStyle = 'rgba(57,255,136,.22)'; gctx.lineWidth = 2;
+    for (var r=1;r<=3;r++){
+      gctx.beginPath(); gctx.arc(cx,cy,R*r/3,0,Math.PI*2); gctx.stroke();
+    }
+    /* خطين */
+    gctx.strokeStyle = 'rgba(57,255,136,.14)'; gctx.lineWidth = 1;
+    gctx.beginPath(); gctx.moveTo(cx-R,cy); gctx.lineTo(cx+R,cy);
+    gctx.moveTo(cx,cy-R); gctx.lineTo(cx,cy+R); gctx.stroke();
+
+    /* مسح */
+    RAD.angle += 0.055;
+    if (RAD.angle > Math.PI*2) RAD.angle -= Math.PI*2;
+    for (var k=0;k<26;k++){
+      var a = RAD.angle - k*0.055;
+      var alpha = (1 - k/26) * 0.42;
+      gctx.beginPath();
+      gctx.moveTo(cx,cy);
+      gctx.arc(cx,cy,R,a-0.06,a+0.01);
+      gctx.closePath();
+      gctx.fillStyle = 'rgba(57,255,136,' + alpha.toFixed(3) + ')';
+      gctx.fill();
+    }
+    /* نقط */
+    for (var i=RAD.dots.length-1;i>=0;i--){
+      var d = RAD.dots[i];
+      d.life--;
+      if (d.life <= 0){ RAD.dots.splice(i,1); continue; }
+      var dx = cx + Math.cos(d.a)*d.r*R, dy = cy + Math.sin(d.a)*d.r*R;
+      var pulse = 2.5 + (1 - d.life/60)*4;
+      gctx.beginPath(); gctx.arc(dx,dy,3.2,0,Math.PI*2);
+      gctx.fillStyle = 'rgba(57,255,136,.95)'; gctx.fill();
+      gctx.beginPath(); gctx.arc(dx,dy,pulse,0,Math.PI*2);
+      gctx.strokeStyle = 'rgba(57,255,136,' + (d.life/120).toFixed(2) + ')';
+      gctx.lineWidth = 1.5; gctx.stroke();
+    }
+    RAD.raf = requestAnimationFrame(drawRadar);
+  }
+
+  function addDot(){
+    if (!RAD.on) return;
+    RAD.dots.push({a:Math.random()*Math.PI*2, r:0.18 + Math.random()*0.78, life:120});
+    if (RAD.dots.length > 9) RAD.dots.shift();
+    if (Math.random() < 0.35) beep(1800 + Math.random()*600, 0.03, 'sine', 0.018, 0);
+  }
+
+  /* ============ التيرمنال ============ */
+  function addLine(text, kind, typed){
+    var d = document.createElement('div');
+    d.className = 'ln' + (kind ? ' ' + kind : '');
+    var p = document.createElement('span');
+    p.className = 'pfx'; p.textContent = '>';
+    var s = document.createElement('span');
+    d.appendChild(p); d.appendChild(s);
+    logEl.appendChild(d);
+    var maxLines = 40;
+    while (logEl.children.length > maxLines) logEl.removeChild(logEl.firstChild);
+
+    if (!typed){
+      s.textContent = text;
+      logEl.scrollTop = logEl.scrollHeight;
+      return;
+    }
+    var i = 0;
+    d.classList.add('typing');
+    function step(){
+      if (!running){ d.classList.remove('typing'); s.textContent = text; return; }
+      s.textContent = text.slice(0, ++i);
+      logEl.scrollTop = logEl.scrollHeight;
+      if (i % 2 === 0) sfxClick();
+      if (i < text.length){
+        typeTimer = setTimeout(step, 22 + Math.random()*30);
+      } else {
+        d.classList.remove('typing');
+        typeTimer = setTimeout(nextLine, 320 + Math.random()*380);
+      }
+    }
+    typeTimer = setTimeout(step, 60);
+  }
+
+  var lineIdx = 0, warnIdx = 0;
+  function nextLine(){
+    if (!running) return;
+    var item = LINES[lineIdx % LINES.length];
+    lineIdx++;
+    addLine(item.t, item.k, true);
+  }
+
+  /* ============ العدادات ============ */
+  var countersVal = {c1:0,c2:0,c3:0,c4:0};
+  function tickCounters(){
+    if (!running) return;
+    countersVal.c1 = Math.min(9, countersVal.c1 + (Math.random()<0.25?1:0));
+    countersVal.c2 += Math.floor(Math.random()*7);
+    countersVal.c3 += Math.floor(Math.random()*5);
+    countersVal.c4 += (Math.random()<0.3?1:0);
+    counters.c1.textContent = toAr(countersVal.c1);
+    counters.c2.textContent = toAr(countersVal.c2);
+    counters.c3.textContent = toAr(countersVal.c3);
+    counters.c4.textContent = toAr(countersVal.c4);
+  }
+  function toAr(n){
+    return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
+  }
+
+  /* ============ شريط التحذير ============ */
+  function showWarn(){
+    if (!running) return;
+    warnTxt.textContent = WARNS[warnIdx % WARNS.length];
+    warnIdx++;
+    warnEl.classList.remove('on');
+    void warnEl.offsetWidth;      /* إعادة تشغيل الأنيميشن */
+    warnEl.classList.add('on');
+    sfxAlarm();
+    addLine('تحذير: ' + warnTxt.textContent, 'warn', false);
+  }
+
+  /* ============ الساعة ============ */
+  function pad(n){ return (n<10?'0':'')+n; }
+  setInterval(function(){
+    var d = new Date();
+    clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }, 1000);
+
+  /* ============ التشغيل ============ */
+  function resetUI(){
+    logEl.innerHTML = '';
+    fillEl.style.width = '0%';
+    pctEl.textContent = '٠٪';
+    stageEl.textContent = 'مستني أمر البدء…';
+    warnEl.classList.remove('on');
+    countersVal = {c1:0,c2:0,c3:0,c4:0};
+    counters.c1.textContent = '٠'; counters.c2.textContent = '٠';
+    counters.c3.textContent = '٠'; counters.c4.textContent = '٠';
+    progress = 0; lastPct = -1; lineIdx = 0; warnIdx = 0; done = false;
+    RAD.dots = [];
+  }
+
+  function start(){
+    if (running) return;
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    resetUI();
+    running = true;
+    startedAt = performance.now();
+    startScr.classList.add('hide');
+    finScr.classList.add('hide');
+    btnStart.disabled = true;
+    btnStop.disabled = false;
+
+    /* الخلفية والرادار */
+    if (!rainOn){ rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep); }
+    if (!RAD.on){ RAD.on = true; RAD.last = 0; RAD.raf = requestAnimationFrame(drawRadar); }
+
+    sfxStart();
+    addLine('بدأ التشغيل… (هزار ترفيهي)', 'ok', true);
+
+    /* الرادار: نقط جديدة */
+    (function dotLoop(){
+      if (!running) return;
+      addDot();
+      setTimeout(dotLoop, 900 + Math.random()*1100);
+    })();
+
+    /* العدادات */
+    var cntTimer = setInterval(function(){
+      if (!running){ clearInterval(cntTimer); return; }
+      tickCounters();
+    }, 700);
+
+    /* التحذيرات */
+    warnTimer = setInterval(function(){
+      if (!running) return;
+      showWarn();
+    }, 7200);
+
+    /* المراحل */
+    stageTimer = setInterval(function(){
+      if (!running) return;
+      var p = progress;
+      for (var i=STAGES.length-1;i>=0;i--){
+        if (p >= STAGES[i].at){ 
+          if (stageEl.textContent !== STAGES[i].txt){
+            stageEl.textContent = STAGES[i].txt;
+            sfxStage();
+          }
+          break;
+        }
+      }
+    }, 250);
+
+    /* التقدم */
+    function frame(ts){
+      if (!running) return;
+      var el = ts - startedAt;
+      progress = Math.min(100, (el / DURATION) * 100);
+      var p = Math.floor(progress);
+      if (p !== lastPct){
+        lastPct = p;
+        fillEl.style.width = progress.toFixed(1) + '%';
+        pctEl.textContent = toAr(p) + '٪';
+      }
+      if (progress >= 100){ finish(); return; }
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+
+    nextLine();
+  }
+
+  function finish(){
+    running = false;
+    done = true;
+    progress = 100;
+    fillEl.style.width = '100%';
+    pctEl.textContent = '١٠٠٪';
+    stageEl.textContent = 'تم الاختراق بنجاح (هزار) 🎉';
+    clearInterval(warnTimer); clearInterval(stageTimer);
+    if (typeTimer) clearTimeout(typeTimer);
+    cancelAnimationFrame(rafId);
+    warnEl.classList.remove('on');
+    sfxDone();
+    addLine('خلصنا… وده كان هزار بس 😄', 'ok', false);
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    setTimeout(function(){ finScr.classList.remove('hide'); }, 700);
+  }
+
+  function stop(silent){
+    running = false;
+    clearInterval(warnTimer); clearInterval(stageTimer);
+    if (typeTimer) clearTimeout(typeTimer);
+    cancelAnimationFrame(rafId);
+    warnEl.classList.remove('on');
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    if (audioCtx && audioCtx.state === 'running' && audioCtx.suspend){
+      audioCtx.suspend().catch(function(){});
+    }
+    finScr.classList.add('hide');
+    if (!silent){
+      stageEl.textContent = 'اتوقف. اضغط «ابدأ» لو عايز تعيد الهزار.';
+    }
+    startScr.classList.remove('hide');
+  }
+
+  /* ============ الأحداث ============ */
+  btnStart.addEventListener('click', start);
+  btnStart2.addEventListener('click', start);
+  btnStop.addEventListener('click', function(){ stop(false); });
+  btnClose.addEventListener('click', function(){ stop(false); });
+  btnAgain.addEventListener('click', function(){ stop(true); start(); });
+
+  window.addEventListener('resize', function(){
+    if (rainOn) sizeRain();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && running) stop(false);
+  });
+
+  /* شاشة البداية: خلفية المطر شغالة بهدوء */
+  rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep);
+  RAD.on = true; RAD.raf = requestAnimationFrame(drawRadar);
+  (function idleDots(){
+    if (!running) addDot();
+    setTimeout(idleDots, 1600);
+  })();
+})();
+</script>
+</body>
+</html>
