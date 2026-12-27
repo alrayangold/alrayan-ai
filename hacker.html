@@ -264,13 +264,18 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   </div>
 
   <div class="toolsbox">
-    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٥ أدوات</span></div>
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">١٠ أدوات</span></div>
     <div class="tgrid">
       <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
       <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
       <button class="tool" type="button" data-tool="geo">📍 تحديد موقع</button>
       <button class="tool" type="button" data-tool="cam">🎥 فتح كاميرا</button>
-      <button class="tool wide" type="button" data-tool="files">📂 سحب ملفات</button>
+      <button class="tool" type="button" data-tool="files">📂 سحب ملفات</button>
+      <button class="tool" type="button" data-tool="wifi">📶 اختراق واي فاي</button>
+      <button class="tool" type="button" data-tool="msgs">💬 اعتراض رسايل</button>
+      <button class="tool" type="button" data-tool="sim">📱 نسخ شريحة</button>
+      <button class="tool" type="button" data-tool="keylog">⌨️ سجل كيبورد</button>
+      <button class="tool" type="button" data-tool="netscan">🖧 سكانر شبكة كامل</button>
     </div>
   </div>
 
@@ -1074,9 +1079,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var toolCtx   = toolCv.getContext('2d');
   var toolBar   = document.getElementById('toolBar');
   var toolPct   = document.getElementById('toolPct');
-  var toolTimers= [], toolRAF = 0;
+  var toolTimers= [], toolRAF = 0, toolGen = 0;
 
   function tReset(){
+    toolGen++;
     for (var i=0;i<toolTimers.length;i++) clearInterval(toolTimers[i]);
     toolTimers = [];
     if (toolRAF) cancelAnimationFrame(toolRAF);
@@ -1240,8 +1246,159 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }, 300);
   }
 
-  var TOOLRUN  = {ports:runPorts, pass:runPass, geo:runGeo, cam:runCam, files:runFiles};
-  var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات'};
+  var WIFI = [['TP-LINK_4F2A',3],['WE_5G_8812',4],['Vodafone-9C31',2],['Orange-2B77',3],['TE-Data-7A1C',1],['HomeNet_3D',2]];
+  function runWifi(){
+    tLine('بنمسح شبكات الواي فاي…', 'dim');
+    var i = 0;
+    var scan = tEvery(function(){
+      if (i >= WIFI.length){
+        clearInterval(scan);
+        tLine('لقينا ' + toAr(WIFI.length) + ' شبكة — بنختار الأقوى', 'ok');
+        guessWifi(WIFI[1][0]);
+        return;
+      }
+      var w = WIFI[i++];
+      var bars = '';
+      for (var b=0;b<4;b++) bars += (b < w[1] ? '▮' : '▯');
+      tLine(w[0] + '  ' + bars + '  🔒', 'dim');
+      tSet(i / WIFI.length * 35);
+      sfxClick();
+    }, 340);
+
+    function guessWifi(ssid){
+      var cands = ['12345678','wifi1234','01000000000','password','admin123','88888888','1234567890'];
+      var j = 0;
+      tLine('بنخمّن باسورد «' + ssid + '»…', 'dim');
+      var g = tEvery(function(){
+        if (j >= cands.length){
+          clearInterval(g);
+          tSet(100);
+          tLine('تم الاتصال بـ ' + ssid + ' ✅', 'ok');
+          sfxStage();
+          return;
+        }
+        tLine('محاولة: ' + cands[j], 'dim');
+        j++;
+        tSet(35 + j / cands.length * 65);
+        sfxKey();
+      }, 420);
+    }
+  }
+
+  var SENDERS = ['01******234','01******789','01******415','01******902'];
+  var MSGS = [
+    'كود التحقق: **** (متشاركوش مع حد)',
+    'تم تحويل مبلغ **** جنيه',
+    'موعدك بكرة الساعة ٥ العصر',
+    'رصيدك الحالي **** جنيه',
+    'فاتورة الشهر جاهزة — **** جنيه',
+    'طلبك خرج للتوصيل',
+    'رسالة من مجهول: ****'
+  ];
+  function runMsgs(){
+    tLine('بنعترض الرسايل…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= MSGS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتعترضت ' + toAr(MSGS.length) + ' رسالة', 'ok');
+        sfxStage();
+        return;
+      }
+      tLine(pick(SENDERS) + ': ' + MSGS[i++], 'dim');
+      tSet(i / MSGS.length * 100);
+      sfxClick();
+    }, 380);
+  }
+
+  function runSim(){
+    var STEPS = ['قراءة الشريحة…','سحب IMSI…','سحب KI…','توليد نسخة…','تفعيل النسخة…'];
+    var imsi = '60201' + '********' + Math.floor(1000 + Math.random()*8999);
+    var i = 0;
+    tLine('بنبدأ نسخ الشريحة…', 'dim');
+    var id = tEvery(function(){
+      if (i >= STEPS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('IMSI: ' + imsi, 'ok');
+        tLine('الشريحة اتنسخت — النسخة شغالة', 'ok');
+        sfxStage();
+        return;
+      }
+      tLine(STEPS[i++] + ' تم', 'dim');
+      tSet(i / STEPS.length * 100);
+      sfxKey();
+    }, 520);
+  }
+
+  function runKeylog(){
+    var SENT = [
+      'المستخدم بيفتح تطبيق الملاحظات…',
+      'بيكتب رسالة لصاحبه…',
+      'بيدور على حاجة في البحث…',
+      'بيفتح الإعدادات…',
+      'بيكتب كلمة سر… (مقنّعة)',
+      'بيفتح تطبيق تاني…'
+    ];
+    var myGen = toolGen, si = 0;
+    tLine('بنقرا ضغطات الكيبورد…', 'dim');
+    function typeNext(){
+      if (myGen !== toolGen) return;
+      if (si >= SENT.length){
+        tSet(100);
+        tLine('خلصنا — اتسجلت ' + toAr(SENT.length) + ' سطور', 'ok');
+        sfxStage();
+        return;
+      }
+      var txt = SENT[si++];
+      var d = document.createElement('div');
+      d.className = 'dim';
+      toolLog.appendChild(d);
+      while (toolLog.children.length > 40) toolLog.removeChild(toolLog.firstChild);
+      var ci = 0;
+      var id = setInterval(function(){
+        if (myGen !== toolGen){ clearInterval(id); return; }
+        d.textContent = '> ' + txt.slice(0, ++ci);
+        toolLog.scrollTop = toolLog.scrollHeight;
+        if (ci % 3 === 0) sfxKey();
+        if (ci >= txt.length){
+          clearInterval(id);
+          tSet(si / SENT.length * 100);
+          setTimeout(typeNext, 380);
+        }
+      }, 42);
+      toolTimers.push(id);
+    }
+    typeNext();
+  }
+
+  var DEVS = ['جهاز-01','موبايل-02','راوتر-رئيسي','لابتوب-03','تلفزيون-04','طابعة-05','تابلت-06','جهاز-07'];
+  function runNetscan(){
+    tLine('بنمسح الشبكة المحلية…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= DEVS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('خلصنا — ' + toAr(DEVS.length) + ' جهاز على الشبكة', 'ok');
+        sfxStage();
+        return;
+      }
+      var n = i + 2;
+      var ip = '192.168.1.' + n;
+      var mac = 'AA:BB:**:**:11:' + ('0' + n).slice(-2);
+      tLine(DEVS[i] + '  ' + ip + '  ' + mac, i % 2 ? 'dim' : 'ok');
+      i++;
+      tSet(i / DEVS.length * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  var TOOLRUN  = {ports:runPorts, pass:runPass, geo:runGeo, cam:runCam, files:runFiles,
+                  wifi:runWifi, msgs:runMsgs, sim:runSim, keylog:runKeylog, netscan:runNetscan};
+  var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات',
+                  wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل'};
 
   Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
     b.addEventListener('click', function(){
