@@ -184,6 +184,11 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   color:var(--gold);font-size:12px;font-weight:700;line-height:1.5;
   box-shadow:inset 0 0 0 1px rgba(246,198,91,.08)}
 .jokebar .e{font-size:13px;line-height:1;flex:0 0 auto}
+.jokepill{display:inline-flex;align-items:center;gap:6px;margin:2px auto 4px;padding:6px 12px;
+  border:1px solid rgba(246,198,91,.5);border-radius:999px;
+  background:linear-gradient(180deg,rgba(246,198,91,.16),rgba(246,198,91,.05));
+  color:var(--gold);font-size:11.5px;font-weight:700;line-height:1.5;text-align:center}
+.jokepill .e{font-size:12px;line-height:1}
 
 /* warning banner */
 .warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
@@ -375,6 +380,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <span class="badge" dir="ltr">PRO v3.0</span>
     <h1>هكر الملك ريان</h1>
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
+    <div class="jokepill"><span class="e" aria-hidden="true">🎭</span><span>ده هزار بس — مفيش أي اختراق حقيقي</span></div>
     <label class="flabel" for="numIn">رقم الموبايل</label>
     <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
            autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
@@ -390,6 +396,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="big">✅</div>
     <h1>تم الاختراق بنجاح… تقريبًا</h1>
     <p class="sub">خلّصنا كل المراحل، والنظام بقى تحت السيطرة بالكامل.</p>
+    <div class="jokepill"><span class="e" aria-hidden="true">🎭</span><span>ده هزار بس — مفيش أي اختراق حقيقي</span></div>
     <div class="resblock">
       <div><span>الهدف</span><b id="rNum">—</b></div>
       <div><span>الاسم</span><b id="rName">—</b></div>
