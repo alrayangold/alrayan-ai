@@ -21,9 +21,9 @@ html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--in
   font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",system-ui,sans-serif;
   -webkit-text-size-adjust:100%}
 body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
-#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.30;pointer-events:none}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.45;pointer-events:none}
 #vign{position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:radial-gradient(120% 80% at 50% 0%,rgba(6,12,10,0) 0%,rgba(3,5,7,.72) 70%,rgba(2,3,5,.94) 100%)}
+  background:radial-gradient(120% 80% at 50% 0%,rgba(6,12,10,0) 0%,rgba(3,5,7,.55) 72%,rgba(2,3,5,.9) 100%)}
 #scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.10;
   background:repeating-linear-gradient(180deg,rgba(57,255,136,.55) 0 1px,transparent 1px 3px)}
 .wrap{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
@@ -63,7 +63,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .target.ready{border-color:rgba(57,255,136,.45);box-shadow:0 0 14px rgba(57,255,136,.10)}
 
 /* terminal */
-.term{position:relative;flex:0 0 auto;height:clamp(122px,24vh,210px);border:1px solid var(--line);border-radius:14px;
+.term{position:relative;flex:0 0 auto;height:clamp(110px,22vh,190px);border:1px solid var(--line);border-radius:14px;
   background:linear-gradient(180deg,rgba(6,14,10,.94),rgba(4,8,6,.96));overflow:hidden;display:flex;flex-direction:column}
 .term .head{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);
   background:rgba(10,20,15,.7);font-family:var(--mono);font-size:10.5px;color:#6f9b86;flex:0 0 auto}
@@ -251,7 +251,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 <!-- شاشة البداية -->
 <div class="over" id="startScreen">
   <div class="card">
-    <span class="badge">PRO · الإصدار 3.0</span>
+    <span class="badge" dir="ltr">PRO v3.0</span>
     <h1>هكر الملك ريان</h1>
     <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
     <label class="flabel" for="numIn">رقم الموبايل</label>
@@ -696,6 +696,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 
     var W = camsCv.width, H = camsCv.height;
     camsCtx.clearRect(0,0,W,H);
+    camsCtx.direction = 'ltr'; camsCtx.textAlign = 'left';
     var cols = 3, rows = 2, cw = W/cols, ch = H/rows;
     for (var r=0;r<rows;r++){
       for (var c=0;c<cols;c++){
