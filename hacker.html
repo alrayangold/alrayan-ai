@@ -134,6 +134,22 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .catitem:active{transform:scale(.99)}
 .catmore{width:100%;margin-top:6px;min-height:38px;font-size:13px}
 
+/* catalog cats */
+.catcats{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}
+.catcats::-webkit-scrollbar{display:none}
+.catchip{flex:0 0 auto;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid #1a4432;
+  background:rgba(9,20,15,.9);color:#9fe9c4;font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.catchip.on{background:linear-gradient(180deg,#12c46a,#0b8a4a);color:#04160c;font-weight:800;border-color:rgba(57,255,136,.6)}
+
+/* report */
+.report{margin-top:8px;border:1px solid #1a4432;border-radius:10px;background:rgba(6,16,11,.95);padding:8px}
+.report.hide{display:none}
+.rhead{font-size:11px;color:#8fb8a5;font-weight:700;margin-bottom:5px}
+.rtext{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11px;line-height:1.8;color:#b9ffd6;max-height:120px;overflow:auto;direction:rtl}
+.rbtns{display:flex;gap:6px;margin-top:7px}
+.rbtns button{flex:1;min-height:34px;border-radius:8px;border:1px solid rgba(57,255,136,.4);
+  background:linear-gradient(180deg,#0f2a1d,#0a1a12);color:#b9ffd6;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+
 /* tool modal */
 .toolcard{max-width:400px;text-align:right}
 .toolhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -288,7 +304,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   </div>
 
   <div class="toolsbox">
-    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">١٠ أدوات</span></div>
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٣٠ أداة</span></div>
     <div class="tgrid">
       <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
       <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
@@ -300,11 +316,32 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       <button class="tool" type="button" data-tool="sim">📱 نسخ شريحة</button>
       <button class="tool" type="button" data-tool="keylog">⌨️ سجل كيبورد</button>
       <button class="tool" type="button" data-tool="netscan">🖧 سكانر شبكة</button>
+      <button class="tool" type="button" data-tool="ip">🌐 تتبع IP</button>
+      <button class="tool" type="button" data-tool="links">🔗 فحص الروابط</button>
+      <button class="tool" type="button" data-tool="smsbomb">📨 تفجير رسايل</button>
+      <button class="tool" type="button" data-tool="passgen">🔐 مولّد باسوردات</button>
+      <button class="tool" type="button" data-tool="leak">📧 فحص إيميل مسرّب</button>
+      <button class="tool" type="button" data-tool="nums">🔢 تحليل رقم</button>
+      <button class="tool" type="button" data-tool="bt">📡 اختراق بلوتوث</button>
+      <button class="tool" type="button" data-tool="dns">🧭 تسميم DNS</button>
+      <button class="tool" type="button" data-tool="waf">🛡️ اختبار جدار حماية</button>
+      <button class="tool" type="button" data-tool="gps">📍 تتبع GPS</button>
+      <button class="tool" type="button" data-tool="photos">🖼️ سحب صور</button>
+      <button class="tool" type="button" data-tool="towers">📶 محاكي أبراج</button>
+      <button class="tool" type="button" data-tool="contacts">👥 سحب جهات اتصال</button>
+      <button class="tool" type="button" data-tool="social">🧑‍💻 تحليل سوشيال</button>
+      <button class="tool" type="button" data-tool="cams">📹 فحص كاميرات</button>
+      <button class="tool" type="button" data-tool="vulns">🐞 سكانر ثغرات</button>
+      <button class="tool" type="button" data-tool="hash">🔓 فك تشفير Hash</button>
+      <button class="tool" type="button" data-tool="cookie">🍪 سحب كوكيز</button>
+      <button class="tool" type="button" data-tool="vpn">🕵️ فحص VPN</button>
+      <button class="tool" type="button" data-tool="keygen">🗝️ توليد مفاتيح</button>
     </div>
   </div>
 
   <div class="catbox">
     <div class="cathead"><span>كتالوج الأدوات</span><span class="cnum" id="catCount">—</span></div>
+    <div class="catcats" id="catCats"></div>
     <input class="catsearch" id="catSearch" type="text" placeholder="ابحث في الأدوات… (مثال: واي فاي)" aria-label="ابحث في الأدوات">
     <div class="catlist" id="catList"></div>
     <button class="btn small catmore" id="catMore" type="button">عرض المزيد</button>
@@ -365,6 +402,11 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="toolextra" id="toolExtra"></div>
     <div class="tbarwrap"><div id="toolBar"></div></div>
     <div class="toollog" id="toolLog"></div>
+    <div class="report hide" id="toolReport">
+      <div class="rhead">النتيجة</div>
+      <pre class="rtext" id="toolReportText"></pre>
+      <div class="rbtns"><button id="repCopy" type="button">📋 نسخ</button><button id="repSave" type="button">💾 حفظ</button></div>
+    </div>
   </div>
 </div>
 
@@ -1122,6 +1164,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     toolRAF = 0;
     toolLog.innerHTML = '';
     toolExtra.innerHTML = '';
+    if (toolReport) toolReport.classList.add('hide');
     toolBar.style.width = '0%';
     toolPct.textContent = '٠٪';
     toolCv.style.display = 'none';
@@ -1142,6 +1185,48 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   }
   function tEvery(fn, ms){ var id = setInterval(fn, ms); toolTimers.push(id); return id; }
 
+  var toolReport     = document.getElementById('toolReport');
+  var toolReportText = document.getElementById('toolReportText');
+  var repCopyBtn     = document.getElementById('repCopy');
+  var repSaveBtn     = document.getElementById('repSave');
+
+  function tDone(title){
+    var body = (toolLog.innerText || '').trim();
+    toolReportText.textContent = title + '\n' + body;
+    toolReport.classList.remove('hide');
+    toolReport.scrollIntoView({block:'nearest'});
+  }
+  function flashBtn(b, txt){
+    var old = b.textContent;
+    b.textContent = txt;
+    setTimeout(function(){ b.textContent = old; }, 1200);
+  }
+  repCopyBtn.addEventListener('click', function(){
+    var t = toolReportText.textContent || '';
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); flashBtn(repCopyBtn, 'تم النسخ ✅'); } catch(e){ flashBtn(repCopyBtn, 'مش متاح'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ flashBtn(repCopyBtn, 'تم النسخ ✅'); }, fallback);
+    } else { fallback(); }
+  });
+  repSaveBtn.addEventListener('click', function(){
+    var t = toolReportText.textContent || '';
+    try{
+      var blob = new Blob([t], {type:'text/plain;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hacker-report.txt';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 1500);
+      flashBtn(repSaveBtn, 'اتحفظ ✅');
+    }catch(e){ flashBtn(repSaveBtn, 'مش متاح'); }
+  });
+
   var PORTS = [['21','FTP'],['22','SSH'],['23','Telnet'],['25','SMTP'],['53','DNS'],['80','HTTP'],['443','HTTPS'],['3306','MySQL'],['8080','Proxy']];
   var CAND  = ['123456','password','12345678','qwerty','111111','iloveyou','admin','000000','abc123','letmein','welcome','123123'];
   var FILES = ['photo_001.jpg','photo_002.jpg','photo_003.jpg','video_001.mp4','backup_2026.zip','notes.txt','contacts.csv','gallery_01.jpg','voice_01.m4a','invoice.pdf','config.json','readme.txt'];
@@ -1154,6 +1239,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         clearInterval(id);
         tSet(100);
         tLine('خلصنا — ' + toAr(open) + ' بورت مفتوح', 'ok');
+        tDone('سكانر بورتات');
         sfxStage();
         return;
       }
@@ -1175,6 +1261,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         tSet(100);
         tLine('كلمة السر: •••••• (٦ حروف)', 'ok');
         tLine('اتكسرت في ' + toAr(CAND.length) + ' محاولة', 'ok');
+        tDone('كسر باسورد');
         sfxStage();
         return;
       }
@@ -1218,6 +1305,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         clearInterval(id);
         tLine('الموقع: ' + city + ' — دقة ٣ متر', 'ok');
         tLine('الإحداثيات: ' + lat + ' , ' + lon, 'ok');
+        tDone('تحديد موقع');
         sfxStage();
       }
     }, 260);
@@ -1256,6 +1344,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         done = true;
         clearInterval(id);
         tLine('الكاميرا مفتوحة — إشارة ضعيفة', 'ok');
+        tDone('فتح كاميرا');
         sfxStage();
       }
     }, 240);
@@ -1269,6 +1358,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         clearInterval(id);
         tSet(100);
         tLine('تم سحب ' + toAr(FILES.length) + ' ملف', 'ok');
+        tDone('سحب ملفات');
         sfxStage();
         return;
       }
@@ -1337,6 +1427,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
           tSet(100);
           tLine('باسورد «' + nm + '»: ' + genPass(), 'ok');
           tLine('تم الاتصال بـ ' + nm + ' ✅', 'ok');
+          tDone('اختراق واي فاي');
           sfxStage();
           return;
         }
@@ -1374,6 +1465,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         clearInterval(id);
         tSet(100);
         tLine('اتعترضت ' + toAr(MSGS.length) + ' رسالة', 'ok');
+        tDone('اعتراض رسايل');
         sfxStage();
         return;
       }
@@ -1394,6 +1486,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         tSet(100);
         tLine('IMSI: ' + imsi, 'ok');
         tLine('الشريحة اتنسخت — النسخة شغالة', 'ok');
+        tDone('نسخ شريحة');
         sfxStage();
         return;
       }
@@ -1419,6 +1512,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       if (si >= SENT.length){
         tSet(100);
         tLine('خلصنا — اتسجلت ' + toAr(SENT.length) + ' سطور', 'ok');
+        tDone('سجل كيبورد');
         sfxStage();
         return;
       }
@@ -1453,6 +1547,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         clearInterval(id);
         tSet(100);
         tLine('خلصنا — ' + toAr(DEVS.length) + ' جهاز على الشبكة', 'ok');
+        tDone('سكانر شبكة');
         sfxStage();
         return;
       }
@@ -1466,10 +1561,157 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }, 360);
   }
 
+  function runIP(){
+    tLine('بنتبع عنوان IP…', 'dim');
+    var D = [['مصر','القاهرة','TE Data'],['ألمانيا','فرانكفورت','Hetzner'],['أمريكا','نيويورك','DigitalOcean'],['الإمارات','دبي','Etisalat']];
+    var i = 0, rows = [];
+    var id = tEvery(function(){
+      if (i >= 4){
+        clearInterval(id);
+        tSet(100);
+        for (var n=0;n<rows.length;n++) tLine(rows[n], 'dim');
+        tLine('تم تتبع المسار ✅', 'ok');
+        tDone('تتبع IP');
+        return;
+      }
+      var d = D[i++];
+      rows.push('قفزة ' + toAr(i) + ': ' + d[0] + ' / ' + d[1] + ' — ' + d[2]);
+      tLine('قفزة ' + toAr(i) + '… تم', 'dim');
+      tSet(i / 4 * 92);
+      sfxClick();
+    }, 520);
+  }
+
+  function runLinks(){
+    tLine('بنفحص الروابط…', 'dim');
+    var L = ['رابط ١: سليم','رابط ٢: مشبوه','رابط ٣: مختصر','رابط ٤: مشبوه','رابط ٥: سليم'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتفحص ' + toAr(L.length) + ' رابط — ٢ مشبوه', 'ok');
+        tDone('فحص الروابط');
+        return;
+      }
+      tLine(L[i++], i % 2 ? 'dim' : 'ok');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 420);
+  }
+
+  function runSmsBomb(){
+    tLine('بنبدأ الحملة الوهمية…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= 8){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتبعت ' + toAr(40) + ' رسالة وهمية', 'ok');
+        tDone('تفجير رسايل');
+        return;
+      }
+      tLine('دفعة ' + toAr(i+1) + ': ٥ رسايل — تم', 'dim');
+      i++;
+      tSet(i / 8 * 100);
+      sfxKey();
+    }, 380);
+  }
+
+  function runPassGen(){
+    tLine('بنولّد باسوردات…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= 6){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتولّدت ' + toAr(6) + ' باسوردات', 'ok');
+        tDone('مولّد باسوردات');
+        return;
+      }
+      tLine(genPass() + '  — قوة: ' + pick(['قوي','متوسط','قوي جدًا']), 'ok');
+      i++;
+      tSet(i / 6 * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  function runLeak(){
+    tLine('بنفحص الإيميل في التسريبات…', 'dim');
+    var L = ['مصدر ١: تسريب ٢٠٢٣ — مطابق','مصدر ٢: منتدى — مطابق','مصدر ٣: تطبيق — غير مطابق'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('النتيجة: ٢ تسريب مطابق', 'ok');
+        tDone('فحص إيميل مسرّب');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 520);
+  }
+
+  function runNums(){
+    tLine('بنحلل الرقم…', 'dim');
+    var L = ['الشبكة: ****','المحافظة: محافظة ****','نوع الخط: ****','الحالة: نشط'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('تم تحليل الرقم ✅', 'ok');
+        tDone('تحليل رقم');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 420);
+  }
+
+  function runBT(){
+    tLine('بنمسح أجهزة البلوتوث…', 'dim');
+    var L = ['جهاز-01 — قوي','سماعة-02 — متوسط','ساعة-03 — ضعيف','جهاز-04 — قوي'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('لقينا ' + toAr(L.length) + ' جهاز', 'ok');
+        tDone('اختراق بلوتوث');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 430);
+  }
+
+  function mkGeneric(title, target){
+    return function(){ openGeneric({name: title, t: target, m: 'متقدم'}); };
+  }
+
   var TOOLRUN  = {ports:runPorts, pass:runPass, geo:runGeo, cam:runCam, files:runFiles,
-                  wifi:runWifi, msgs:runMsgs, sim:runSim, keylog:runKeylog, netscan:runNetscan};
+                  wifi:runWifi, msgs:runMsgs, sim:runSim, keylog:runKeylog, netscan:runNetscan,
+                  ip:runIP, links:runLinks, smsbomb:runSmsBomb, passgen:runPassGen, leak:runLeak,
+                  nums:runNums, bt:runBT,
+                  dns:mkGeneric('تسميم DNS','سيرفر'), waf:mkGeneric('اختبار جدار حماية','سيرفر'),
+                  gps:mkGeneric('تتبع GPS','موقع'), photos:mkGeneric('سحب صور','صور'),
+                  towers:mkGeneric('محاكي أبراج','شبكة'), contacts:mkGeneric('سحب جهات اتصال','موبايل'),
+                  social:mkGeneric('تحليل سوشيال','حساب'), cams:mkGeneric('فحص كاميرات','كاميرا'),
+                  vulns:mkGeneric('سكانر ثغرات','سيرفر'), hash:mkGeneric('فك تشفير Hash','كلمة سر'),
+                  cookie:mkGeneric('سحب كوكيز','حساب'), vpn:mkGeneric('فحص VPN','شبكة'),
+                  keygen:mkGeneric('توليد مفاتيح','كلمة سر')};
   var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات',
-                  wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل'};
+                  wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل',
+                  ip:'تتبع IP', links:'فحص الروابط', smsbomb:'تفجير رسايل', passgen:'مولّد باسوردات', leak:'فحص إيميل مسرّب',
+                  nums:'تحليل رقم', bt:'اختراق بلوتوث', dns:'تسميم DNS', waf:'اختبار جدار حماية', gps:'تتبع GPS',
+                  photos:'سحب صور', towers:'محاكي أبراج', contacts:'سحب جهات اتصال', social:'تحليل سوشيال',
+                  cams:'فحص كاميرات', vulns:'سكانر ثغرات', hash:'فك تشفير Hash', cookie:'سحب كوكيز',
+                  vpn:'فحص VPN', keygen:'توليد مفاتيح'};
 
   Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
     b.addEventListener('click', function(){
@@ -1530,6 +1772,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     return out;
   }
 
+  var catCatsEl   = document.getElementById('catCats');
+  var catCat = '';
   var catSearchEl = document.getElementById('catSearch');
   var catListEl   = document.getElementById('catList');
   var catCountEl  = document.getElementById('catCount');
@@ -1539,9 +1783,13 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   var catResults = [];
 
   function renderCat(reset){
-    if (!CATALOG) CATALOG = buildCatalog(11000);
+    if (!CATALOG) CATALOG = buildCatalog(25000);
     var q = (catSearchEl.value || '').trim();
-    catResults = q ? CATALOG.filter(function(it){ return it.name.indexOf(q) >= 0; }) : CATALOG;
+    catResults = CATALOG.filter(function(it){
+      if (catCat && it.t.split(' و')[0] !== catCat) return false;
+      if (q && it.name.indexOf(q) < 0) return false;
+      return true;
+    });
     if (reset) catShown = 60;
     var n = Math.min(catShown, catResults.length);
     var frag = document.createDocumentFragment();
@@ -1566,6 +1814,26 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   }
 
   catSearchEl.addEventListener('input', function(){ renderCat(true); });
+
+  function buildCats(){
+    var list = [''].concat(CT);
+    for (var i=0;i<list.length;i++){
+      (function(cat){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'catchip' + (catCat === cat ? ' on' : '');
+        b.textContent = cat ? cat : 'الكل';
+        b.addEventListener('click', function(){
+          catCat = cat;
+          var chips = catCatsEl.querySelectorAll('.catchip');
+          for (var k=0;k<chips.length;k++) chips[k].classList.remove('on');
+          b.classList.add('on');
+          renderCat(true);
+        });
+        catCatsEl.appendChild(b);
+      })(list[i]);
+    }
+  }
   catMoreEl.addEventListener('click', function(){ catShown += 60; renderCat(false); });
 
   /* مخرجات عامة حسب هدف الأداة */
@@ -1713,6 +1981,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
         for (var n=0;n<lines.length;n++) tLine(lines[n], 'dim');
         tSet(100);
         tLine('تمت العملية بنجاح ✅', 'ok');
+        tDone(item.name);
         sfxStage();
         return;
       }
@@ -1722,6 +1991,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     }, 560);
   }
 
+  buildCats();
   setTimeout(function(){ renderCat(true); }, 350);
   updateNumUI();
   setMuted(false);
