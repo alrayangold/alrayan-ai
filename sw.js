@@ -1,6 +1,6 @@
-// v3 - PWA: offline shell + sane caching + owner push notifications
-var CACHE = "alrayan-shell-v2";
-var SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+// v4 - PWA: instant repeat loads (cache-first with 2s network race) + offline shell + owner push
+var CACHE = "alrayan-shell-v3";
+var SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/calc.html", "/tools.html"];
 var NO_CACHE = ["/api/", "/chat", "/image", "/speak", "/vplan", "/account", "/admin", "/admin-api", "/topup", "/topup-api", "/generate", "/req", "/history", "/ads", "/imgs", "/img/", "/ai-embed", "/s/", "/status"];
 
 self.addEventListener("install", function (e) {
@@ -28,15 +28,27 @@ self.addEventListener("fetch", function (e) {
     if (u.pathname === NO_CACHE[i] || u.pathname.indexOf(NO_CACHE[i]) === 0) return; // API & dynamic: always network
   }
   if (e.request.mode === "navigate") {
-    e.respondWith(
+    // الصفحة بتظهر فورًا من الكاش لو النت بطيء، والنسخة الجديدة بتتحمّل في الخلفية
+    e.respondWith(new Promise(function (resolve) {
+      var done = false, cached = null;
+      var timer = setTimeout(function () {
+        if (!done && cached) { done = true; resolve(cached); }
+      }, 2000);
+      caches.match(e.request).then(function (m) { cached = m; });
       fetch(e.request).then(function (r) {
         var cp = r.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, cp); });
-        return r;
+        if (!done) { done = true; clearTimeout(timer); resolve(r); }
       }).catch(function () {
-        return caches.match(e.request).then(function (m) { return m || caches.match("/"); });
-      })
-    );
+        if (done) return;
+        clearTimeout(timer);
+        caches.match(e.request).then(function (m) {
+          if (done) return;
+          done = true;
+          resolve(m || caches.match("/"));
+        });
+      });
+    }));
     return;
   }
   e.respondWith(
