@@ -258,15 +258,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 .featbox .cathead .cnum{color:var(--gold)}
 
 
-/* ===== lock screen ===== */
-.lock .lockico{font-size:34px;line-height:1;margin-bottom:6px}
-.lock h1{font-size:19px;margin:0 0 6px}
-.lock .numin{letter-spacing:3px;text-align:center}
-.lock .numin.bad{border-color:#7a2233;box-shadow:0 0 0 2px rgba(255,77,109,.18) inset}
-.linkbtn{display:block;width:100%;margin-top:8px;background:none;border:none;color:#7d9a8c;
-  font-size:11.5px;font-family:inherit;text-decoration:underline dotted;cursor:pointer;padding:6px 0}
-.card.lockshake{animation:bigshake .5s cubic-bezier(.36,.07,.19,.97)}
-
 /* warning banner */
 .warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
   background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
@@ -530,20 +521,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       <pre class="rtext" id="toolReportText"></pre>
       <div class="rbtns"><button id="repCopy" type="button">📋 نسخ</button><button id="repSave" type="button">💾 حفظ</button></div>
     </div>
-  </div>
-</div>
-
-<!-- شاشة القفل -->
-<div class="over hide" id="lockScreen">
-  <div class="card lock" id="lockCard">
-    <div class="lockico" aria-hidden="true">🔒</div>
-    <h1>التطبيق مقفول</h1>
-    <p class="sub">اكتب كلمة المرور عشان تفتح شاشة التحكم.</p>
-    <input class="numin" id="lockIn" type="password" inputmode="text" dir="ltr" maxlength="32"
-           placeholder="••••••••" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="كلمة المرور">
-    <p class="hint" id="lockHint">كلمة المرور اللي اتفقنا عليها.</p>
-    <button class="btn go" id="lockGo" type="button" style="width:100%">🔓 فتح</button>
-    <button class="linkbtn" id="lockForgot" type="button">نسيت كلمة المرور؟</button>
   </div>
 </div>
 
@@ -1266,28 +1243,16 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
 
   numIn.addEventListener('input', updateNumUI);
-  numIn.addEventListener('keydown', function(e){
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    if (!isUnlocked()){ requireUnlock(function(){ start(); }); return; }
-    start();
-  });
+  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); start(); } });
 
   btnStart.addEventListener('click', function(){
-    if (!isUnlocked()){ requireUnlock(function(){ btnStart.click(); }); return; }
     if (!isValidNum(cleanNum(numIn.value))){ start(); return; }   /* هيوريه الشاشة ويطلب الرقم */
     start();
   });
-  btnStart2.addEventListener('click', function(){
-    if (!isUnlocked()){ requireUnlock(function(){ start(); }); return; }
-    start();
-  });
+  btnStart2.addEventListener('click', start);
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
-  btnAgain.addEventListener('click', function(){
-    if (!isUnlocked()){ requireUnlock(function(){ stop(true); start(); }); return; }
-    stop(true); start();
-  });
+  btnAgain.addEventListener('click', function(){ stop(true); start(); });
 
   window.addEventListener('resize', function(){
     if (rainOn) sizeRain();
@@ -1880,7 +1845,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
     b.addEventListener('click', function(){
       var k = b.getAttribute('data-tool');
-      if (!isUnlocked()){ requireUnlock(function(){ b.click(); }); return; }
       initAudio();
       if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
       tReset();
@@ -2066,7 +2030,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
   function openGeneric(item){
-    if (!isUnlocked()){ requireUnlock(function(){ openGeneric(item); }); return; }
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
     tReset();
@@ -2160,68 +2123,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
 
-
-  /* ============ القفل بكلمة مرور ============ */
-  var LOCK_PW = 'Osamavcx';
-  var lockScr  = document.getElementById('lockScreen');
-  var lockCard = document.getElementById('lockCard');
-  var lockIn   = document.getElementById('lockIn');
-  var lockHint = document.getElementById('lockHint');
-  var lockGo   = document.getElementById('lockGo');
-  var pendingUnlock = null;
-
-  function isUnlocked(){
-    try { return sessionStorage.getItem('hr_unlocked') === '1'; } catch(e){ return false; }
-  }
-  function markUnlocked(){
-    try { sessionStorage.setItem('hr_unlocked', '1'); } catch(e){}
-  }
-  function requireUnlock(fn){
-    if (isUnlocked()){ fn(); return; }
-    pendingUnlock = fn;
-    lockHint.textContent = 'كلمة المرور اللي اتفقنا عليها.';
-    lockIn.value = '';
-    lockIn.classList.remove('bad');
-    lockScr.classList.remove('hide');
-    setTimeout(function(){ try { lockIn.focus(); } catch(e){} }, 120);
-  }
-  function lockShake(){
-    lockCard.classList.remove('lockshake');
-    void lockCard.offsetWidth;
-    lockCard.classList.add('lockshake');
-    setTimeout(function(){ lockCard.classList.remove('lockshake'); }, 600);
-  }
-  function tryUnlock(){
-    var v = (lockIn.value || '').trim();
-    if (v === LOCK_PW){
-      markUnlocked();
-      lockScr.classList.add('hide');
-      lockIn.value = '';
-      lockIn.classList.remove('bad');
-      sfxDone();
-      var fn = pendingUnlock; pendingUnlock = null;
-      if (fn) setTimeout(fn, 120);
-      return;
-    }
-    lockIn.classList.add('bad');
-    lockHint.textContent = v ? 'كلمة المرور غلط — جرّب تاني.' : 'اكتب كلمة المرور الأول.';
-    lockShake();
-    impactSoft();
-    sfxAlarm();
-    setTimeout(function(){ lockIn.value = ''; }, 500);
-  }
-  lockGo.addEventListener('click', function(){
-    initAudio();
-    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
-    tryUnlock();
-  });
-  lockIn.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); tryUnlock(); }
-  });
-  document.getElementById('lockForgot').addEventListener('click', function(){
-    lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — الباسورد هو اللي في آخر رسالة، اكتبه وافتح.';
-    lockShake();
-  });
 
   /* ============ الثيمات ============ */
   var THEMES = ['th-green','th-red','th-blue'];
