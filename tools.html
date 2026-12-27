@@ -67,8 +67,17 @@ ul.clues li b{color:#f5c542}
 .bar{height:6px;background:#232a35;border-radius:6px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:#f5c542}
 #back{margin-bottom:10px}
+.top{background:#151920;border:1px solid #232a35;border-radius:14px;padding:10px;margin-bottom:10px}
+.top input{width:100%;background:#0d1016;border:1px solid #2a2f3a;border-radius:10px;color:#eee;padding:11px;font-size:15px;font-family:inherit}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.chips button{flex:0 0 auto;background:#1b202a;border:1px solid #2a2f3a;color:#cfd6e2;border-radius:20px;padding:6px 12px;font-size:13px;font-family:inherit}
+.chips button.on{background:#f5c542;border-color:#f5c542;color:#111;font-weight:bold}
 </style></head><body>
-<header><h1>🛠️ أدوات الريان</h1><a href="/">← الشات</a></header>
+<header><h1>🛠️ أدوات الريان</h1><div style="display:flex;gap:6px;flex-wrap:wrap"><a href="/calc.html">🧮 حاسبات</a><a href="/">← الشات</a></div></header>
+<div class="top">
+  <input id="tq" placeholder="دوّر على أداة… (تلخيص، QR، سيرة)" autocomplete="off">
+  <div class="chips" id="tchips"></div>
+</div>
 <main id="grid" class="grid"></main>
 <section id="panel" hidden><button id="back" class="btn s">← كل الأدوات</button><div id="panelBody"></div></section>
 <script>
@@ -170,22 +179,22 @@ function stats(){
   return o;
 }
 const TOOLS=[
-  {id:"qr",ic:"🔳",t:"مولّد QR",d:"اعمل كود QR لأي لينك أو نص",run:qrTool},
-  {id:"scan",ic:"📷",t:"قارئ QR",d:"امسح كود بكاميرا موبايلك",run:scanTool},
-  {id:"img2pdf",ic:"🖼️",t:"صور إلى PDF",d:"حوّل صورك لملف PDF واحد",run:imgPdfTool},
-  {id:"frame",ic:"🖌️",t:"إطار الوكالة",d:"اسم الوكالة على صورتك بضغطة",run:frameTool},
-  {id:"vframes",ic:"🎞️",t:"فيديو إلى صور",d:"استخرج فريمات أو GIF من فيديو",run:vframesTool},
-  {id:"sum",ic:"📄",t:"تلخيص مستند",d:"الصق نص أو ارفع PDF وخلّيه يلخصه",run:sumTool},
-  {id:"cv",ic:"📋",t:"سيرة ذاتية",d:"اعمل CV من بياناتك واطبعه",run:cvTool},
-  {id:"stt",ic:"🎙️",t:"كلام إلى نص",d:"اتكلم والكلام يتحول نص",run:sttTool},
-  {id:"exam",ic:"📝",t:"أسئلة امتحان",d:"حوّل أي درس لأسئلة مراجعة",run:examTool},
-  {id:"cap",ic:"✍️",t:"كابشن بوست",d:"كابشن بالمصري لبوستك",run:capTool},
-  {id:"tags",ic:"#️⃣",t:"هاشتاجات",d:"اقتراح هاشتاجات لبوستك",run:tagsTool},
-  {id:"quote",ic:"💬",t:"كارت اقتباس",d:"كارت صورة من جملة",run:quoteTool},
-  {id:"cross",ic:"🧩",t:"كلمات متقاطعة",d:"ولّد شبكة كلمات متقاطعة",run:crossTool},
-  {id:"wod",ic:"🇬🇧",t:"كلمة اليوم",d:"كلمة إنجليزي جديدة واختبار",run:wodTool},
-  {id:"math",ic:"➗",t:"حل مسألة",d:"شرح خطوة بخطوة لأي مسألة",run:mathTool},
-  {id:"badges",ic:"🏅",t:"شاراتك",d:"شارات إنجاز مع استخدامك",run:badgesTool}
+  {id:"qr",ic:"🔳",t:"مولّد QR",d:"اعمل كود QR لأي لينك أو نص",run:qrTool,cat:"أدوات"},
+  {id:"scan",ic:"📷",t:"قارئ QR",d:"امسح كود بكاميرا موبايلك",run:scanTool,cat:"أدوات"},
+  {id:"img2pdf",ic:"🖼️",t:"صور إلى PDF",d:"حوّل صورك لملف PDF واحد",run:imgPdfTool,cat:"صور"},
+  {id:"frame",ic:"🖌️",t:"إطار الوكالة",d:"اسم الوكالة على صورتك بضغطة",run:frameTool,cat:"صور"},
+  {id:"vframes",ic:"🎞️",t:"فيديو إلى صور",d:"استخرج فريمات أو GIF من فيديو",run:vframesTool,cat:"صور"},
+  {id:"sum",ic:"📄",t:"تلخيص مستند",d:"الصق نص أو ارفع PDF وخلّيه يلخصه",run:sumTool,cat:"نصوص"},
+  {id:"cv",ic:"📋",t:"سيرة ذاتية",d:"اعمل CV من بياناتك واطبعه",run:cvTool,cat:"نصوص"},
+  {id:"stt",ic:"🎙️",t:"كلام إلى نص",d:"اتكلم والكلام يتحول نص",run:sttTool,cat:"صوت"},
+  {id:"exam",ic:"📝",t:"أسئلة امتحان",d:"حوّل أي درس لأسئلة مراجعة",run:examTool,cat:"دراسة"},
+  {id:"cap",ic:"✍️",t:"كابشن بوست",d:"كابشن بالمصري لبوستك",run:capTool,cat:"نصوص"},
+  {id:"tags",ic:"#️⃣",t:"هاشتاجات",d:"اقتراح هاشتاجات لبوستك",run:tagsTool,cat:"نصوص"},
+  {id:"quote",ic:"💬",t:"كارت اقتباس",d:"كارت صورة من جملة",run:quoteTool,cat:"صور"},
+  {id:"cross",ic:"🧩",t:"كلمات متقاطعة",d:"ولّد شبكة كلمات متقاطعة",run:crossTool,cat:"ترفيه"},
+  {id:"wod",ic:"🇬🇧",t:"كلمة اليوم",d:"كلمة إنجليزي جديدة واختبار",run:wodTool,cat:"دراسة"},
+  {id:"math",ic:"➗",t:"حل مسألة",d:"شرح خطوة بخطوة لأي مسألة",run:mathTool,cat:"دراسة"},
+  {id:"badges",ic:"🏅",t:"شاراتك",d:"شارات إنجاز مع استخدامك",run:badgesTool,cat:"حسابي"}
 ];
 const grid=$("#grid");
 const panel=$("#panel");
@@ -201,11 +210,30 @@ function openTool(t){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $("#back").onclick=()=>{panel.hidden=true;grid.hidden=false;grid.style.display="";body.innerHTML="";};
-TOOLS.forEach(t=>{
-  const c=el("button",{class:"card",onclick:()=>openTool(t)},
-    el("div",{class:"ic"},t.ic),el("b",{},t.t),el("small",{},t.d));
-  grid.appendChild(c);
-});
+const tq=$("#tq"),tchips=$("#tchips");
+let tcat="الكل";
+function tcats(){const a=["الكل"];TOOLS.forEach(t=>{if(t.cat&&a.indexOf(t.cat)<0)a.push(t.cat);});return a;}
+function renderChips(){
+  tchips.innerHTML="";
+  tcats().forEach(c=>{
+    tchips.appendChild(el("button",{class:tcat===c?"on":"",onclick:()=>{tcat=c;renderChips();render();}},c));
+  });
+}
+function render(){
+  const term=(tq.value||"").trim().toLowerCase();
+  grid.innerHTML="";
+  let n=0;
+  TOOLS.forEach(t=>{
+    if(tcat!=="الكل"&&t.cat!==tcat)return;
+    if(term&&!((t.t+" "+t.d+" "+(t.cat||"")).toLowerCase().includes(term)))return;
+    n++;
+    grid.appendChild(el("button",{class:"card",onclick:()=>openTool(t)},
+      el("div",{class:"ic"},t.ic),el("b",{},t.t),el("small",{},t.d)));
+  });
+  if(!n)grid.appendChild(el("div",{class:"hint"},"مفيش أداة بالاسم ده — جرّب كلمة تانية."));
+}
+tq.oninput=()=>render();
+renderChips();render();
 bump("visit_tools");
 async function qrTool(box){
   box.appendChild(el("p",{class:"hint"},"اكتب اللينك أو النص اللي عايز كود QR ليه:"));
