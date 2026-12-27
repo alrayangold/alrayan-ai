@@ -177,6 +177,96 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .toollog .red{color:#ff8fa3}
 .toollog .dim{color:#6f9b86}
 
+
+/* ===== themes ===== */
+body.th-green{--green:#39ff88;--green2:#0f9d58;--dim:#7ef0b0;--line:#123024}
+body.th-red{--green:#ff5470;--green2:#b81f3d;--dim:#ffb3c0;--line:#3a1220}
+body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
+.themebtn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--dim);
+  border-radius:10px;padding:5px 8px;font-size:11px;line-height:1.3;cursor:pointer;white-space:nowrap}
+
+/* ===== flash + shake ===== */
+#flash{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
+  background:radial-gradient(120% 80% at 50% 50%,rgba(255,40,80,.6),rgba(255,40,80,0) 72%)}
+#flash.on{animation:flashHit .55s ease-out}
+@keyframes flashHit{0%{opacity:.95}55%{opacity:.32}100%{opacity:0}}
+.wrap.shake{animation:bigshake .55s cubic-bezier(.36,.07,.19,.97)}
+@keyframes bigshake{10%,90%{transform:translate3d(-2px,0,0)}20%,80%{transform:translate3d(4px,0,0)}
+  30%,50%,70%{transform:translate3d(-6px,0,0)}40%,60%{transform:translate3d(6px,0,0)}}
+
+/* ===== history ===== */
+.histbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,12,10,.72);padding:7px 8px}
+.histhead{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;
+  color:var(--dim);margin-bottom:5px}
+.histhead button{background:none;border:1px solid var(--line);color:#7d9a8c;border-radius:8px;
+  font-size:10.5px;padding:3px 7px;cursor:pointer;font-family:inherit}
+.histlist{display:flex;flex-direction:column;gap:4px;max-height:158px;overflow:auto}
+.histrow{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#9fbdaf;
+  border:1px solid rgba(18,48,36,.75);border-radius:8px;padding:5px 7px;background:rgba(9,16,13,.6)}
+.histrow b{color:var(--dim);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.histrow span{color:#5d7a6c;font-family:var(--mono);font-size:10px;direction:ltr;flex:0 0 auto}
+.histempty{font-size:11px;color:#5d7a6c;text-align:center;padding:6px 0}
+
+/* ===== tool result skins ===== */
+.skinwrap{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px;
+  background:linear-gradient(180deg,rgba(8,16,12,.92),rgba(4,8,6,.94))}
+.skinttl{display:flex;justify-content:space-between;align-items:center;font-size:11px;
+  color:var(--dim);margin-bottom:6px;gap:8px}
+.skinttl .stamp{font-family:var(--mono);font-size:10px;color:#5d7a6c;direction:ltr}
+.skmap{position:relative;height:118px;border-radius:10px;overflow:hidden;
+  background:radial-gradient(circle at 50% 62%,rgba(57,255,136,.16),rgba(0,0,0,0) 72%);
+  border:1px solid rgba(18,48,36,.8)}
+.skmap svg{display:block;width:100%;height:100%}
+.skmap .pin{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:18px}
+.skchat{display:flex;flex-direction:column;gap:5px}
+.skb{max-width:84%;font-size:11px;padding:6px 8px;border-radius:10px;line-height:1.7;word-break:break-word}
+.skb.me{align-self:flex-start;background:rgba(57,255,136,.13);border:1px solid rgba(57,255,136,.3);color:#d8ffe9}
+.skb.them{align-self:flex-end;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#c8d8d0}
+.skgal{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.skgal i{display:block;padding-top:100%;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+.sktab{width:100%;border-collapse:collapse;font-size:11px}
+.sktab td{padding:4px 6px;border-bottom:1px dashed rgba(18,48,36,.9);color:#a8c7b8}
+.sktab td:first-child{color:#6f8d7f;width:46%}
+.skgauge{display:flex;align-items:center;gap:12px}
+.skring{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:conic-gradient(var(--green) var(--p,0%),rgba(255,255,255,.07) 0)}
+.skring b{width:58px;height:58px;border-radius:50%;background:#060b09;display:grid;place-items:center;
+  font-size:12.5px;font-weight:700;color:var(--green)}
+.skgauge .gtxt{font-size:11px;color:#a8c7b8;line-height:1.7}
+.skbars{display:flex;align-items:flex-end;gap:5px;height:64px}
+.skbars i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--green),rgba(57,255,136,.12))}
+.sktl{display:flex;flex-direction:column;gap:6px}
+.sktl div{display:flex;gap:7px;font-size:11px;color:#a8c7b8;align-items:flex-start;line-height:1.6}
+.sktl div b{color:var(--green);font-weight:700;flex:0 0 auto}
+.skfiles{font-family:var(--mono);font-size:11px;color:#a8c7b8;display:flex;flex-direction:column;
+  gap:3px;direction:ltr;text-align:left}
+.skfiles b{color:var(--gold);font-weight:400}
+.skcard{border:1px solid rgba(246,198,91,.35);border-radius:12px;padding:8px 10px;
+  background:linear-gradient(135deg,rgba(246,198,91,.13),rgba(0,0,0,0));font-size:11px;color:#d9c08a}
+.skcard .nm{font-size:12.5px;color:#ffe9b8;font-weight:700;margin-bottom:5px}
+.skcard .row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.skcard .row span:last-child{font-family:var(--mono);color:#f3e2b6}
+.skterm{font-family:var(--mono);font-size:11px;color:#9fdcbb;display:flex;flex-direction:column;gap:2px;
+  direction:ltr;text-align:left}
+.skterm b{color:var(--green);font-weight:400}
+.skfing{position:relative;display:flex;align-items:center;gap:10px}
+.skfing svg{width:74px;height:86px;flex:0 0 auto}
+.skfing .ft{font-size:11px;color:#a8c7b8;line-height:1.8}
+.skfing .ft b{color:var(--green)}
+
+/* ===== features box ===== */
+.featbox .cathead .cnum{color:var(--gold)}
+
+
+/* ===== lock screen ===== */
+.lock .lockico{font-size:34px;line-height:1;margin-bottom:6px}
+.lock h1{font-size:19px;margin:0 0 6px}
+.lock .numin{letter-spacing:3px;text-align:center}
+.lock .numin.bad{border-color:#7a2233;box-shadow:0 0 0 2px rgba(255,77,109,.18) inset}
+.linkbtn{display:block;width:100%;margin-top:8px;background:none;border:none;color:#7d9a8c;
+  font-size:11.5px;font-family:inherit;text-decoration:underline dotted;cursor:pointer;padding:6px 0}
+.card.lockshake{animation:bigshake .5s cubic-bezier(.36,.07,.19,.97)}
+
 /* warning banner */
 .warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
   background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
@@ -243,11 +333,13 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .fin .big{font-size:40px;margin:2px 0 6px}
 </style>
 </head>
-<body>
+<body class="th-green">
 
 <canvas id="rain" aria-hidden="true"></canvas>
 <div id="vign" aria-hidden="true"></div>
 <div id="scan" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+<canvas id="shareCv" width="720" height="1280" style="display:none" aria-hidden="true"></canvas>
 
 <div class="wrap">
   <div class="top">
@@ -255,6 +347,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <span class="name">root@<b>alrayan</b>:~#</span>
     <span class="sp"></span>
     <span class="ver" id="clock">00:00:00</span>
+    <button class="themebtn" id="btnTheme" type="button" aria-label="تغيير الثيم">🎨 أخضر</button>
     <button class="mutebtn" id="btnMute" type="button" aria-label="كتم الصوت">🔊</button>
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
@@ -304,7 +397,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   </div>
 
   <div class="toolsbox">
-    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٣٠ أداة</span></div>
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٤٢ أداة</span></div>
     <div class="tgrid">
       <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
       <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
@@ -336,6 +429,18 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       <button class="tool" type="button" data-tool="cookie">🍪 سحب كوكيز</button>
       <button class="tool" type="button" data-tool="vpn">🕵️ فحص VPN</button>
       <button class="tool" type="button" data-tool="keygen">🗝️ توليد مفاتيح</button>
+      <button class="tool" type="button" data-tool="whatsapp">📲 سحب واتساب</button>
+      <button class="tool" type="button" data-tool="telegram">✈️ اختراق تيليجرام</button>
+      <button class="tool" type="button" data-tool="snap">👻 اختراق سناب</button>
+      <button class="tool" type="button" data-tool="instagram">📸 اختراق إنستجرام</button>
+      <button class="tool" type="button" data-tool="facebook">📘 اختراق فيسبوك</button>
+      <button class="tool" type="button" data-tool="selfie">🤳 كاميرا أمامية</button>
+      <button class="tool" type="button" data-tool="router">📡 تحكم في الراوتر</button>
+      <button class="tool" type="button" data-tool="galleryx">🖼️ سحب المعرض</button>
+      <button class="tool" type="button" data-tool="cargps">🚗 تتبع العربية</button>
+      <button class="tool" type="button" data-tool="ransom">🔒 تشفير ملفات</button>
+      <button class="tool" type="button" data-tool="finger">👆 مسح بصمة</button>
+      <button class="tool" type="button" data-tool="earbuds">🎧 اختراق سماعة</button>
     </div>
   </div>
 
@@ -345,6 +450,19 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <input class="catsearch" id="catSearch" type="text" placeholder="ابحث في الأدوات… (مثال: واي فاي)" aria-label="ابحث في الأدوات">
     <div class="catlist" id="catList"></div>
     <button class="btn small catmore" id="catMore" type="button">عرض المزيد</button>
+  </div>
+
+  <div class="catbox featbox">
+    <div class="cathead"><span>الميزات</span><span class="cnum" id="featCount">—</span></div>
+    <div class="catcats" id="featCats"></div>
+    <input class="catsearch" id="featSearch" type="text" placeholder="ابحث في الميزات… (مثال: واتساب)" aria-label="ابحث في الميزات">
+    <div class="catlist" id="featList"></div>
+    <button class="btn small catmore" id="featMore" type="button">عرض المزيد</button>
+  </div>
+
+  <div class="histbox">
+    <div class="histhead"><span>آخر العمليات</span><button id="histClear" type="button">مسح</button></div>
+    <div class="histlist" id="histList"></div>
   </div>
 
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
@@ -389,6 +507,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
       <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
     </div>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn go small" id="btnFinRep" type="button">💾 حمّل التقرير</button>
+      <button class="btn small" id="btnFinShare" type="button" style="background:linear-gradient(180deg,#1b2a33,#101a20);border:1px solid #2a4450;color:#bfe9ff">📤 شارك صورة</button>
+    </div>
     <p class="note">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد</p>
   </div>
 </div>
@@ -402,6 +524,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <div class="toolextra" id="toolExtra"></div>
     <div class="tbarwrap"><div id="toolBar"></div></div>
     <div class="toollog" id="toolLog"></div>
+    <div class="skinwrap hide" id="toolResult"></div>
     <div class="report hide" id="toolReport">
       <div class="rhead">النتيجة</div>
       <pre class="rtext" id="toolReportText"></pre>
@@ -410,12 +533,26 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   </div>
 </div>
 
+<!-- شاشة القفل -->
+<div class="over hide" id="lockScreen">
+  <div class="card lock" id="lockCard">
+    <div class="lockico" aria-hidden="true">🔒</div>
+    <h1>التطبيق مقفول</h1>
+    <p class="sub">اكتب كلمة المرور عشان تفتح شاشة التحكم.</p>
+    <input class="numin" id="lockIn" type="password" inputmode="text" dir="ltr" maxlength="32"
+           placeholder="••••••••" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="كلمة المرور">
+    <p class="hint" id="lockHint">كلمة المرور اللي اتفقنا عليها.</p>
+    <button class="btn go" id="lockGo" type="button" style="width:100%">🔓 فتح</button>
+    <button class="linkbtn" id="lockForgot" type="button">نسيت كلمة المرور؟</button>
+  </div>
+</div>
+
 <!-- نافذة عن التطبيق -->
 <div class="over hide" id="aboutScreen">
   <div class="card about">
     <h1 style="font-size:20px">عن التطبيق</h1>
-    <p class="sub"><b>هكر الملك ريان</b> — الإصدار 3.0</p>
-    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: تيرمنال بيكتب لوحده، شريط تقدّم بالمراحل، رادار سكان، تحذيرات، وتأثيرات صوت.</p>
+    <p class="sub"><b>هكر الملك ريان</b> — الإصدار 4.0</p>
+    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: ٤٢ أداة، كتالوج ٢٥ ألف أداة، ١٠ آلاف ميزة، ثيمات، مؤثرات صوت، تقارير وصور جاهزة للمشاركة.</p>
     <p class="sub">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد.</p>
     <button class="btn go small" id="btnAboutClose" type="button" style="width:100%">تمام</button>
   </div>
@@ -690,7 +827,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     for (var i=0;i<cols.length;i++){
       var ch = CHARS.charAt(Math.floor(Math.random()*CHARS.length));
       var y = drops[i]*rainFont;
-      rctx.fillStyle = (Math.random() < 0.04) ? 'rgba(200,255,225,.95)' : 'rgba(57,255,136,.55)';
+      rctx.fillStyle = (Math.random() < 0.04) ? 'rgba(235,255,245,.95)' : tint(0.55);
       rctx.fillText(ch, cols[i], y);
       if (y > h && Math.random() > 0.975) drops[i] = Math.random()*-20;
       drops[i]++;
@@ -718,9 +855,9 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     gctx.clearRect(0,0,W,H);
 
     /* شبكة */
-    gctx.strokeStyle = 'rgba(57,255,136,.20)'; gctx.lineWidth = 2;
+    gctx.strokeStyle = tint(0.20); gctx.lineWidth = 2;
     for (var r=1;r<=3;r++){ gctx.beginPath(); gctx.arc(cx,cy,R*r/3,0,Math.PI*2); gctx.stroke(); }
-    gctx.strokeStyle = 'rgba(57,255,136,.12)'; gctx.lineWidth = 1;
+    gctx.strokeStyle = tint(0.12); gctx.lineWidth = 1;
     gctx.beginPath(); gctx.moveTo(cx-R,cy); gctx.lineTo(cx+R,cy);
     gctx.moveTo(cx,cy-R); gctx.lineTo(cx,cy+R); gctx.stroke();
 
@@ -731,14 +868,14 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       var a = RAD.angle - k*0.055;
       var alpha = (1 - k/24) * 0.40;
       gctx.beginPath(); gctx.moveTo(cx,cy); gctx.arc(cx,cy,R,a-0.06,a+0.01); gctx.closePath();
-      gctx.fillStyle = 'rgba(57,255,136,' + alpha.toFixed(3) + ')'; gctx.fill();
+      gctx.fillStyle = tint(alpha); gctx.fill();
     }
 
     /* مدن */
     for (var c=0;c<CITY.length;c++){
       var p = cityPos(c, cx, cy, R);
       gctx.beginPath(); gctx.arc(p.x,p.y,4,0,Math.PI*2);
-      gctx.fillStyle = 'rgba(57,255,136,.75)'; gctx.fill();
+      gctx.fillStyle = tint(0.75); gctx.fill();
     }
 
     /* نقط بتنقل بين المدن */
@@ -755,10 +892,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       var x = A.x + (B.x-A.x)*d.t, y = A.y + (B.y-A.y)*d.t;
       /* أثر */
       gctx.beginPath(); gctx.moveTo(A.x,A.y); gctx.lineTo(x,y);
-      gctx.strokeStyle = 'rgba(57,255,136,.22)'; gctx.lineWidth = 1.5; gctx.stroke();
+      gctx.strokeStyle = tint(0.22); gctx.lineWidth = 1.5; gctx.stroke();
       /* نقطة */
       gctx.beginPath(); gctx.arc(x,y,3.4,0,Math.PI*2); gctx.fillStyle = '#b6ffd4'; gctx.fill();
-      gctx.beginPath(); gctx.arc(x,y,6,0,Math.PI*2); gctx.strokeStyle = 'rgba(57,255,136,.45)';
+      gctx.beginPath(); gctx.arc(x,y,6,0,Math.PI*2); gctx.strokeStyle = tint(0.45);
       gctx.lineWidth = 1.5; gctx.stroke();
     }
 
@@ -1081,6 +1218,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     riseStop();
     sfxAlarm();
     setTimeout(sfxDone, 900);
+    impact();
+    addHist('اختراق كامل — ' + (numVal || '—'));
     addLine('خلصنا… النظام تحت السيطرة', 'ok', false);
     btnStart.disabled = false;
     btnStop.disabled = true;
@@ -1127,16 +1266,28 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
 
   numIn.addEventListener('input', updateNumUI);
-  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); start(); } });
+  numIn.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!isUnlocked()){ requireUnlock(function(){ start(); }); return; }
+    start();
+  });
 
   btnStart.addEventListener('click', function(){
+    if (!isUnlocked()){ requireUnlock(function(){ btnStart.click(); }); return; }
     if (!isValidNum(cleanNum(numIn.value))){ start(); return; }   /* هيوريه الشاشة ويطلب الرقم */
     start();
   });
-  btnStart2.addEventListener('click', start);
+  btnStart2.addEventListener('click', function(){
+    if (!isUnlocked()){ requireUnlock(function(){ start(); }); return; }
+    start();
+  });
   btnStop.addEventListener('click', function(){ stop(false); });
   btnClose.addEventListener('click', function(){ stop(false); });
-  btnAgain.addEventListener('click', function(){ stop(true); start(); });
+  btnAgain.addEventListener('click', function(){
+    if (!isUnlocked()){ requireUnlock(function(){ stop(true); start(); }); return; }
+    stop(true); start();
+  });
 
   window.addEventListener('resize', function(){
     if (rainOn) sizeRain();
@@ -1192,9 +1343,12 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 
   function tDone(title){
     var body = (toolLog.innerText || '').trim();
+    try { renderSkin(curToolId, title); } catch(e){}
     toolReportText.textContent = title + '\n' + body;
     toolReport.classList.remove('hide');
     toolReport.scrollIntoView({block:'nearest'});
+    addHist(title);
+    impactSoft();
   }
   function flashBtn(b, txt){
     var old = b.textContent;
@@ -1704,21 +1858,33 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
                   social:mkGeneric('تحليل سوشيال','حساب'), cams:mkGeneric('فحص كاميرات','كاميرا'),
                   vulns:mkGeneric('سكانر ثغرات','سيرفر'), hash:mkGeneric('فك تشفير Hash','كلمة سر'),
                   cookie:mkGeneric('سحب كوكيز','حساب'), vpn:mkGeneric('فحص VPN','شبكة'),
-                  keygen:mkGeneric('توليد مفاتيح','كلمة سر')};
+                  keygen:mkGeneric('توليد مفاتيح','كلمة سر'),
+                  whatsapp:mkGeneric('سحب واتساب','رسايل'), telegram:mkGeneric('اختراق تيليجرام','رسايل'),
+                  snap:mkGeneric('اختراق سناب','حساب'), instagram:mkGeneric('اختراق إنستجرام','حساب'),
+                  facebook:mkGeneric('اختراق فيسبوك','حساب'), selfie:mkGeneric('كاميرا أمامية','موبايل'),
+                  router:mkGeneric('تحكم في الراوتر','جهاز'), galleryx:mkGeneric('سحب المعرض','صور'),
+                  cargps:mkGeneric('تتبع العربية','موقع'), ransom:mkGeneric('تشفير ملفات','ملفات'),
+                  finger:mkGeneric('مسح بصمة','بصمة'), earbuds:mkGeneric('اختراق سماعة','جهاز')};
   var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات',
                   wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل',
                   ip:'تتبع IP', links:'فحص الروابط', smsbomb:'تفجير رسايل', passgen:'مولّد باسوردات', leak:'فحص إيميل مسرّب',
                   nums:'تحليل رقم', bt:'اختراق بلوتوث', dns:'تسميم DNS', waf:'اختبار جدار حماية', gps:'تتبع GPS',
                   photos:'سحب صور', towers:'محاكي أبراج', contacts:'سحب جهات اتصال', social:'تحليل سوشيال',
                   cams:'فحص كاميرات', vulns:'سكانر ثغرات', hash:'فك تشفير Hash', cookie:'سحب كوكيز',
-                  vpn:'فحص VPN', keygen:'توليد مفاتيح'};
+                  vpn:'فحص VPN', keygen:'توليد مفاتيح',
+                  whatsapp:'سحب واتساب', telegram:'اختراق تيليجرام', snap:'اختراق سناب',
+                  instagram:'اختراق إنستجرام', facebook:'اختراق فيسبوك', selfie:'كاميرا أمامية',
+                  router:'تحكم في الراوتر', galleryx:'سحب المعرض', cargps:'تتبع العربية',
+                  ransom:'تشفير ملفات', finger:'مسح بصمة', earbuds:'اختراق سماعة'};
 
   Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
     b.addEventListener('click', function(){
       var k = b.getAttribute('data-tool');
+      if (!isUnlocked()){ requireUnlock(function(){ b.click(); }); return; }
       initAudio();
       if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
       tReset();
+      curToolId = k;
       toolTitle.textContent = TOOLNAME[k] || 'أداة';
       toolScr.classList.remove('hide');
       if (TOOLRUN[k]) TOOLRUN[k]();
@@ -1900,6 +2066,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   }
 
   function openGeneric(item){
+    if (!isUnlocked()){ requireUnlock(function(){ openGeneric(item); }); return; }
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
     tReset();
@@ -1970,6 +2137,7 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 
   function runSim(item, value){
     var primary = item.t.split(' و')[0];
+    curToolId = primary;
     var lines = GEN[primary] || ['البيانات: ****', 'الحالة: متاح'];
     tLine('بنشغّل: ' + item.name, 'ok');
     tLine('الهدف: ' + value + ' — الطريقة: ' + item.m, 'dim');
@@ -1990,6 +2158,619 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
       sfxKey();
     }, 560);
   }
+
+
+
+  /* ============ القفل بكلمة مرور ============ */
+  var LOCK_PW = 'Osamavcx';
+  var lockScr  = document.getElementById('lockScreen');
+  var lockCard = document.getElementById('lockCard');
+  var lockIn   = document.getElementById('lockIn');
+  var lockHint = document.getElementById('lockHint');
+  var lockGo   = document.getElementById('lockGo');
+  var pendingUnlock = null;
+
+  function isUnlocked(){
+    try { return sessionStorage.getItem('hr_unlocked') === '1'; } catch(e){ return false; }
+  }
+  function markUnlocked(){
+    try { sessionStorage.setItem('hr_unlocked', '1'); } catch(e){}
+  }
+  function requireUnlock(fn){
+    if (isUnlocked()){ fn(); return; }
+    pendingUnlock = fn;
+    lockHint.textContent = 'كلمة المرور اللي اتفقنا عليها.';
+    lockIn.value = '';
+    lockIn.classList.remove('bad');
+    lockScr.classList.remove('hide');
+    setTimeout(function(){ try { lockIn.focus(); } catch(e){} }, 120);
+  }
+  function lockShake(){
+    lockCard.classList.remove('lockshake');
+    void lockCard.offsetWidth;
+    lockCard.classList.add('lockshake');
+    setTimeout(function(){ lockCard.classList.remove('lockshake'); }, 600);
+  }
+  function tryUnlock(){
+    var v = (lockIn.value || '').trim();
+    if (v === LOCK_PW){
+      markUnlocked();
+      lockScr.classList.add('hide');
+      lockIn.value = '';
+      lockIn.classList.remove('bad');
+      sfxDone();
+      var fn = pendingUnlock; pendingUnlock = null;
+      if (fn) setTimeout(fn, 120);
+      return;
+    }
+    lockIn.classList.add('bad');
+    lockHint.textContent = v ? 'كلمة المرور غلط — جرّب تاني.' : 'اكتب كلمة المرور الأول.';
+    lockShake();
+    impactSoft();
+    sfxAlarm();
+    setTimeout(function(){ lockIn.value = ''; }, 500);
+  }
+  lockGo.addEventListener('click', function(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    tryUnlock();
+  });
+  lockIn.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); tryUnlock(); }
+  });
+  document.getElementById('lockForgot').addEventListener('click', function(){
+    lockHint.textContent = 'مفيش نسيت ولا حاجة 😅 — الباسورد هو اللي في آخر رسالة، اكتبه وافتح.';
+    lockShake();
+  });
+
+  /* ============ الثيمات ============ */
+  var THEMES = ['th-green','th-red','th-blue'];
+  var THEME_AR = {'th-green':'أخضر','th-red':'أحمر','th-blue':'أزرق'};
+  var themeIdx = 0;
+  var THC = {main:'#39ff88'};
+
+  function tint(a){
+    var h = (THC.main || '#39ff88').replace('#','');
+    if (h.length === 3) h = h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+    var r = parseInt(h.substr(0,2),16); var g = parseInt(h.substr(2,2),16); var b = parseInt(h.substr(4,2),16);
+    if (isNaN(r)) r = 57; if (isNaN(g)) g = 255; if (isNaN(b)) b = 136;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function readTheme(){
+    try {
+      var cs = getComputedStyle(document.body);
+      var g = (cs.getPropertyValue('--green') || '#39ff88').trim();
+      if (g) THC.main = g;
+    } catch(e){}
+  }
+  function applyTheme(i, quiet){
+    themeIdx = ((i % 3) + 3) % 3;
+    for (var n=0;n<THEMES.length;n++) document.body.classList.remove(THEMES[n]);
+    document.body.classList.add(THEMES[themeIdx]);
+    readTheme();
+    try { localStorage.setItem('hr_theme', String(themeIdx)); } catch(e){}
+    var b = document.getElementById('btnTheme');
+    if (b) b.textContent = '🎨 ' + THEME_AR[THEMES[themeIdx]];
+    if (!quiet){ tone(700, 0.06, 'sine', 0.04, 0); }
+  }
+
+  /* ============ اهتزاز + فلاش ============ */
+  function impact(){
+    var f = document.getElementById('flash');
+    if (f){ f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+    var w = document.querySelector('.wrap');
+    if (w){
+      w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+      setTimeout(function(){ w.classList.remove('shake'); }, 720);
+    }
+    sfxGlitch();
+  }
+  function impactSoft(){
+    var w = document.querySelector('.wrap');
+    if (w){
+      w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+      setTimeout(function(){ w.classList.remove('shake'); }, 620);
+    }
+    noiseHit(0.09, 900, 1.1, 0.03, 0);
+  }
+
+  /* ============ سجل آخر ١٠ عمليات ============ */
+  var HIST_KEY = 'hr_hist_v1';
+  var HIST = [];
+  function two(n){ return (n < 10 ? '0' : '') + n; }
+  function loadHist(){
+    try {
+      var raw = localStorage.getItem(HIST_KEY);
+      HIST = raw ? JSON.parse(raw) : [];
+    } catch(e){ HIST = []; }
+    if (Object.prototype.toString.call(HIST) !== '[object Array]') HIST = [];
+    renderHist();
+  }
+  function saveHist(){ try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST.slice(0,10))); } catch(e){} }
+  function addHist(title){
+    if (!title) return;
+    HIST.unshift({ t: String(title).slice(0,60), ts: Date.now() });
+    if (HIST.length > 10) HIST = HIST.slice(0,10);
+    saveHist(); renderHist();
+  }
+  function renderHist(){
+    var box = document.getElementById('histList');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!HIST.length){
+      var e = document.createElement('div');
+      e.className = 'histempty';
+      e.textContent = 'مفيش عمليات لسه — جرّب أداة أو ابدأ السيناريو.';
+      box.appendChild(e);
+      return;
+    }
+    for (var i=0;i<HIST.length;i++){
+      var r = document.createElement('div'); r.className = 'histrow';
+      var b = document.createElement('b'); b.textContent = HIST[i].t || '—';
+      var sp = document.createElement('span');
+      var d = new Date(HIST[i].ts || Date.now());
+      sp.textContent = two(d.getHours()) + ':' + two(d.getMinutes());
+      r.appendChild(b); r.appendChild(sp);
+      box.appendChild(r);
+    }
+  }
+
+  /* ============ أشكال النتائج (لكل أداة شكلها) ============ */
+  var curToolId = '';
+  function esc(t){
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+    });
+  }
+  function mk(tag, cls, html){
+    var d = document.createElement(tag);
+    if (cls) d.className = cls;
+    if (html != null) d.innerHTML = html;
+    return d;
+  }
+  var MASKED = ['م*** ا***','ط*** م***','ك*** ا***','س*** ح***','ن*** ع***','ه*** ص***','ر*** ي***'];
+  var GOV = ['القاهرة','الجيزة','الإسكندرية','الدقهلية','الشرقية','أسيوط','سوهاج','المنوفية','بورسعيد','أسوان'];
+
+  var SKINOF = {
+    ports:'table', pass:'gauge', geo:'map', cam:'gallery', files:'files', wifi:'bars',
+    msgs:'chat', sim:'card', keylog:'term', netscan:'table', ip:'map', links:'timeline',
+    smsbomb:'chat', passgen:'card', leak:'table', nums:'map', bt:'bars', dns:'term',
+    waf:'gauge', gps:'map', photos:'gallery', towers:'bars', contacts:'files', social:'card',
+    cams:'gallery', vulns:'timeline', hash:'term', cookie:'table', vpn:'gauge', keygen:'card',
+    whatsapp:'chat', telegram:'chat', snap:'card', instagram:'gallery', facebook:'card',
+    selfie:'gallery', router:'table', galleryx:'gallery', cargps:'map', ransom:'files',
+    finger:'finger', earbuds:'bars',
+    'شبكة':'table', 'واي فاي':'bars', 'حساب':'card', 'موبايل':'chat', 'كاميرا':'gallery',
+    'سيرفر':'term', 'شريحة':'card', 'رسايل':'chat', 'راوتر':'table', 'بلوتوث':'bars',
+    'جهاز':'table', 'موقع':'map', 'تطبيق':'card', 'بريد':'chat', 'ملفات':'files',
+    'صور':'gallery', 'بصمة':'finger', 'كلمة سر':'card'
+  };
+
+  var SKINS = {
+    table: function(id){
+      var rows;
+      if (id === 'router'){ rows = [['الطراز','TD-W89' + rnd(10,99)],['حساب الدخول','admin / ******'],['الثغرات',toAr(rnd(1,4))],['الوصول','مفتوح']]; }
+      else if (id === 'netscan' || id === 'ports'){ rows = [['أجهزة في الشبكة',toAr(rnd(3,12))],['البوابة','192.168.' + rnd(0,4) + '.1'],['بورتات مفتوحة','80 / 443 / 8080'],['الحالة','متصل']]; }
+      else if (id === 'cookie'){ rows = [['كوكيز مسحوبة',toAr(rnd(6,24))],['جلسات نشطة',toAr(rnd(1,4))],['الصلاحية','٧ أيام'],['الحالة','نشطة']]; }
+      else if (id === 'leak'){ rows = [['تسريبات',toAr(rnd(1,6))],['المصدر','قاعدة بيانات ****'],['كلمة السر','مقنّعة'],['آخر ظهور','****']]; }
+      else { rows = [['العناصر',toAr(rnd(4,20))],['الحالة','متاح'],['الطريقة','متقدم'],['النتيجة','نجاح']]; }
+      var t = mk('table','sktab');
+      for (var i=0;i<rows.length;i++){
+        var tr = mk('tr');
+        tr.appendChild(mk('td', null, esc(rows[i][0])));
+        tr.appendChild(mk('td', null, esc(rows[i][1])));
+        t.appendChild(tr);
+      }
+      return t;
+    },
+    gauge: function(id){
+      var pct = rnd(72, 99);
+      var w = mk('div','skgauge');
+      var ring = mk('div','skring');
+      ring.style.setProperty('--p', pct + '%');
+      ring.appendChild(mk('b', null, toAr(pct) + '٪'));
+      var txt = mk('div','gtxt');
+      if (id === 'pass') txt.innerHTML = 'كلمة السر اتكسرت في ' + toAr(rnd(2,40)) + ' ثانية<br>النمط: ********<br>القوة قبل الكسر: ضعيفة';
+      else if (id === 'waf') txt.innerHTML = 'ثغرات في الجدار: ' + toAr(rnd(1,3)) + '<br>القاعدة الأضعف: SQLi<br>الحماية: متوسطة';
+      else if (id === 'vpn') txt.innerHTML = 'تسريب DNS: ' + (Math.random()<0.5?'مكشوف':'محمي') + '<br>السيرفر: 10.' + rnd(0,40) + '.x.x<br>التقييم: ' + toAr(pct) + '٪';
+      else txt.innerHTML = 'نسبة النجاح: ' + toAr(pct) + '٪<br>الوقت: ' + toAr(rnd(3,30)) + ' ثانية<br>الأثر: صفر';
+      w.appendChild(ring); w.appendChild(txt);
+      return w;
+    },
+    map: function(id){
+      var w = mk('div','skmap');
+      var lat = (30 + Math.random()).toFixed(4), lon = (31 + Math.random()).toFixed(4);
+      var svg = '<svg viewBox="0 0 320 118" preserveAspectRatio="none">';
+      for (var x=0;x<=320;x+=40) svg += '<line x1="'+x+'" y1="0" x2="'+x+'" y2="118" stroke="' + tint(0.10) + '" stroke-width="1"/>';
+      for (var y=0;y<=118;y+=30) svg += '<line x1="0" y1="'+y+'" x2="320" y2="'+y+'" stroke="' + tint(0.10) + '" stroke-width="1"/>';
+      svg += '<path d="M10 90 Q 70 60 120 66 T 210 40 T 310 26" fill="none" stroke="' + tint(0.55) + '" stroke-width="1.6" stroke-dasharray="5 4"/>';
+      svg += '<circle cx="160" cy="60" r="26" fill="none" stroke="' + tint(0.35) + '" stroke-width="1"/>';
+      svg += '<circle cx="160" cy="60" r="13" fill="none" stroke="' + tint(0.55) + '" stroke-width="1"/>';
+      svg += '</svg>';
+      w.innerHTML = svg + '<div class="pin">📍</div>';
+      var cap = mk('div','gtxt');
+      cap.style.marginTop = '5px';
+      var label = (id === 'cargps') ? 'مسار العربية' : (id === 'nums' ? 'برج الإرسال' : 'موقع الهدف');
+      cap.innerHTML = label + ': ' + GOV[rnd(0,GOV.length-1)] + '<br><span style="direction:ltr;display:inline-block">' + lat + ', ' + lon + '</span> · دقة ' + toAr(rnd(3,25)) + ' متر';
+      var box = mk('div'); box.appendChild(w); box.appendChild(cap);
+      return box;
+    },
+    gallery: function(id){
+      var w = mk('div','skgal');
+      var n = 9;
+      for (var i=0;i<n;i++){
+        var t = mk('i');
+        var h = rnd(0,360);
+        t.style.background = 'linear-gradient(135deg,hsla(' + h + ',70%,45%,.55),hsla(' + ((h+60)%360) + ',70%,25%,.65))';
+        w.appendChild(t);
+      }
+      var cap = mk('div','gtxt');
+      cap.style.marginTop = '6px';
+      var nm = (id === 'selfie') ? 'صور الكاميرا الأمامية' : (id === 'galleryx' ? 'صور المعرض' : (id === 'instagram' ? 'صور الحساب' : 'لقطات الكاميرا'));
+      cap.innerHTML = nm + ': ' + toAr(rnd(6,48)) + ' صورة · ' + toAr(rnd(2,60)) + ' ميجا';
+      var box = mk('div'); box.appendChild(w); box.appendChild(cap);
+      return box;
+    },
+    files: function(id){
+      var w = mk('div','skfiles');
+      var names = (id === 'ransom')
+        ? ['/sdcard/DCIM/IMG_0' + rnd(10,99) + '.jpg.locked','/sdcard/Documents/contract.pdf.locked','/sdcard/WhatsApp/chat.zip.locked','/sdcard/Download/report.docx.locked']
+        : ['/sdcard/DCIM/IMG_0' + rnd(10,99) + '.jpg','/sdcard/WhatsApp/Media/IMG-' + rnd(1000,9999) + '.jpg','/sdcard/Download/backup_' + rnd(10,99) + '.zip','/sdcard/Documents/notes.txt'];
+      for (var i=0;i<names.length;i++){
+        var d = mk('div');
+        d.innerHTML = '<b>' + esc(names[i]) + '</b>  ' + toAr(rnd(1,9)) + '.' + rnd(0,9) + ' MB';
+        w.appendChild(d);
+      }
+      var cap = mk('div','gtxt');
+      cap.style.marginTop = '6px';
+      cap.innerHTML = (id === 'ransom' ? 'ملفات مشفّرة' : 'ملفات مسحوبة') + ': ' + toAr(names.length) + ' من ' + toAr(rnd(12,60));
+      var box = mk('div'); box.appendChild(w); box.appendChild(cap);
+      return box;
+    },
+    bars: function(id){
+      var w = mk('div','skbars');
+      for (var i=0;i<9;i++){
+        var b = mk('i');
+        b.style.height = rnd(18,100) + '%';
+        w.appendChild(b);
+      }
+      var cap = mk('div','gtxt');
+      cap.style.marginTop = '6px';
+      if (id === 'wifi') cap.innerHTML = 'أقوى إشارة: -' + rnd(38,70) + ' dBm · التشفير: WPA2 · الباسورد: ********';
+      else if (id === 'earbuds') cap.innerHTML = 'سماعة مقترنة: ' + toAr(rnd(1,2)) + ' · المدى: ' + toAr(rnd(4,18)) + ' متر · الميكروفون: مفتوح';
+      else cap.innerHTML = 'أجهزة قريبة: ' + toAr(rnd(2,8)) + ' · المدى: ' + toAr(rnd(5,20)) + ' متر';
+      var box = mk('div'); box.appendChild(w); box.appendChild(cap);
+      return box;
+    },
+    chat: function(id){
+      var w = mk('div','skchat');
+      var msgs = (id === 'whatsapp' || id === 'telegram')
+        ? ['تمام، هبعتلك الصور', 'ابعت رقم الحساب', 'خلاص وصل', 'مين معاه الملف؟']
+        : ['كود التحقق: ******', 'رصيدك: *** جنيه', 'تم التحويل بنجاح', 'فاتورة الشهر جاهزة'];
+      for (var i=0;i<msgs.length;i++){
+        var b = mk('div','skb ' + (i % 2 ? 'them' : 'me'));
+        b.textContent = msgs[i] + ' · ' + '01******' + rnd(100,999);
+        w.appendChild(b);
+      }
+      var cap = mk('div','gtxt');
+      cap.style.marginTop = '6px';
+      cap.innerHTML = 'رسايل مسحوبة: ' + toAr(rnd(4,24)) + ' · من أرقام مقنّعة';
+      var box = mk('div'); box.appendChild(w); box.appendChild(cap);
+      return box;
+    },
+    card: function(id){
+      var w = mk('div','skcard');
+      var who = MASKED[rnd(0,MASKED.length-1)];
+      var head, rows;
+      if (id === 'snap' || id === 'instagram' || id === 'facebook'){
+        head = 'حساب ' + (id === 'snap' ? 'سناب' : id === 'instagram' ? 'إنستجرام' : 'فيسبوك') + ' — ' + who;
+        rows = [['المستخدم','@' + pick(['user','ahmed','nour','ali','sara']) + rnd(10,9999)],['الباسورد','********'],['المتابعين',toAr(rnd(120,9000))],['آخر دخول','من ' + GOV[rnd(0,GOV.length-1)]]];
+      } else if (id === 'passgen' || id === 'keygen'){
+        head = id === 'passgen' ? 'كلمات سر مقترحة' : 'مفاتيح متولّدة';
+        rows = [['١', 'Xk' + rnd(10,99) + '#' + rnd(100,999) + 'q'],['٢', 'm' + rnd(100,999) + 'Z!' + rnd(10,99) + 'p'],['القوة','قوية جدًا'],['الاستخدام','مرة واحدة']];
+      } else if (id === 'sim'){
+        head = 'شريحة منسوخة — ' + who;
+        rows = [['IMSI','60201' + rnd(100000,999999)],['الشبكة','****'],['الرصيد',toAr(rnd(10,400)) + ' جنيه'],['الحالة','نشطة']];
+      } else {
+        head = 'حساب — ' + who;
+        rows = [['المستخدم','@' + pick(['user','ali','mona','omar']) + rnd(10,999)],['الباسورد','********'],['آخر دخول',GOV[rnd(0,GOV.length-1)]],['الحالة','مفتوح']];
+      }
+      var html = '<div class="nm">' + esc(head) + '</div>';
+      for (var i=0;i<rows.length;i++){
+        html += '<div class="row"><span>' + esc(rows[i][0]) + '</span><span>' + esc(rows[i][1]) + '</span></div>';
+      }
+      w.innerHTML = html;
+      return w;
+    },
+    term: function(id){
+      var w = mk('div','skterm');
+      var lines = (id === 'keylog')
+        ? ['[keylog] pass: ********', '[keylog] user@mail.com', '[keylog] search: *****', '[keylog] 6.4 KB captured']
+        : (id === 'dns' ? ['dns.cache -> 10.0.' + rnd(0,9) + '.1', 'poison ok: 3 entries', 'ttl: 300s', 'target: *****.local']
+          : ['$ decrypt --hash ' + rnd(100000,999999), 'rounds: ' + rnd(100,9000), 'plain: ********', 'status: cracked']);
+      for (var i=0;i<lines.length;i++){
+        var d = mk('div'); d.innerHTML = '<b>&gt;</b> ' + esc(lines[i]);
+        w.appendChild(d);
+      }
+      return w;
+    },
+    timeline: function(id){
+      var w = mk('div','sktl');
+      var steps = (id === 'links')
+        ? ['فحص الرابط: آمن ظاهريًا','تحويل مخفي: ٢','النطاق: مسجّل حديثًا','النتيجة: مشبوه']
+        : ['البحث عن ثغرة','تأكيد الثغرة','محاولة الاستغلال','الوصول للنظام'];
+      for (var i=0;i<steps.length;i++){
+        var d = mk('div');
+        d.innerHTML = '<b>' + (i === steps.length-1 ? '✅' : '▸') + '</b><span>' + esc(steps[i]) + '</span>';
+        w.appendChild(d);
+      }
+      return w;
+    },
+    finger: function(id){
+      var w = mk('div','skfing');
+      var svg = '<svg viewBox="0 0 74 86">';
+      for (var i=0;i<5;i++){
+        var rx = 26 - i*4.4, ry = 34 - i*4.6;
+        svg += '<ellipse cx="37" cy="44" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + tint(0.55 - i*0.07) + '" stroke-width="1.6"/>';
+      }
+      svg += '<line x1="8" y1="44" x2="66" y2="44" stroke="' + tint(0.9) + '" stroke-width="1.6"/></svg>';
+      var t = mk('div','ft');
+      t.innerHTML = 'بصمات مسجّلة: ' + toAr(rnd(1,3)) + '<br>المطابقة: <b>' + toAr(rnd(88,99)) + '٪</b><br>الحالة: <b>مقبولة</b>';
+      w.innerHTML = svg;
+      w.appendChild(t);
+      return w;
+    }
+  };
+
+  function renderSkin(id, title){
+    var box = document.getElementById('toolResult');
+    if (!box) return;
+    var key = String(id || '');
+    var skin = SKINOF[key] || SKINOF[key.split(' و')[0]] || 'term';
+    box.innerHTML = '';
+    var d = new Date();
+    var head = mk('div','skinttl');
+    head.innerHTML = '<span>' + esc(title || 'النتيجة') + '</span><span class="stamp">' +
+      two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()) + '</span>';
+    box.appendChild(head);
+    try { box.appendChild(SKINS[skin](key)); }
+    catch(e){ try { box.appendChild(SKINS.term(key)); } catch(e2){} }
+    box.classList.remove('hide');
+  }
+
+  /* ============ قسم الميزات (١٠٠٠٠ ميزة) ============ */
+  var FV = ['تحكم','مراقبة','أرشفة','تشفير','ترجمة','تحويل','ضغط','تسريع','نسخ احتياطي','جدولة',
+            'تنبيه','ربط','توليد','تحليل','بحث','فلترة','مزامنة','تقرير','حماية','استعادة'];
+  var FT = ['واتساب','تيليجرام','سناب','إنستجرام','فيسبوك','يوتيوب','خرائط','شبكة','واي فاي','حساب',
+            'موبايل','كاميرا','سيرفر','شريحة','رسايل','راوتر','بلوتوث','جهاز','موقع','تطبيق',
+            'بريد','ملفات','صور','بصمة','كلمة سر'];
+  var FM = ['فوري','تلقائي','سريع','صامت','ذكي','يدوي','خفي','متقدم','بسيط','شامل',
+            'مجدول','آمن','دقيق','خفيف','مزدوج','متوازي','دوري','مشفّر','محلي','احترافي'];
+
+  var FEATURES = null, featShown = 40, featResults = [], featCat = '';
+  var featCatsEl  = document.getElementById('featCats');
+  var featSearchEl= document.getElementById('featSearch');
+  var featListEl  = document.getElementById('featList');
+  var featCountEl = document.getElementById('featCount');
+  var featMoreEl  = document.getElementById('featMore');
+
+  function buildFeatures(n){
+    var out = [], seen = {}, count = 0;
+    for (var a=0;a<FV.length && count<n;a++){
+      for (var b=0;b<FT.length && count<n;b++){
+        for (var c=0;c<FM.length && count<n;c++){
+          var nm = FV[a] + ' ' + FT[b] + ' — ' + FM[c];
+          if (seen[nm]) continue;
+          seen[nm] = 1;
+          out.push({name: nm, t: FT[b], m: FM[c]});
+          count++;
+        }
+      }
+    }
+    return out;
+  }
+
+  function renderFeat(reset){
+    if (!FEATURES) FEATURES = buildFeatures(10000);
+    var q = (featSearchEl.value || '').trim();
+    featResults = FEATURES.filter(function(it){
+      if (featCat && it.t !== featCat) return false;
+      if (q && it.name.indexOf(q) < 0) return false;
+      return true;
+    });
+    if (reset) featShown = 40;
+    var n = Math.min(featShown, featResults.length);
+    var frag = document.createDocumentFragment();
+    for (var i=0;i<n;i++){
+      (function(item){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'catitem';
+        b.textContent = item.name;
+        b.addEventListener('click', function(){ openGeneric(item); });
+        frag.appendChild(b);
+      })(featResults[i]);
+    }
+    featListEl.innerHTML = '';
+    featListEl.appendChild(frag);
+    featCountEl.textContent = toAr(featResults.length) + ' ميزة';
+    if (n < featResults.length){
+      featMoreEl.style.display = 'block';
+      featMoreEl.textContent = 'عرض المزيد (' + toAr(Math.min(40, featResults.length - n)) + ')';
+    } else {
+      featMoreEl.style.display = 'none';
+    }
+  }
+
+  function buildFeatCats(){
+    var list = [''].concat(FT);
+    for (var i=0;i<list.length;i++){
+      (function(cat){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'catchip' + (featCat === cat ? ' on' : '');
+        b.textContent = cat ? cat : 'الكل';
+        b.addEventListener('click', function(){
+          featCat = cat;
+          var chips = featCatsEl.querySelectorAll('.catchip');
+          for (var k=0;k<chips.length;k++) chips[k].classList.remove('on');
+          b.classList.add('on');
+          renderFeat(true);
+          sfxClick();
+        });
+        featCatsEl.appendChild(b);
+      })(list[i]);
+    }
+  }
+
+  featSearchEl.addEventListener('input', function(){ renderFeat(true); });
+  featMoreEl.addEventListener('click', function(){
+    featShown += 40;
+    renderFeat(false);
+  });
+
+  /* ============ التقرير النهائي + صورة المشاركة ============ */
+  function finalReportText(){
+    var L = [];
+    L.push('تقرير العملية — هكر الملك ريان');
+    L.push('التاريخ: ' + new Date().toLocaleString('ar-EG'));
+    L.push('الهدف: ' + (rNum.textContent || '—'));
+    L.push('الاسم: ' + (rName.textContent || '—'));
+    L.push('المحافظة: ' + (rCity.textContent || '—'));
+    L.push('السيرفر: ' + (srvName.textContent || '—'));
+    L.push('IP: ' + (ipVal.textContent || '—'));
+    L.push('المسار: ' + (routeVal.textContent || '—'));
+    L.push('الأجهزة المتصلة: ' + (counters.c1 ? counters.c1.textContent : '—'));
+    L.push('الملفات المسحوبة: ' + (counters.c2 ? counters.c2.textContent : '—'));
+    L.push('الرسايل المعترضة: ' + (counters.c3 ? counters.c3.textContent : '—'));
+    L.push('كاميرات مفتوحة: ' + (counters.c4 ? counters.c4.textContent : '—'));
+    L.push('النتيجة: نجاح كامل ١٠٠٪');
+    L.push('مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد');
+    return L.join('\n');
+  }
+
+  function dl(blob, name){
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 1500);
+      return true;
+    } catch(e){ return false; }
+  }
+
+  function roundRect(c, x, y, w, h, r){
+    c.beginPath();
+    c.moveTo(x+r, y);
+    c.lineTo(x+w-r, y); c.quadraticCurveTo(x+w, y, x+w, y+r);
+    c.lineTo(x+w, y+h-r); c.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    c.lineTo(x+r, y+h); c.quadraticCurveTo(x, y+h, x, y+h-r);
+    c.lineTo(x, y+r); c.quadraticCurveTo(x, y, x+r, y);
+    c.closePath();
+  }
+
+  function sharePNG(){
+    var cv = document.getElementById('shareCv');
+    if (!cv) return;
+    var W = 720, H = 1280;
+    cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    var g = c.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#05060a'); g.addColorStop(.55,'#08170f'); g.addColorStop(1,'#05060a');
+    c.fillStyle = g; c.fillRect(0,0,W,H);
+
+    c.strokeStyle = tint(0.10); c.lineWidth = 1;
+    for (var x=0;x<W;x+=48){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+    for (var y=0;y<H;y+=48){ c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+
+    c.direction = 'rtl';
+    c.textAlign = 'right';
+    c.fillStyle = THC.main;
+    c.font = 'bold 46px Tahoma, Arial, sans-serif';
+    c.fillText('هكر الملك ريان', W-52, 108);
+    c.fillStyle = '#8fb0a1';
+    c.font = '24px Tahoma, Arial, sans-serif';
+    c.fillText('تقرير العملية — ١٠٠٪', W-52, 154);
+
+    c.fillStyle = 'rgba(6,12,10,.9)';
+    c.strokeStyle = tint(0.35);
+    c.lineWidth = 2;
+    roundRect(c, 44, 196, W-88, 860, 26);
+    c.fill(); c.stroke();
+
+    var lines = finalReportText().split('\n');
+    var yy = 262;
+    for (var i=0;i<lines.length;i++){
+      c.font = (i === 0 ? 'bold 30px' : '25px') + ' Tahoma, Arial, sans-serif';
+      c.fillStyle = i === 0 ? '#ffffff' : (i === lines.length-1 ? '#8fb0a1' : '#c9e6d8');
+      var txt = lines[i];
+      c.fillText(txt, W-76, yy);
+      yy += (i === 0 ? 56 : 46);
+    }
+
+    c.fillStyle = tint(0.16);
+    roundRect(c, 44, 1090, W-88, 120, 20); c.fill();
+    c.fillStyle = THC.main;
+    c.font = 'bold 34px Tahoma, Arial, sans-serif';
+    c.fillText('100%', W-72, 1148);
+    c.fillStyle = '#7d9a8c';
+    c.font = '21px Tahoma, Arial, sans-serif';
+    c.fillText('وكالة الريان جولد بلس — التقني محمد ياسر محمد', W-72, 1192);
+
+    var done = false;
+    try {
+      cv.toBlob(function(b){
+        if (!b) return;
+        try {
+          var file = new File([b], 'hacker-report.png', {type:'image/png'});
+          if (navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){
+            navigator.share({files:[file], title:'تقرير هكر الملك ريان'}).catch(function(){ dl(b, 'hacker-report.png'); });
+            return;
+          }
+        } catch(e){}
+        dl(b, 'hacker-report.png');
+      }, 'image/png');
+      done = true;
+    } catch(e){}
+    if (!done) flashBtn(document.getElementById('btnFinShare'), 'مش متاح');
+  }
+
+  /* ============ ربط أزرار الإضافات ============ */
+  var btnThemeEl = document.getElementById('btnTheme');
+  if (btnThemeEl) btnThemeEl.addEventListener('click', function(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    applyTheme(themeIdx + 1);
+  });
+
+  var histClearEl = document.getElementById('histClear');
+  if (histClearEl) histClearEl.addEventListener('click', function(){
+    HIST = []; saveHist(); renderHist(); sfxClick();
+  });
+
+  var btnFinRep = document.getElementById('btnFinRep');
+  if (btnFinRep) btnFinRep.addEventListener('click', function(){
+    var txt = finalReportText();
+    var ok = dl(new Blob([txt], {type:'text/plain;charset=utf-8'}), 'hacker-report.txt');
+    flashBtn(btnFinRep, ok ? 'اتحمّل ✅' : 'مش متاح');
+    addHist('تحميل التقرير');
+  });
+
+  var btnFinShare = document.getElementById('btnFinShare');
+  if (btnFinShare) btnFinShare.addEventListener('click', function(){
+    sharePNG();
+    flashBtn(btnFinShare, 'بنجهّز الصورة…');
+    addHist('مشاركة صورة التقرير');
+  });
+
+  (function initExtras(){
+    var saved = 0;
+    try { saved = parseInt(localStorage.getItem('hr_theme') || '0', 10) || 0; } catch(e){ saved = 0; }
+    applyTheme(saved, true);
+    loadHist();
+    buildFeatCats();
+    setTimeout(function(){ renderFeat(true); }, 900);
+  })();
 
   buildCats();
   setTimeout(function(){ renderCat(true); }, 350);
