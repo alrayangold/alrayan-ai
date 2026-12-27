@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060a">
 <title>هكر الملك ريان | الريان AI</title>
-<meta name="description" content="هكر الملك ريان: شاشة تحكم بستايل أفلام الهاكر — تيرمنال بيكتب لوحده، رادار سكان، شريط مراحل، تحذيرات وتأثيرات صوت.">
+<meta name="description" content="هكر الملك ريان: تجربة ترفيهية (هزار) بستايل أفلام الهاكر — تيرمنال بيكتب لوحده، رادار سكان، شريط مراحل، تحذيرات وتأثيرات صوت. مفيش أي اختراق حقيقي.">
 <meta name="robots" content="index,follow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060a'/%3E%3Cpath d='M20 26l-8 6 8 6M44 26l8 6-8 6M36 20l-8 24' stroke='%2339ff88' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -177,6 +177,14 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .toollog .red{color:#ff8fa3}
 .toollog .dim{color:#6f9b86}
 
+/* joke bar */
+.jokebar{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;
+  padding:7px 10px;border:1px solid rgba(246,198,91,.5);border-radius:12px;
+  background:linear-gradient(180deg,rgba(246,198,91,.16),rgba(246,198,91,.05));
+  color:var(--gold);font-size:12px;font-weight:700;line-height:1.5;
+  box-shadow:inset 0 0 0 1px rgba(246,198,91,.08)}
+.jokebar .e{font-size:13px;line-height:1;flex:0 0 auto}
+
 /* warning banner */
 .warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
   background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
@@ -258,6 +266,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
     <button class="mutebtn" id="btnMute" type="button" aria-label="كتم الصوت">🔊</button>
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
+
+  <div class="jokebar" role="note" id="jokeBar"><span class="e" aria-hidden="true">🎭</span><span>ده هزار بس — مفيش أي اختراق حقيقي</span></div>
 
   <div class="target" id="targetBar">
     <span class="tl">الهدف:</span>
