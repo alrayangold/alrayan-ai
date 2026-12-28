@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/hacker",
+      "destination": "/api/admin"
+    },
+    {
       "source": "/alrayan-vpn.apk",
       "destination": "/4-alrayan-vpn.apk"
     },
