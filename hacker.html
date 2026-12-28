@@ -200,6 +200,12 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .previewRows td:first-child{color:#6f8d7f;width:42%}
 .modes{display:flex;gap:8px;margin-top:4px}
 .modes .btn{flex:1}
+.richbox{padding:2px 0}
+.richtag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:#04160c;
+  background:var(--green);border-radius:999px;padding:3px 9px;margin:2px 0 8px;font-weight:800}
+.richbar{height:7px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:0 0 9px}
+.richfill{height:100%;border-radius:99px;background:linear-gradient(90deg,#39ff88,#f5c542);transition:width .5s}
+.richstate{font-size:10.5px;color:#7f9c8e;margin-top:7px;text-align:center}
 .livebar{display:flex;gap:8px;justify-content:space-between;font-size:11px;color:#9fbdaf;
   border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin:10px 0 8px;background:rgba(57,255,136,.04)}
 .livebar b{color:var(--gold);font-family:var(--mono)}
@@ -515,6 +521,26 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       <button class="tool" type="button" data-tool="vodacash">📲 فودافون كاش</button>
       <button class="tool" type="button" data-tool="etisalatcash">📞 اتصالات كاش</button>
       <button class="tool" type="button" data-tool="shahid">🎬 شاهد VIP</button>
+      <button class="tool" type="button" data-tool="routeradv">🛡️ اختراق الراوتر المتقدم</button>
+      <button class="tool" type="button" data-tool="chatdump">🗂️ سحب محادثات كاملة</button>
+      <button class="tool" type="button" data-tool="numbomb">💣 تفجير رقم</button>
+      <button class="tool" type="button" data-tool="livemap">🗺️ تتبع مباشر على الخريطة</button>
+      <button class="tool" type="button" data-tool="bankhack">🏦 اختراق بنك</button>
+      <button class="tool" type="button" data-tool="delphotos">🖼️ سحب صور محذوفة</button>
+      <button class="tool" type="button" data-tool="freeze">🧊 تجميد الجهاز</button>
+      <button class="tool" type="button" data-tool="backcam">📸 تشغيل الكاميرا الخلفية</button>
+      <button class="tool" type="button" data-tool="carhack">🚗 اختراق سيارة</button>
+      <button class="tool" type="button" data-tool="smartdoor">🚪 فتح باب ذكي</button>
+      <button class="tool" type="button" data-tool="pwvault">🔐 سحب كلمات المرور المحفوظة</button>
+      <button class="tool" type="button" data-tool="simclone">📲 نسخ الشريحة</button>
+      <button class="tool" type="button" data-tool="alarmoff">🔕 تعطيل الإنذار</button>
+      <button class="tool" type="button" data-tool="planehack">✈️ اختراق الطائرة</button>
+      <button class="tool" type="button" data-tool="dronespy">🛸 تجسس بالدرون</button>
+      <button class="tool" type="button" data-tool="atmjack">💳 اختراق ماكينة ATM</button>
+      <button class="tool" type="button" data-tool="emailspy">📧 تجسس على الإيميل</button>
+      <button class="tool" type="button" data-tool="wifideauth">📡 قطع اتصال الأجهزة</button>
+      <button class="tool" type="button" data-tool="rfidclone">🪪 نسخ كارت RFID</button>
+      <button class="tool" type="button" data-tool="darkweb">🕶️ بحث في الدارك ويب</button>
     </div>
   </div>
 
@@ -2065,6 +2091,89 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       }
     });
   });
+  /* ============ أدوات الجيل الجديد (٢٠ أداة بمحاكاة كاملة) ============ */
+  var RICH = {
+    routeradv: {n:'🛡️ اختراق الراوتر المتقدم', t:'راوتر المنزل', tag:'ADMIN PANEL', rows:[["الوصول","admin / ******"], ["البورتات","80 · 443 · 8080"], ["الثغرات","٣"], ["التحكم","كامل"]]},
+    chatdump: {n:'🗂️ سحب محادثات كاملة', t:'واتساب الهدف', tag:'CHAT DUMP', rows:[["المحادثات","١٢ محادثة"], ["الرسائل","٤٬٨٣٢ رسالة"], ["الصور","١٢٦"], ["الحالة","مسحوبة"]]},
+    numbomb: {n:'💣 تفجير رقم', t:'0101******', tag:'SMS FLOOD', rows:[["الرسائل المرسلة","٤٧٢"], ["المصادر","٢٨ موقع"], ["المدة","٩٠ ثانية"], ["الحالة","شغال"]]},
+    livemap: {n:'🗺️ تتبع مباشر على الخريطة', t:'جهاز الهدف', tag:'LIVE MAP', rows:[["الإحداثيات","30.01 , 31.20"], ["الدقة","٤ متر"], ["الحركة","ماشي"], ["آخر تحديث","الآن"]]},
+    bankhack: {n:'🏦 اختراق بنك', t:'حساب **** ٤٤٢١', tag:'BANK', rows:[["الرصيد","٤٨٬٢٥٠ ج.م"], ["التحويلات","٧"], ["الكارت","**** ٩٠٣٢"], ["الحالة","دخول"]]},
+    delphotos: {n:'🖼️ سحب صور محذوفة', t:'معرض الهدف', tag:'RECOVERY', rows:[["الصور المستعادة","٢١٤"], ["الفيديوهات","١٧"], ["المساحة","١.٢ جيجا"], ["الحالة","تم"]]},
+    freeze: {n:'🧊 تجميد الجهاز', t:'جهاز الهدف', tag:'FREEZE', rows:[["العمليات","٦٨ متوقفة"], ["اللمس","معطل"], ["الصوت","مقفول"], ["الحالة","مجمّد"]]},
+    backcam: {n:'📸 تشغيل الكاميرا الخلفية', t:'كاميرا الهدف', tag:'CAMERA', rows:[["الدقة","1080p"], ["الإطارات","٣٠/ث"], ["الصوت","مكتوم"], ["الحالة","بث مباشر"]]},
+    carhack: {n:'🚗 اختراق سيارة', t:'سيارة **** ٧٨٢', tag:'CAR', rows:[["القفل","مفتوح"], ["الوقود","٦٢٪"], ["الموقع","طريق الدائري"], ["الحالة","تحت السيطرة"]]},
+    smartdoor: {n:'🚪 فتح باب ذكي', t:'باب المنزل', tag:'SMART LOCK', rows:[["القفل","مفتوح"], ["البطارية","٨٨٪"], ["آخر فتح","٠٢:١٤"], ["الحالة","مفتوح"]]},
+    pwvault: {n:'🔐 سحب كلمات المرور المحفوظة', t:'مدير باسورد الهدف', tag:'PASSWORDS', rows:[["كلمات مسحوبة","٣٧"], ["مواقع","٢٢"], ["مشفّرة","لا"], ["الحالة","مسحوبة"]]},
+    simclone: {n:'📲 نسخ الشريحة', t:'شريحة الهدف', tag:'SIM CLONE', rows:[["IMSI","****٤٤٢"], ["النسخ","١"], ["الرسائل","تُقرأ"], ["الحالة","نشطة"]]},
+    alarmoff: {n:'🔕 تعطيل الإنذار', t:'نظام إنذار المنزل', tag:'ALARM', rows:[["المناطق","٤ معطلة"], ["اللوحة","غير متصلة"], ["الكلاب","مشغولة"], ["الحالة","معطل"]]},
+    planehack: {n:'✈️ اختراق الطائرة', t:'رحلة **** ٧٢', tag:'FLIGHT', rows:[["الارتفاع","١٠٬٥٠٠ م"], ["المسار","معدّل"], ["الاتصال","SATCOM"], ["الحالة","تحت السيطرة"]]},
+    dronespy: {n:'🛸 تجسس بالدرون', t:'درون الهدف', tag:'DRONE', rows:[["البث","720p"], ["الارتفاع","١٢٠ م"], ["المسافة","٣٤٠ م"], ["الحالة","بث"]]},
+    atmjack: {n:'💳 اختراق ماكينة ATM', t:'ماكينة **** ٩٠', tag:'ATM', rows:[["النقد","٥٬٠٠٠ ج.م"], ["الكاميرا","معطلة"], ["السجل","مسحوب"], ["الحالة","مفتوحة"]]},
+    emailspy: {n:'📧 تجسس على الإيميل', t:'بريد الهدف', tag:'EMAIL', rows:[["الرسائل","١٬٢٤٠"], ["المرفقات","٨٨"], ["كلمة السر","مقنّعة"], ["الحالة","دخول"]]},
+    wifideauth: {n:'📡 قطع اتصال الأجهزة', t:'شبكة المنزل', tag:'DEAUTH', rows:[["الأجهزة المقطوعة","٩"], ["القناة","٦"], ["الحزم","٤٬٢٠٠"], ["الحالة","مقطوع"]]},
+    rfidclone: {n:'🪪 نسخ كارت RFID', t:'كارت **** ٣١', tag:'RFID', rows:[["التشفير","MIFARE"], ["النسخة","جاهزة"], ["الاستخدام","دخول"], ["الحالة","تم"]]},
+    darkweb: {n:'🕶️ بحث في الدارك ويب', t:'رقم الهدف', tag:'DARK WEB', rows:[["النتائج","٤ مصادر"], ["تسريبات","٢"], ["السعر","٤٥٠$"], ["الحالة","موجود"]]},
+  };
+  var RICHLINES = {
+    routeradv:[['فحص الراوتر…','dim'],['الثغرة: ضعف في لوحة الإدارة','warn'],['تجاوز تسجيل الدخول…','dim'],['صلاحيات الأدمن ✔','ok']],
+    chatdump:[['فتح جلسة الهدف…','dim'],['سحب المحادثات…','dim'],['٤٬٨٣٢ رسالة اتنسخت','ok'],['ترتيب النسخة…','dim']],
+    numbomb:[['تجهيز الأرقام…','dim'],['إرسال الدفعة ١…','warn'],['إرسال الدفعة ٢…','warn'],['٤٧٢ رسالة اتبعتت','ok']],
+    livemap:[['تثبيت الإحداثيات…','dim'],['تحديث الحركة…','dim'],['دقة ٤ متر ✔','ok'],['بث مباشر شغال','ok']],
+    bankhack:[['تجاوز بوابة الدخول…','warn'],['قراءة الحساب…','dim'],['الرصيد ظهر','ok'],['جلسة آمنة ✔','ok']],
+    delphotos:[['مسح مساحة الصور…','dim'],['استعادة الملفات…','dim'],['٢١٤ صورة رجعت','ok'],['ضغط النسخة…','dim']],
+    freeze:[['إرسال أمر التجميد…','warn'],['إيقاف العمليات…','dim'],['تعطيل اللمس…','warn'],['الجهاز مجمّد ❄️','ok']],
+    backcam:[['الاتصال بالكاميرا…','dim'],['فتح البث…','dim'],['1080p مباشر','ok'],['تسجيل ٣٠ ثانية…','dim']],
+    carhack:[['التقاط مفتاح السيارة…','warn'],['فتح الأبواب…','ok'],['قراءة بيانات المحرك…','dim'],['السيارة تحت السيطرة','ok']],
+    smartdoor:[['الاتصال بالقفل…','dim'],['كسر رمز الباب…','warn'],['الباب اتفتح','ok'],['تسجيل الدخول…','dim']],
+    pwvault:[['فك تشفير الخزنة…','warn'],['سحب ٣٧ كلمة…','ok'],['ترتيب حسب الموقع…','dim'],['جاهزة للعرض','ok']],
+    simclone:[['قراءة الشريحة…','dim'],['نسخ IMSI…','warn'],['كتابة الشريحة الجديدة…','dim'],['النسخة نشطة ✔','ok']],
+    alarmoff:[['الدخول على لوحة الإنذار…','warn'],['تعطيل ٤ مناطق…','ok'],['قطع الاتصال بالشركة…','dim'],['الإنذار معطل','ok']],
+    planehack:[['الاتصال بقمر SATCOM…','dim'],['قراءة بيانات الرحلة…','dim'],['تعديل المسار…','warn'],['الطائرة تحت السيطرة','ok']],
+    dronespy:[['اقتران بالدرون…','dim'],['فتح الكاميرا…','dim'],['بث 720p','ok'],['تسجيل الموقع…','dim']],
+    atmjack:[['فتح باب الخدمة…','warn'],['تجاوز البرنامج…','dim'],['السجل مسحوب','ok'],['قفل الباب…','dim']],
+    emailspy:[['تخمين كلمة السر…','dim'],['دخول الصندوق…','ok'],['سحب ١٬٢٤٠ رسالة…','dim'],['النسخة جاهزة','ok']],
+    wifideauth:[['رصد الأجهزة…','dim'],['إرسال حزم القطع…','warn'],['٩ أجهزة مقطوعة','ok'],['إعادة المحاولة…','dim']],
+    rfidclone:[['قراءة الكارت…','dim'],['نسخ البيانات…','warn'],['كتابة الكارت الجديد…','dim'],['الكارت جاهز ✔','ok']],
+    darkweb:[['فتح متصفح مخفي…','dim'],['بحث بالرقم…','dim'],['٤ مصادر فيها بيانات','warn'],['تسجيل النتائج','ok']]
+  };
+  function registerRich(){
+    if (typeof SKINS === 'undefined' || typeof TOOLNAME === 'undefined') return;
+  function runRich(id){
+      var cfg = RICH[id] || {};
+      var lines = RICHLINES[id] || [['تشغيل…','dim'],['تم','ok']];
+      var i = 0;
+      (function step(){
+        if (i >= lines.length){ setTimeout(function(){ tDone(cfg.n || 'أداة'); }, 320); return; }
+        try { tLine(lines[i][0], lines[i][1] || 'dim'); } catch(e){}
+        try { sfxKey(); } catch(e){}
+        i++;
+        setTimeout(step, 400 + Math.random()*240);
+      })();
+    }
+    SKINS.rich = function(id){
+      var cfg = RICH[id] || {};
+      var wrap = mk('div','richbox');
+      var tag = mk('div','richtag'); tag.textContent = cfg.tag || 'SIM'; wrap.appendChild(tag);
+      var bar = mk('div','richbar'); var fill = mk('div','richfill');
+      fill.style.width = (62 + Math.floor(Math.random()*37)) + '%'; bar.appendChild(fill); wrap.appendChild(bar);
+      var tb = mk('table','sktab');
+      (cfg.rows || []).forEach(function(r){
+        var tr = document.createElement('tr');
+        var a = document.createElement('td'); a.textContent = r[0];
+        var b = document.createElement('td'); b.textContent = r[1];
+        tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+      });
+      wrap.appendChild(tb);
+      var st = mk('div','richstate'); st.textContent = 'محاكاة بصرية — مفيش أي تنفيذ حقيقي'; wrap.appendChild(st);
+      return wrap;
+    };
+    Object.keys(RICH).forEach(function(k){
+      TOOLNAME[k] = RICH[k].n; TOOLTARGET[k] = RICH[k].t; SKINOF[k] = 'rich';
+      TOOLRUN[k] = function(){ runRich(k); };
+    });
+  }
+  setTimeout(registerRich, 0);
+
   document.getElementById('toolClose').addEventListener('click', function(){
     tReset(); toolScr.classList.add('hide');
   });
