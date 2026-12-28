@@ -97,6 +97,24 @@
       <button type="button" data-min="43200">شهر</button>
       <button type="button" data-min="525600">سنة</button>
     </div>
+    <div class="row" style="margin-top:9px">
+      <div>
+        <label for="users">عدد المستخدمين</label>
+        <select id="users">
+          <option value="1" selected>مستخدم واحد</option>
+          <option value="2">٢ مستخدمين</option>
+          <option value="3">٣ مستخدمين</option>
+          <option value="5">٥ مستخدمين</option>
+          <option value="10">١٠ مستخدمين</option>
+          <option value="0">غير محدود</option>
+          <option value="free">رقم حر…</option>
+        </select>
+      </div>
+      <div class="amt hide" id="usersFreeWrap">
+        <label for="usersFree">العدد</label>
+        <input id="usersFree" type="number" min="1" value="4" inputmode="numeric">
+      </div>
+    </div>
     <button class="go" id="gen" type="button">ولّد الكود</button>
     <div class="out" id="out">
       <div class="code" id="codeVal">—</div>
@@ -182,7 +200,8 @@
       r.codes.forEach(function(c){
         var el = document.createElement('div'); el.className = 'item';
         var a = document.createElement('span'); a.className = 'c'; a.textContent = c.code;
-        var b = document.createElement('span'); b.className = 'd'; b.textContent = fmt(c.until);
+        var b = document.createElement('span'); b.className = 'd';
+        b.textContent = fmt(c.until) + ' · ' + (c.limit ? (ar(c.used) + '/' + ar(c.limit)) : 'غير محدود');
         var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '✕';
         x.addEventListener('click', function(){
           post({action:'hk_del', password:PW, code:c.code}).then(loadList);
@@ -192,12 +211,23 @@
     }).catch(function(){});
   }
 
+  function usersCount(){
+    var v = $('users').value;
+    if (v === 'free') return parseInt($('usersFree').value, 10) || 1;
+    return parseInt(v, 10) || 0;
+  }
+  function usersLabel(n){
+    if (!n) return 'غير محدود';
+    if (n === 1) return 'مستخدم واحد';
+    if (n === 2) return 'مستخدمين';
+    return ar(n) + ' مستخدمين';
+  }
   function gen(minutes){
     $('genHint').className = 'hint'; $('genHint').textContent = 'بنولّد…';
-    post({action:'hk_issue', password:PW, minutes:minutes}).then(function(r){
+    post({action:'hk_issue', password:PW, minutes:minutes, users:usersCount()}).then(function(r){
       if (r && r.ok){
         $('codeVal').textContent = r.code;
-        $('codeExp').textContent = 'صالح لحد ' + fmt(r.until) + ' (' + dur(r.minutes) + ')';
+        $('codeExp').textContent = 'صالح لحد ' + fmt(r.until) + ' (' + dur(r.minutes) + ') — ' + usersLabel(r.users);
         $('out').classList.add('on');
         $('genHint').className = 'hint ok'; $('genHint').textContent = 'اتولّد ✅';
         loadList();
@@ -212,6 +242,9 @@
     });
   }
 
+  $('users').addEventListener('change', function(){
+    $('usersFreeWrap').classList.toggle('hide', $('users').value !== 'free');
+  });
   $('go').addEventListener('click', login);
   $('pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') login(); });
 

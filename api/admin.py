@@ -911,6 +911,13 @@ def _hk_save(d):
     kv(["SET", HK_CFG, json.dumps(d, ensure_ascii=False)])
 
 
+def _hk_norm(v):
+    """الكود القديم كان رقم واحد (وقت الانتهاء). الجديد: {"u": حتى, "n": عدد المستخدمين, "c": المستخدم}."""
+    if isinstance(v, dict):
+        return {"u": int(v.get("u") or 0), "n": int(v.get("n") or 0), "c": int(v.get("c") or 0)}
+    return {"u": int(v or 0), "n": 0, "c": 0}
+
+
 def _hk_offset(ts):
     import calendar
     t = time.gmtime(ts + 7200)
@@ -955,12 +962,19 @@ def hacker_do(body, req):
         if hmac.compare_digest(_hk_hash(v).encode(), str(d["pw"]).encode()):
             return {"ok": True, "owner": True}
         raw = v.upper()
-        until = (d.get("codes") or {}).get(raw)
-        if until is not None:
-            until = int(until)
+        ent = (d.get("codes") or {}).get(raw)
+        if ent is not None:
+            e = _hk_norm(ent)
+            until, lim, used = e["u"], e["n"], e["c"]
             if until * 1000 <= int(time.time() * 1000):
                 return {"ok": False, "why": "expired", "until": until * 1000}
-            return {"ok": True, "owner": False, "until": until * 1000}
+            if lim and used >= lim:
+                return {"ok": False, "why": "used", "until": until * 1000, "left": 0}
+            e["c"] = used + 1
+            d["codes"][raw] = e
+            _hk_save(d)
+            return {"ok": True, "owner": False, "until": until * 1000,
+                    "left": (lim - e["c"]) if lim else None, "limit": lim or None}
         bump()
         return {"ok": False, "why": "tampered" if raw.startswith("ALR-") else "wrong"}
 
@@ -976,12 +990,18 @@ def hacker_do(body, req):
             minutes = 0
         if minutes <= 0 or minutes > HK_MAX_MIN:
             return {"ok": False, "why": "minutes"}
+        try:
+            users = int(body.get("users") or 0)
+        except Exception:
+            users = 0
+        if users < 0 or users > 10000:
+            users = 0
         code, until = _hk_code(minutes)
         now = int(time.time())
-        d["codes"] = {k: v for k, v in (d.get("codes") or {}).items() if int(v) > now - 86400}
-        d["codes"][code] = until
+        d["codes"] = {k: v for k, v in (d.get("codes") or {}).items() if _hk_norm(v)["u"] > now - 86400}
+        d["codes"][code] = {"u": until, "n": users, "c": 0}
         _hk_save(d)
-        return {"ok": True, "code": code, "until": until * 1000, "minutes": minutes}
+        return {"ok": True, "code": code, "until": until * 1000, "minutes": minutes, "users": users}
 
     if act == "pass":
         nxt = str(body.get("next") or "")
@@ -993,8 +1013,13 @@ def hacker_do(body, req):
 
     if act == "list":
         now = int(time.time())
-        items = sorted(([k, int(v)] for k, v in (d.get("codes") or {}).items() if int(v) > now), key=lambda x: x[1])
-        return {"ok": True, "codes": [{"code": k, "until": v * 1000} for k, v in items]}
+        rows = []
+        for k, v in (d.get("codes") or {}).items():
+            e = _hk_norm(v)
+            if e["u"] > now:
+                rows.append({"code": k, "until": e["u"] * 1000, "limit": e["n"], "used": e["c"]})
+        rows.sort(key=lambda x: x["until"])
+        return {"ok": True, "codes": rows}
 
     if act == "del":
         c = str(body.get("code") or "").strip().upper()

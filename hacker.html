@@ -2403,6 +2403,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
           lockHint.textContent = 'الكود ده انتهت مدته' + when + ' — اطلب كود جديد.';
         }
         else if (r && r.why === 'tampered') lockHint.textContent = 'الكود مش صحيح — استخدم الكود زي ما وصلك بالظبط.';
+        else if (r && r.why === 'used') lockHint.textContent = 'الكود ده خلص عدد المستخدمين بتاعه — اطلب كود جديد من صاحب الموقع.';
         else if (r && r.why === 'busy') lockHint.textContent = 'محاولات كتير — استنى ربع ساعة وجرّب تاني.';
         else lockHint.textContent = 'الكلمة أو الكود مش صح — جرّب تاني.';
         lockShake(); impactSoft(); sfxAlarm();
