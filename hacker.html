@@ -200,6 +200,10 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 .previewRows td:first-child{color:#6f8d7f;width:42%}
 .modes{display:flex;gap:8px;margin-top:4px}
 .modes .btn{flex:1}
+.livebar{display:flex;gap:8px;justify-content:space-between;font-size:11px;color:#9fbdaf;
+  border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin:10px 0 8px;background:rgba(57,255,136,.04)}
+.livebar b{color:var(--gold);font-family:var(--mono)}
+.histsearch{margin:6px 0 8px}
 .hiw{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 2px}
 .hit{display:flex;align-items:center;gap:6px;background:rgba(57,255,136,.05);border:1px solid var(--line);
   border-radius:10px;padding:7px 8px;font-size:11px;line-height:1.3;color:#bfe9d5;text-align:right}
@@ -395,6 +399,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <span class="sp"></span>
     <span class="ver" id="clock">00:00:00</span>
     <button class="themebtn" id="btnTheme" type="button" aria-label="تغيير الثيم">🎨 أخضر</button>
+    <button class="mutebtn" id="btnFull" type="button" aria-label="شاشة كاملة">⛶</button>
     <button class="mutebtn" id="btnMute" type="button" aria-label="كتم الصوت">🔊</button>
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
@@ -531,10 +536,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   <div class="histbox">
     <div class="histhead"><span>آخر العمليات</span><button id="histClear" type="button">مسح</button></div>
+    <input class="catsearch histsearch" id="histSearch" type="text" placeholder="ابحث في السجل…" aria-label="ابحث في السجل">
     <div class="histlist" id="histList"></div>
   </div>
 
   <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
+
+  <div class="livebar" id="liveBar">
+    <span>عمليات: <b id="stOps">٠</b></span>
+    <span>ضحايا: <b id="stVic">٠</b></span>
+    <span>دقة: <b id="stAcc">٩٧٪</b></span>
+  </div>
 
   <div class="btns">
     <button class="btn go" id="btnStart" type="button">▶ تجريبي</button>
@@ -1474,7 +1486,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   var repCopyBtn     = document.getElementById('repCopy');
   var repSaveBtn     = document.getElementById('repSave');
 
+  var OPS = 0, VIC = 0;
+  function liveTick(){
+    OPS++; VIC += 1 + Math.floor(Math.random()*3);
+    try {
+      document.getElementById('stOps').textContent = toAr(OPS);
+      document.getElementById('stVic').textContent = toAr(VIC);
+      document.getElementById('stAcc').textContent = toAr(96 + Math.floor(Math.random()*4)) + '٪';
+    } catch(e){}
+  }
   function tDone(title){
+    liveTick();
     var body = (toolLog.innerText || '').trim();
     try { renderSkin(curToolId, title); } catch(e){}
     toolReportText.textContent = title + '\n' + body;
@@ -2510,11 +2532,11 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (Object.prototype.toString.call(HIST) !== '[object Array]') HIST = [];
     renderHist();
   }
-  function saveHist(){ try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST.slice(0,10))); } catch(e){} }
+  function saveHist(){ try { localStorage.setItem(HIST_KEY, JSON.stringify(HIST.slice(0,60))); } catch(e){} }
   function addHist(title){
     if (!title) return;
     HIST.unshift({ t: String(title).slice(0,60), ts: Date.now() });
-    if (HIST.length > 10) HIST = HIST.slice(0,10);
+    if (HIST.length > 60) HIST = HIST.slice(0,60);
     saveHist(); renderHist();
   }
   function renderHist(){
@@ -2528,7 +2550,12 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       box.appendChild(e);
       return;
     }
+    var q = '';
+    try { q = (document.getElementById('histSearch').value || '').trim(); } catch(e){}
+    var shown = 0;
     for (var i=0;i<HIST.length;i++){
+      if (q && String(HIST[i].t || '').indexOf(q) < 0) continue;
+      shown++;
       var r = document.createElement('div'); r.className = 'histrow';
       var b = document.createElement('b'); b.textContent = HIST[i].t || '—';
       var sp = document.createElement('span');
@@ -2536,6 +2563,12 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       sp.textContent = two(d.getHours()) + ':' + two(d.getMinutes());
       r.appendChild(b); r.appendChild(sp);
       box.appendChild(r);
+    }
+    if (q && !shown){
+      var e2 = document.createElement('div');
+      e2.className = 'histempty';
+      e2.textContent = 'مفيش نتائج للبحث ده.';
+      box.appendChild(e2);
     }
   }
 
@@ -2964,7 +2997,21 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   }
 
   /* ============ ربط أزرار الإضافات ============ */
-  var btnThemeEl = document.getElementById('btnTheme');
+  var btnFullEl = document.getElementById('btnFull');
+  if (btnFullEl) btnFullEl.addEventListener('click', function(){
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen){
+        document.documentElement.requestFullscreen();
+        flashBtn(btnFullEl, '⛶ تمام');
+      } else if (document.exitFullscreen){
+        document.exitFullscreen();
+        flashBtn(btnFullEl, '⛶ خروج');
+      }
+    } catch(e){ flashBtn(btnFullEl, '⛶ مش متاح'); }
+  });
+  var histSearchEl = document.getElementById('histSearch');
+  if (histSearchEl) histSearchEl.addEventListener('input', renderHist);
+    var btnThemeEl = document.getElementById('btnTheme');
   if (btnThemeEl) btnThemeEl.addEventListener('click', function(){
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
