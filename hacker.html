@@ -49,6 +49,8 @@ body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
   display:flex;flex-direction:column;gap:1px;min-width:0}
 .net .nrow span{font-size:9.5px;color:#6f9b86}
 #srvName{direction:ltr;unicode-bidi:embed}
+.net .nrow.route{grid-column:1 / -1}
+.net .nrow.route b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5;font-size:11px}
 .net .nrow b{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:11.5px;color:var(--green);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .camsbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:6px 7px 7px}
 .camhead{display:flex;align-items:center;font-size:10px;color:#6f9b86;margin-bottom:4px}
@@ -413,7 +415,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
   </div>
 
-  <div class="demobar" id="demoBar"><span class="e" aria-hidden="true">🎭</span><span>تجريبي وهمي — مفيش أي تنفيذ حقيقي</span></div>
+  <div class="demobar" id="demoBar"><span>تجريبي وهمي — مفيش أي تنفيذ حقيقي</span></div>
 
   <div class="target" id="targetBar">
     <span class="tl">الهدف:</span>
@@ -451,7 +453,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="net">
     <div class="nrow"><span>سيرفر</span><b id="srvName">fra1-edge-07.alrayan.net</b></div>
     <div class="nrow"><span>IP</span><b id="ipVal" dir="ltr">10.42.7.19</b></div>
-    <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → فرانكفورت → أمستردام</b></div>
+    <div class="nrow route"><span>المسار</span><b id="routeVal">القاهرة → فرانكفورت → أمستردام</b></div>
     <div class="nrow"><span>الاتصال</span><b id="pingVal">مستقر · 24ms</b></div>
   </div>
 
@@ -878,9 +880,9 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     }catch(e){}
   }
 
-  function sfxClick(){ noiseHit(0.028, 1700 + Math.random()*1700, 1.6, 0.05); }
-  function sfxKey(){ noiseHit(0.02, 2600 + Math.random()*900, 2.2, 0.035); }
-  function sfxStage(){ tone(880,0.07,'square',0.05,0); tone(1320,0.09,'square',0.045,0.08); }
+  function sfxClick(){ noiseHit(0.014, 1800 + Math.random()*1600, 1.9, 0.038); }
+  function sfxKey(){ noiseHit(0.011, 2700 + Math.random()*900, 2.4, 0.028); }
+  function sfxStage(){ tone(880,0.05,'square',0.038,0); tone(1320,0.06,'square',0.034,0.06); }
   function sfxAlarm(){
     sweep(1050,340,0.30,'sawtooth',0.075,0);
     sweep(1050,340,0.30,'sawtooth',0.075,0.32);
