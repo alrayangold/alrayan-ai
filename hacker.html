@@ -14,11 +14,11 @@
   --green:#39ff88; --green2:#0f9d58; --dim:#7ef0b0;
   --gold:#f6c65b; --gold2:#c9962b;
   --red:#ff4d6d; --cyan:#39e6ff; --ink:#e8fff2;
-  --mono:"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono","DejaVu Sans Mono",Menlo,Consolas,"Courier New",monospace;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
-  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",system-ui,sans-serif;
+  font-family:"Segoe UI","Noto Naskh Arabic","Cairo",Tahoma,system-ui,sans-serif;
   -webkit-text-size-adjust:100%}
 body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
 #rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.45;pointer-events:none}
@@ -446,7 +446,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   </div>
 
   <div class="net">
-    <div class="nrow"><span>سيرفر</span><b id="srvName">srv-eu-04</b></div>
+    <div class="nrow"><span>سيرفر</span><b id="srvName">fra1-edge-07.alrayan.net</b></div>
     <div class="nrow"><span>IP</span><b id="ipVal" dir="ltr">10.42.7.19</b></div>
     <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → دبي</b></div>
   </div>
@@ -1150,7 +1150,10 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       logEl.scrollTop = logEl.scrollHeight;
       if (i % 2 === 0) sfxClick();
       if (i < text.length){
-        typeTimer = setTimeout(step, 22 + Math.random()*30);
+        var sp = 13 + Math.random()*46;
+        if (Math.random() < 0.07) sp += 70 + Math.random()*90;   /* وقفة قصيرة زي تيرمنال حقيقي */
+        else if (Math.random() < 0.12) sp = 8;                    /* اندفاع سريع */
+        typeTimer = setTimeout(step, sp);
       } else {
         d.classList.remove('typing');
         typeTimer = setTimeout(nextLine, 320 + Math.random()*380);
@@ -1874,7 +1877,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     typeNext();
   }
 
-  var DEVS = ['جهاز-01','موبايل-02','راوتر-رئيسي','لابتوب-03','تلفزيون-04','طابعة-05','تابلت-06','جهاز-07'];
+  var DEVS = ['Redmi Note 11','iPhone 13','Galaxy A14','Router TD-W8961N','IdeaPad 3','LG Smart TV',
+              'LaserJet M15','Galaxy Tab A8','Realme C11','Pixel 7a'];
   function runNetscan(){
     tLine('بنمسح الشبكة المحلية…', 'dim');
     var i = 0;
@@ -2696,7 +2700,12 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     return d;
   }
   var MASKED = ['م*** ا***','ط*** م***','ك*** ا***','س*** ح***','ن*** ع***','ه*** ص***','ر*** ي***'];
-  var GOV = ['القاهرة','الجيزة','الإسكندرية','الدقهلية','الشرقية','أسيوط','سوهاج','المنوفية','بورسعيد','أسوان'];
+  var CITIES = [['القاهرة',30.0444,31.2357],['الجيزة',30.0131,31.2089],['الإسكندرية',31.2001,29.9187],
+    ['المنصورة',31.0409,31.3785],['طنطا',30.7865,31.0004],['الزقازيق',30.5877,31.5020],['أسيوط',27.1809,31.1837],
+    ['سوهاج',26.5591,31.6957],['بورسعيد',31.2653,32.3019],['أسوان',24.0889,32.8998],['الإسماعيلية',30.5965,32.2715],
+    ['المنيا',28.1099,30.7503],['بني سويف',29.0661,31.0994],['دمياط',31.4165,31.8133],['الفيوم',29.3084,30.8428],
+    ['الأقصر',25.6872,32.6396],['شبين الكوم',30.5543,31.0078],['قنا',26.1551,32.7160]];
+  var GOV = CITIES.map(function(c){ return c[0]; });
 
   var SKINOF = {
     ports:'table', pass:'gauge', geo:'map', cam:'gallery', files:'files', wifi:'bars',
@@ -2750,7 +2759,9 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     },
     map: function(id){
       var w = mk('div','skmap');
-      var lat = (30 + Math.random()).toFixed(4), lon = (31 + Math.random()).toFixed(4);
+      var c = CITIES[rnd(0, CITIES.length-1)];
+      var lat = (c[1] + (Math.random()-0.5)*0.06).toFixed(4), lon = (c[2] + (Math.random()-0.5)*0.06).toFixed(4);
+      var city = c[0];
       var svg = '<svg viewBox="0 0 320 118" preserveAspectRatio="none">';
       for (var x=0;x<=320;x+=40) svg += '<line x1="'+x+'" y1="0" x2="'+x+'" y2="118" stroke="' + tint(0.10) + '" stroke-width="1"/>';
       for (var y=0;y<=118;y+=30) svg += '<line x1="0" y1="'+y+'" x2="320" y2="'+y+'" stroke="' + tint(0.10) + '" stroke-width="1"/>';
@@ -2762,7 +2773,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       var cap = mk('div','gtxt');
       cap.style.marginTop = '5px';
       var label = (id === 'cargps') ? 'مسار العربية' : (id === 'nums' ? 'برج الإرسال' : 'موقع الهدف');
-      cap.innerHTML = label + ': ' + GOV[rnd(0,GOV.length-1)] + '<br><span style="direction:ltr;display:inline-block">' + lat + ', ' + lon + '</span> · دقة ' + toAr(rnd(3,25)) + ' متر';
+      cap.innerHTML = label + ': ' + city + ' — ' + (id === 'cargps' ? 'طريق الدائري' : 'الحي السابع') + '<br><span style="direction:ltr;display:inline-block">' + lat + ', ' + lon + '</span> · دقة ' + toAr(rnd(3,25)) + ' متر';
       var box = mk('div'); box.appendChild(w); box.appendChild(cap);
       return box;
     },
