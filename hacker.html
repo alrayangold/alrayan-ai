@@ -1418,6 +1418,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
                     wallet:'حساب', instapay:'حساب', vodacash:'حساب', etisalatcash:'حساب', shahid:'حساب'};
 
   function openPreview(name, target, method){
+    try { liveTick(); } catch(e){}
     initAudio();
     if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
     tReset();
@@ -3074,6 +3075,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     wasUnlocked = now;
   }
   setInterval(checkExpiry, 30000);
+  setInterval(function(){ try { if (running) liveTick(); } catch(e){} }, 3000);
 
   (function initExtras(){
     var saved = 0;
