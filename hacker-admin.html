@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#050807">
+<title>لوحة الاشتراكات — الريان جولد بلس</title>
+<style>
+  :root{
+    --bg:#050807; --panel:#0a1210; --line:rgba(57,255,136,.16); --ink:#dff7ea;
+    --gold:#f5c542; --green:#39ff88; --red:#ff5a5a; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;min-height:100%}
+  body{padding:14px 12px 40px;max-width:420px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{font-size:12px;color:#8fb3a5;margin:0 0 14px;line-height:1.6}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:12px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4) inset}
+  .card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+  .card h2 .tag{margin-inline-start:auto;font-size:10px;color:var(--gold);border:1px solid rgba(245,197,66,.35);
+    border-radius:999px;padding:2px 8px;font-weight:600}
+  label{display:block;font-size:11px;color:#9fbdaf;margin:0 0 5px}
+  input,select{width:100%;background:#06100d;color:var(--ink);border:1px solid var(--line);border-radius:11px;
+    padding:11px 12px;font-size:14px;font-family:inherit;outline:none}
+  input[dir=ltr]{font-family:var(--mono);letter-spacing:.5px}
+  input:focus,select:focus{border-color:rgba(57,255,136,.5)}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .row > div{flex:1}
+  .row .amt{flex:0 0 88px}
+  button{font-family:inherit;font-size:13px;font-weight:700;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--ink);padding:11px 12px;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  .go{background:linear-gradient(180deg,#39ff88,#12b862);color:#04150c;border:none;width:100%;margin-top:10px;
+    box-shadow:0 6px 18px rgba(57,255,136,.18)}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quick button{flex:1 1 auto;font-size:11.5px;padding:8px 6px;color:#bfe9d5}
+  .out{margin-top:11px;border-top:1px dashed rgba(57,255,136,.18);padding-top:11px;display:none}
+  .out.on{display:block}
+  .code{font-family:var(--mono);font-size:16px;letter-spacing:2px;color:var(--gold);direction:ltr;text-align:center;
+    padding:11px;border:1px dashed rgba(245,197,66,.4);border-radius:11px;background:rgba(245,197,66,.05);word-break:break-all}
+  .exp{font-size:11.5px;color:#9fbdaf;text-align:center;margin:8px 0}
+  .hint{font-size:11.5px;color:#7fa596;margin:8px 0 0;line-height:1.6;min-height:16px}
+  .hint.bad{color:var(--red)}
+  .hint.ok{color:var(--green)}
+  .list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto}
+  .item{display:flex;align-items:center;gap:8px;background:#06100d;border:1px solid var(--line);border-radius:10px;padding:8px 9px}
+  .item .c{font-family:var(--mono);font-size:11.5px;color:var(--gold);direction:ltr;flex:1;word-break:break-all}
+  .item .d{font-size:10.5px;color:#8fb3a5;flex:0 0 auto}
+  .item .x{border:none;background:transparent;color:#ff7a7a;font-size:15px;padding:2px 5px}
+  .empty{font-size:11.5px;color:#7fa596;text-align:center;padding:8px 0}
+  .foot{font-size:10.5px;color:#5f7f72;text-align:center;margin-top:16px;line-height:1.7}
+  .hide{display:none!important}
+  .lockico{font-size:38px;text-align:center;margin:8px 0 4px}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="card">
+    <div class="lockico">🔒</div>
+    <h1 style="text-align:center">لوحة الاشتراكات</h1>
+    <p class="sub" style="text-align:center">الصفحة دي لصاحب الموقع بس — اكتب الباسورد.</p>
+    <label for="pw">الباسورد</label>
+    <input id="pw" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="••••••••">
+    <button class="go" id="go" type="button">🔓 دخول</button>
+    <p class="hint" id="gateHint"></p>
+  </div>
+</div>
+
+<div id="panel" class="hide">
+  <h1>لوحة الاشتراكات</h1>
+  <p class="sub">توليد أكواد الاشتراك وتغيير باسورد الموقع — التغيير بيتطبق على كل الأجهزة.</p>
+
+  <div class="card">
+    <h2>🎟️ توليد كود اشتراك <span class="tag">جديد</span></h2>
+    <div class="row">
+      <div class="amt">
+        <label for="amt">المدة</label>
+        <input id="amt" type="number" min="1" value="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="unit">الوحدة</label>
+        <select id="unit">
+          <option value="1">دقيقة</option>
+          <option value="60" selected>ساعة</option>
+          <option value="1440">يوم</option>
+        </select>
+      </div>
+    </div>
+    <div class="quick">
+      <button type="button" data-min="60">ساعة</button>
+      <button type="button" data-min="1440">يوم</button>
+      <button type="button" data-min="10080">أسبوع</button>
+      <button type="button" data-min="43200">شهر</button>
+      <button type="button" data-min="525600">سنة</button>
+    </div>
+    <button class="go" id="gen" type="button">ولّد الكود</button>
+    <div class="out" id="out">
+      <div class="code" id="codeVal">—</div>
+      <div class="exp" id="codeExp">—</div>
+      <button type="button" id="copy" style="width:100%">📋 نسخ الكود</button>
+    </div>
+    <p class="hint" id="genHint"></p>
+  </div>
+
+  <div class="card">
+    <h2>📋 الأكواد الشغالة <span class="tag" id="cnt">0</span></h2>
+    <div class="list" id="list"><div class="empty">مفيش أكواد شغالة دلوقتي.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🔑 تغيير الباسورد</h2>
+    <label for="np">الباسورد الجديد</label>
+    <input id="np" type="password" dir="ltr" autocomplete="new-password" placeholder="4 حروف على الأقل">
+    <label for="np2" style="margin-top:9px">تأكيد الباسورد</label>
+    <input id="np2" type="password" dir="ltr" autocomplete="new-password" placeholder="اكتبه تاني">
+    <button class="go" id="savePw" type="button">💾 حفظ الباسورد</button>
+    <p class="hint" id="pwHint">بعد الحفظ، الباسورد القديم مش هيفتح الموقع ولا اللوحة.</p>
+  </div>
+
+  <p class="foot">وكالة الريان جولد بلس — التقني محمد ياسر محمد<br>اللينك ده مش مربوط من أي صفحة في الموقع.</p>
+</div>
+
+<script>
+(function(){
+  var API = '/api/hacker';
+  var PW = '';
+  function $(id){ return document.getElementById(id); }
+  function post(body){
+    return fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, cache:'no-store',
+      body: JSON.stringify(body)}).then(function(r){ return r.json(); });
+  }
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function p2(n){ return (n<10?'0':'') + n; }
+  function fmt(ms){
+    var d = new Date(ms);
+    return ar(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + ar(d.getFullYear()) + ' — ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function dur(min){
+    if (min < 60) return ar(min) + ' دقيقة';
+    if (min < 1440) return ar(Math.round(min/60)) + ' ساعة';
+    if (min < 43200) return ar(Math.round(min/1440)) + ' يوم';
+    if (min < 525600) return ar(Math.round(min/43200)) + ' شهر';
+    return ar(Math.round(min/525600)) + ' سنة';
+  }
+
+  function login(){
+    var v = ($('pw').value || '').trim();
+    if (!v){ $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'اكتب الباسورد الأول.'; return; }
+    $('gateHint').className = 'hint'; $('gateHint').textContent = 'بنتحقق…';
+    post({action:'auth', value:v}).then(function(r){
+      if (r && r.ok && r.owner){
+        PW = v;
+        $('gate').classList.add('hide');
+        $('panel').classList.remove('hide');
+        $('gateHint').textContent = '';
+        loadList();
+      } else if (r && r.why === 'busy'){
+        $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'محاولات كتير — استنى ربع ساعة وجرّب.';
+      } else {
+        $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'الباسورد مش صح.';
+      }
+    }).catch(function(){
+      $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'مفيش اتصال بالسيرفر — جرّب تاني.';
+    });
+  }
+
+  function loadList(){
+    post({action:'list', password:PW}).then(function(r){
+      if (!r || !r.ok){
+        if (r && r.why === 'auth'){ $('panel').classList.add('hide'); $('gate').classList.remove('hide');
+          $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'الباسورد اتغير — ادخل بالجديد.'; }
+        return;
+      }
+      var box = $('list'); box.innerHTML = '';
+      $('cnt').textContent = ar(r.codes.length);
+      if (!r.codes.length){ box.innerHTML = '<div class="empty">مفيش أكواد شغالة دلوقتي.</div>'; return; }
+      r.codes.forEach(function(c){
+        var el = document.createElement('div'); el.className = 'item';
+        var a = document.createElement('span'); a.className = 'c'; a.textContent = c.code;
+        var b = document.createElement('span'); b.className = 'd'; b.textContent = fmt(c.until);
+        var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '✕';
+        x.addEventListener('click', function(){
+          post({action:'del', password:PW, code:c.code}).then(loadList);
+        });
+        el.appendChild(a); el.appendChild(b); el.appendChild(x); box.appendChild(el);
+      });
+    }).catch(function(){});
+  }
+
+  function gen(minutes){
+    $('genHint').className = 'hint'; $('genHint').textContent = 'بنولّد…';
+    post({action:'issue', password:PW, minutes:minutes}).then(function(r){
+      if (r && r.ok){
+        $('codeVal').textContent = r.code;
+        $('codeExp').textContent = 'صالح لحد ' + fmt(r.until) + ' (' + dur(r.minutes) + ')';
+        $('out').classList.add('on');
+        $('genHint').className = 'hint ok'; $('genHint').textContent = 'اتولّد ✅';
+        loadList();
+      } else if (r && r.why === 'auth'){
+        $('panel').classList.add('hide'); $('gate').classList.remove('hide');
+        $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'الباسورد اتغير — ادخل بالجديد.';
+      } else {
+        $('genHint').className = 'hint bad'; $('genHint').textContent = 'مش عارف أولّد — جرّب تاني.';
+      }
+    }).catch(function(){
+      $('genHint').className = 'hint bad'; $('genHint').textContent = 'مفيش اتصال بالسيرفر.';
+    });
+  }
+
+  $('go').addEventListener('click', login);
+  $('pw').addEventListener('keydown', function(e){ if (e.key === 'Enter') login(); });
+
+  $('gen').addEventListener('click', function(){
+    var amt = parseInt($('amt').value, 10) || 1;
+    var unit = parseInt($('unit').value, 10) || 60;
+    gen(amt * unit);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.quick button'), function(b){
+    b.addEventListener('click', function(){
+      var m = parseInt(b.getAttribute('data-min'), 10) || 60;
+      if (m % 1440 === 0 && m >= 1440){ $('amt').value = String(m/1440); $('unit').value = '1440'; }
+      else if (m % 60 === 0){ $('amt').value = String(m/60); $('unit').value = '60'; }
+      else { $('amt').value = String(m); $('unit').value = '1'; }
+      gen(m);
+    });
+  });
+
+  $('copy').addEventListener('click', function(){
+    var t = $('codeVal').textContent || '';
+    function fb(){
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); $('genHint').className = 'hint ok'; $('genHint').textContent = 'اتنسخ ✅'; }
+      catch(e){ $('genHint').className = 'hint bad'; $('genHint').textContent = 'النسخ مش متاح — اكتبه بإيدك.'; }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ $('genHint').className = 'hint ok'; $('genHint').textContent = 'اتنسخ ✅'; }, fb);
+    } else fb();
+  });
+
+  $('savePw').addEventListener('click', function(){
+    var a = $('np').value || '', b = $('np2').value || '';
+    if (a.length < 4){ $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'الباسورد ٤ حروف على الأقل.'; return; }
+    if (a !== b){ $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'التأكيد مش مطابق.'; return; }
+    $('pwHint').className = 'hint'; $('pwHint').textContent = 'بنحفظ…';
+    post({action:'pass', password:PW, next:a}).then(function(r){
+      if (r && r.ok){
+        PW = a;
+        $('np').value = ''; $('np2').value = '';
+        $('pwHint').className = 'hint ok';
+        $('pwHint').textContent = 'اتحفظ ✅ — الباسورد الجديد شغال على الموقع كله من دلوقتي.';
+      } else if (r && r.why === 'short'){
+        $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'الباسورد قصير أوي.';
+      } else {
+        $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'مش اتحفظ — جرّب تاني.';
+      }
+    }).catch(function(){
+      $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'مفيش اتصال بالسيرفر.';
+    });
+  });
+})();
+</script>
+</body>
+</html>
