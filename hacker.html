@@ -1062,12 +1062,14 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     return '192.168.' + rnd(0,255) + '.' + rnd(1,254);
   }
   function fakeServer(){
-    var zone = pick(['eu','us','me','as','af']);
-    var kind = pick(['srv','node','relay','gw','edge']);
-    return kind + '-' + zone + '-' + (rnd(1,9) < 10 ? '0' : '') + rnd(1,49);
+    var dc = pick(['fra1','ams3','lon1','iad1','dxb2','cai1','cdg1','mxp1']);
+    var kind = pick(['edge','node','relay','gw','core']);
+    return dc + '-' + kind + '-' + (rnd(1,9)) + rnd(0,9) + '.alrayan.net';
   }
   function fakeRoute(){
-    return '→ ' + pick(CITY);
+    var hops = ['فرانكفورت','أمستردام','لندن','باريس','دبي','ميلانو','مدريد'];
+    var a = hops[rnd(0,hops.length-1)], b = hops[rnd(0,hops.length-1)];
+    return 'القاهرة → ' + a + (b === a ? '' : ' → ' + b);
   }
   function updateNet(){
     srvName.textContent  = fakeServer();
@@ -1227,7 +1229,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     void warnEl.offsetWidth;      /* إعادة تشغيل الأنيميشن */
     warnEl.classList.add('on');
     sfxAlarm();
-    addLine('تحذير: ' + warnTxt.textContent, 'warn', false);
+    addLine(String(warnTxt.textContent || '').replace(/^تحذير:\s*/, 'تحذير: '), 'warn', false);
   }
 
   /* ============ الساعة ============ */
