@@ -448,7 +448,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="net">
     <div class="nrow"><span>سيرفر</span><b id="srvName">fra1-edge-07.alrayan.net</b></div>
     <div class="nrow"><span>IP</span><b id="ipVal" dir="ltr">10.42.7.19</b></div>
-    <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → دبي</b></div>
+    <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → فرانكفورت → أمستردام</b></div>
+    <div class="nrow"><span>الاتصال</span><b id="pingVal">مستقر · 24ms</b></div>
   </div>
 
   <div class="camsbox">
@@ -1332,7 +1333,8 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
       if (p !== lastPct){
         lastPct = p;
         riseSet(progress);
-        fillEl.style.width = progress.toFixed(1) + '%';
+        var jit = Math.min(100, Math.max(0, progress + (Math.random()-0.5)*1.8));
+        fillEl.style.width = jit.toFixed(1) + '%';
         pctEl.textContent = toAr(p) + '٪';
       }
       if (progress >= 100){ finish(); return; }
@@ -2626,6 +2628,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     sfxGlitch();
   }
   function impactSoft(){
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){}
     var w = document.querySelector('.wrap');
     if (w){
       w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
@@ -3195,6 +3198,17 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     wasUnlocked = now;
   }
   setInterval(checkExpiry, 30000);
+  (function netPulse(){
+    function tick(){
+      var el = document.getElementById('pingVal');
+      if (el){
+        var ms = 18 + Math.floor(Math.random()*34);
+        el.textContent = (ms > 45 ? 'بطيء · ' : 'مستقر · ') + ms + 'ms';
+        el.style.color = ms > 45 ? '#ffcf6b' : '';
+      }
+    }
+    tick(); setInterval(tick, 4000);
+  })();
   setInterval(function(){ try { if (running) liveTick(); } catch(e){} }, 3000);
 
   (function initExtras(){
