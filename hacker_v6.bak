@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>هكر الملك ريان | الريان AI</title>
+<meta name="description" content="هكر الملك ريان: شاشة تحكم بستايل أفلام الهاكر — تيرمنال بيكتب لوحده، رادار سكان، شريط مراحل، تحذيرات وتأثيرات صوت.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305060a'/%3E%3Cpath d='M20 26l-8 6 8 6M44 26l8 6-8 6M36 20l-8 24' stroke='%2339ff88' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#05060a; --panel:#0a0f14; --line:#123024;
+  --green:#39ff88; --green2:#0f9d58; --dim:#7ef0b0;
+  --gold:#f6c65b; --gold2:#c9962b;
+  --red:#ff4d6d; --cyan:#39e6ff; --ink:#e8fff2;
+  --mono:"Courier New",Courier,ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.45;pointer-events:none}
+#vign{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(6,12,10,0) 0%,rgba(3,5,7,.55) 72%,rgba(2,3,5,.9) 100%)}
+#scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.10;
+  background:repeating-linear-gradient(180deg,rgba(57,255,136,.55) 0 1px,transparent 1px 3px)}
+.wrap{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+  width:100%;max-width:560px;margin:0 auto;padding:8px 10px 10px;gap:8px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);
+  border-radius:12px;background:linear-gradient(180deg,rgba(9,16,13,.92),rgba(5,8,7,.9))}
+.top .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);
+  animation:blink 1.1s steps(2,end) infinite;flex:0 0 auto}
+@keyframes blink{50%{opacity:.15}}
+.top .name{font-family:var(--mono);font-size:11.5px;color:var(--green);letter-spacing:.4px;white-space:nowrap}
+.top .name b{color:#fff;font-weight:700}
+.top .sp{flex:1}
+.top .ver{font-family:var(--mono);font-size:10.5px;color:#6d8f7f;white-space:nowrap}
+
+/* mute + net + cams */
+.mutebtn{width:26px;height:26px;flex:0 0 auto;border-radius:8px;border:1px solid #1d4a35;background:rgba(10,22,17,.9);
+  color:#9fe9c4;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.mutebtn:active{transform:scale(.94)}
+.net{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.net .nrow{border:1px solid var(--line);border-radius:10px;background:rgba(8,15,12,.9);padding:5px 7px;
+  display:flex;flex-direction:column;gap:1px;min-width:0}
+.net .nrow span{font-size:9.5px;color:#6f9b86}
+.net .nrow b{font-family:var(--mono);font-size:11px;color:var(--green);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camsbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:6px 7px 7px}
+.camhead{display:flex;align-items:center;font-size:10px;color:#6f9b86;margin-bottom:4px}
+.camhead .cnum{margin-inline-start:auto;color:#8fb8a5;font-family:var(--mono)}
+#cams{display:block;width:100%;height:auto;border-radius:8px;background:#04100a}
+
+/* target strip */
+.target{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(180deg,rgba(10,20,15,.92),rgba(5,9,7,.94));font-family:var(--mono);font-size:11.5px}
+.target .tl{color:#6f9b86}
+.target .tv{color:var(--green);font-weight:700;letter-spacing:.6px;direction:ltr;unicode-bidi:embed}
+.target .ts{margin-inline-start:auto;color:#8fb8a5;font-size:10.5px}
+.target.ready{border-color:rgba(57,255,136,.45);box-shadow:0 0 14px rgba(57,255,136,.10)}
+
+/* terminal */
+.term{position:relative;flex:0 0 auto;height:clamp(110px,22vh,190px);border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,rgba(6,14,10,.94),rgba(4,8,6,.96));overflow:hidden;display:flex;flex-direction:column}
+.term .head{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);
+  background:rgba(10,20,15,.7);font-family:var(--mono);font-size:10.5px;color:#6f9b86;flex:0 0 auto}
+.term .head i{width:7px;height:7px;border-radius:50%;background:#2f6b4c;display:inline-block}
+.term .head i.r{background:#8a2438}.term .head i.y{background:#8a6f24}.term .head i.g{background:#247a48}
+.term .body{flex:1;overflow-y:auto;padding:8px 10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.85;
+  scrollbar-width:thin;scrollbar-color:#1d4a35 transparent;text-align:right;direction:rtl}
+.term .body::-webkit-scrollbar{width:5px}
+.term .body::-webkit-scrollbar-thumb{background:#1d4a35;border-radius:9px}
+.ln{color:var(--dim);word-break:break-word;animation:fadein .12s ease both}
+.ln .pfx{color:var(--green2);margin-left:4px}
+.ln.warn{color:#ff8fa3}
+.ln.warn .pfx{color:#a83248}
+.ln.ok{color:#b9ffd6}
+.ln.typing::after{content:"▌";color:var(--green);animation:blink .9s steps(2,end) infinite;margin-right:2px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* progress */
+.prog{border:1px solid var(--line);border-radius:14px;padding:9px 11px 10px;
+  background:linear-gradient(180deg,rgba(10,18,14,.94),rgba(5,9,7,.96))}
+.prog .row{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.prog .lbl{font-size:12.5px;color:#a9c6b7;font-weight:700}
+.prog .pct{margin-inline-start:auto;font-family:var(--mono);font-size:13px;color:var(--green);font-weight:700}
+.bar{position:relative;height:12px;border-radius:999px;background:#0b1a13;border:1px solid #1a4432;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#0f9d58,#39ff88 60%,#b6ffd4);
+  box-shadow:0 0 12px rgba(57,255,136,.55);transition:width .18s linear}
+.bar .stripes{position:absolute;inset:0;opacity:.28;
+  background:repeating-linear-gradient(115deg,rgba(0,0,0,.55) 0 6px,transparent 6px 14px);
+  animation:slide 1s linear infinite}
+@keyframes slide{to{transform:translateX(-28px)}}
+.stage{margin-top:7px;font-size:12.5px;color:#cdeede;min-height:18px;line-height:1.5}
+
+/* radar + chips */
+.mid{display:flex;gap:8px;align-items:stretch}
+.radar-box{flex:0 0 auto;width:140px;height:140px;border:1px solid var(--line);border-radius:14px;
+  background:radial-gradient(circle at 50% 50%,rgba(10,32,22,.9),rgba(4,9,7,.98));
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#radar{width:128px;height:128px;display:block}
+.radar-box .tag{position:absolute;top:4px;right:6px;font-family:var(--mono);font-size:9px;color:#5f8a76}
+.chips{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:stretch}
+.chip{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:rgba(8,15,12,.9);
+  display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:0}
+.chip span{font-size:10.5px;color:#7fa595;line-height:1.2}
+.chip b{font-family:var(--mono);font-size:14px;color:var(--green);font-weight:700;line-height:1.2}
+
+/* tools grid */
+.toolsbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:7px 8px 8px}
+.thead{display:flex;align-items:center;gap:6px;font-size:11px;color:#8fb8a5;margin-bottom:6px;font-weight:700}
+.thead .thint{margin-inline-start:auto;font-size:9.5px;color:#5f8a76;font-weight:400}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{min-height:44px;border-radius:10px;border:1px solid #1a4432;background:linear-gradient(180deg,#0f2018,#08120d);
+  color:#b9ffd6;font-family:inherit;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:6px 8px;cursor:pointer}
+.tool:active{transform:scale(.98)}
+.tool.wide{grid-column:1 / -1}
+
+/* catalog */
+.catbox{border:1px solid var(--line);border-radius:12px;background:rgba(6,13,10,.92);padding:7px 8px 8px}
+.cathead{display:flex;align-items:center;gap:6px;font-size:11px;color:#8fb8a5;margin-bottom:6px;font-weight:700}
+.cathead .cnum{margin-inline-start:auto;font-size:10px;color:#7ef0b0;font-family:var(--mono)}
+.catsearch{width:100%;min-height:38px;border-radius:9px;border:1px solid #1a4432;background:#06110c;color:#d9ffe9;
+  font-family:inherit;font-size:12.5px;padding:4px 10px;outline:none;margin-bottom:6px}
+.catsearch:focus{border-color:rgba(57,255,136,.6)}
+.catlist{display:grid;gap:4px;max-height:230px;overflow-y:auto}
+.catitem{text-align:right;min-height:34px;border-radius:8px;border:1px solid #173a2a;background:rgba(9,20,15,.92);
+  color:#a9e9c8;font-family:inherit;font-size:12px;padding:5px 9px;cursor:pointer}
+.catitem:active{transform:scale(.99)}
+.catmore{width:100%;margin-top:6px;min-height:38px;font-size:13px}
+
+/* catalog cats */
+.catcats{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scrollbar-width:none}
+.catcats::-webkit-scrollbar{display:none}
+.catchip{flex:0 0 auto;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid #1a4432;
+  background:rgba(9,20,15,.9);color:#9fe9c4;font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.catchip.on{background:linear-gradient(180deg,#12c46a,#0b8a4a);color:#04160c;font-weight:800;border-color:rgba(57,255,136,.6)}
+
+/* report */
+.report{margin-top:8px;border:1px solid #1a4432;border-radius:10px;background:rgba(6,16,11,.95);padding:8px}
+.report.hide{display:none}
+.rhead{font-size:11px;color:#8fb8a5;font-weight:700;margin-bottom:5px}
+.rtext{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11px;line-height:1.8;color:#b9ffd6;max-height:120px;overflow:auto;direction:rtl}
+.rbtns{display:flex;gap:6px;margin-top:7px}
+.rbtns button{flex:1;min-height:34px;border-radius:8px;border:1px solid rgba(57,255,136,.4);
+  background:linear-gradient(180deg,#0f2a1d,#0a1a12);color:#b9ffd6;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+
+/* tool modal */
+.toolcard{max-width:400px;text-align:right}
+.toolhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.toolhead b{font-size:15px;color:#d9ffe9}
+.toolhead button{margin-inline-start:auto;width:30px;height:30px;border-radius:8px;border:1px solid #1a4432;
+  background:#0b1a13;color:#b9ffd6;font-size:14px;cursor:pointer;padding:0}
+#toolCanvas{display:none;width:100%;height:auto;border-radius:10px;background:#04100a;border:1px solid #123024;margin-bottom:8px}
+.tbarwrap{height:10px;border-radius:999px;background:#0b1a13;border:1px solid #1a4432;overflow:hidden;margin-bottom:8px}
+#toolBar{height:100%;width:0%;background:linear-gradient(90deg,#0f9d58,#39ff88);transition:width .2s linear}
+.tpct{font-family:var(--mono);font-size:11px;color:#7ef0b0;text-align:left;margin-bottom:4px}
+.toolextra{margin-bottom:8px}
+.nrow2{display:flex;gap:6px;margin-bottom:6px}
+.netinput{flex:1;min-height:38px;border-radius:9px;border:1px solid #1a4432;background:#06110c;color:#d9ffe9;
+  font-family:inherit;font-size:12.5px;padding:4px 8px;outline:none;min-width:0}
+.netinput:focus{border-color:rgba(57,255,136,.6)}
+.netbtn{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid rgba(57,255,136,.45);
+  background:linear-gradient(180deg,#12c46a,#0b8a4a);color:#04160c;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer}
+.netlist{display:grid;gap:5px;max-height:215px;overflow-y:auto}
+.netrow{text-align:right;min-height:36px;border-radius:9px;border:1px solid #1a4432;background:rgba(9,20,15,.95);
+  color:#b9ffd6;font-family:var(--mono);font-size:11.5px;padding:6px 9px;cursor:pointer}
+.netrow:active{transform:scale(.99)}
+.toollog{max-height:170px;overflow-y:auto;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#9fe9c4;direction:rtl}
+.toollog div{animation:fadein .12s ease both}
+.toollog .ok{color:#b9ffd6}
+.toollog .red{color:#ff8fa3}
+.toollog .dim{color:#6f9b86}
+
+/* warning banner */
+.warnbar{position:relative;border:1px solid #6b1f30;border-radius:12px;padding:8px 10px;
+  background:linear-gradient(180deg,rgba(60,10,22,.92),rgba(30,5,12,.94));
+  color:#ffc2cd;font-size:12.5px;font-weight:700;display:none;align-items:center;gap:8px}
+.warnbar.on{display:flex;animation:shake .38s ease}
+.warnbar .ico{font-size:15px;animation:blink .7s steps(2,end) infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* buttons */
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;z-index:6;
+  background:linear-gradient(180deg,rgba(5,6,10,.55),rgba(5,6,10,.98) 45%);padding:6px 0 2px;margin-top:auto}
+.btn{min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.12);font-family:inherit;
+  font-size:16px;font-weight:800;cursor:pointer;color:#eafff4;
+  background:linear-gradient(180deg,#14241c,#0b1511);transition:transform .06s ease,filter .15s ease}
+.btn:active{transform:scale(.985)}
+.btn.go{color:#04160c;background:linear-gradient(180deg,#8bffbe,#39ff88 60%,#12c46a);
+  border-color:rgba(180,255,215,.75);box-shadow:0 8px 22px rgba(57,255,136,.25)}
+.btn.stop{color:#ffdbe3;background:linear-gradient(180deg,#4a1220,#2a0a13);border-color:rgba(255,120,145,.5)}
+.btn:disabled{opacity:.45;filter:grayscale(.4)}
+.btn.small{min-height:44px;font-size:14px}
+
+/* footer */
+.foot{padding:2px 4px 6px;text-align:center;font-size:10.5px;line-height:1.7;color:#6f8d7f}
+.foot .disc{color:#ffd479;font-weight:700;font-size:11.5px}
+.foot a{color:#8fb8a5;text-decoration:none;border-bottom:1px dotted rgba(143,184,165,.45)}
+.foot .brand{margin-top:2px;color:#7d9a8c}
+.foot .tiny{margin-top:1px;font-size:9px;line-height:1.5;color:#4b5c53}
+.infobtn{width:24px;height:24px;flex:0 0 auto;border-radius:50%;border:1px solid #1d4a35;background:rgba(10,22,17,.9);
+  color:#7ef0b0;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;cursor:pointer;font-family:inherit}
+.infobtn:active{transform:scale(.94)}
+.card.about{text-align:right}
+.card.about .sub{font-size:12px;line-height:1.8;color:#a8c8b8;margin:8px 0 0}
+.card.about h1{color:#d9ffe9;font-family:inherit;letter-spacing:0;text-shadow:none}
+
+/* start / finish overlay */
+.over{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(8,26,18,.96) 0%,rgba(3,5,7,.98) 72%);overflow:auto}
+.over.hide{display:none}
+.card{width:100%;max-width:400px;text-align:center;padding:20px 16px 18px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(12,22,17,.97),rgba(5,9,7,.98));
+  border:1px solid rgba(57,255,136,.28);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.card .badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#04160c;
+  background:linear-gradient(180deg,#9dffca,#39ff88 70%,#12c46a);padding:4px 12px;border-radius:999px}
+.card h1{margin:6px 0 4px;font-size:27px;line-height:1.25;font-family:var(--mono);letter-spacing:-.5px;
+  color:#d9ffe9;text-shadow:0 0 18px rgba(57,255,136,.35)}
+.card .sub{margin:6px 2px 14px;font-size:12.5px;line-height:1.75;color:#9fc2b1}
+.flabel{display:block;margin:2px 2px 6px;font-size:11.5px;color:#9fc2b1;text-align:right}
+.numin{width:100%;min-height:52px;border-radius:14px;border:1px solid #1d4a35;background:#06110c;color:#d9ffe9;
+  font-family:var(--mono);font-size:19px;letter-spacing:1.5px;text-align:center;padding:6px 10px;outline:none}
+.numin:focus{border-color:rgba(57,255,136,.6);box-shadow:0 0 0 3px rgba(57,255,136,.10)}
+.numin.bad{border-color:#8a2438;box-shadow:0 0 0 3px rgba(255,77,109,.12)}
+.hint{margin:6px 2px 10px;font-size:11px;line-height:1.6;color:#7f9c8e;text-align:right}
+.hint.bad{color:#ff9aae}
+.resblock{margin:10px 0 4px;display:grid;gap:5px;text-align:right}
+.resblock div{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border:1px solid #1a4432;border-radius:10px;
+  background:rgba(8,16,12,.9);font-size:12px}
+.resblock span{color:#7fa595;font-size:11px}
+.resblock b{margin-inline-start:auto;color:var(--green);font-family:var(--mono);font-size:13px;font-weight:700}
+.card .note{margin:12px 2px 0;font-size:11px;line-height:1.7;color:#7f9c8e}
+.card .gold{color:var(--gold)}
+.fin h1{color:#ffe6a8;text-shadow:0 0 18px rgba(246,198,91,.3)}
+.fin{border-color:rgba(246,198,91,.35)}
+.fin .big{font-size:40px;margin:2px 0 6px}
+</style>
+</head>
+<body>
+
+<canvas id="rain" aria-hidden="true"></canvas>
+<div id="vign" aria-hidden="true"></div>
+<div id="scan" aria-hidden="true"></div>
+
+<div class="wrap">
+  <div class="top">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="name">root@<b>alrayan</b>:~#</span>
+    <span class="sp"></span>
+    <span class="ver" id="clock">00:00:00</span>
+    <button class="mutebtn" id="btnMute" type="button" aria-label="كتم الصوت">🔊</button>
+    <button class="infobtn" id="btnInfo" type="button" aria-label="عن التطبيق">ⓘ</button>
+  </div>
+
+  <div class="target" id="targetBar">
+    <span class="tl">الهدف:</span>
+    <span class="tv" id="targetNum">—</span>
+    <span class="ts" id="targetState">غير محدد</span>
+  </div>
+
+  <div class="term">
+    <div class="head"><i class="r"></i><i class="y"></i><i class="g"></i><span style="margin-inline-start:6px">terminal — هكر الملك ريان</span></div>
+    <div class="body" id="log" aria-live="polite"></div>
+  </div>
+
+  <div class="prog">
+    <div class="row">
+      <span class="lbl">جاري الاختراق</span>
+      <span class="pct" id="pct">0%</span>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div><div class="stripes"></div></div>
+    <div class="stage" id="stage">مستني أمر البدء…</div>
+  </div>
+
+  <div class="mid">
+    <div class="radar-box">
+      <span class="tag">SCAN</span>
+      <canvas id="radar" width="280" height="280" aria-hidden="true"></canvas>
+    </div>
+    <div class="chips">
+      <div class="chip"><span>أجهزة متصلة</span><b id="c1">0</b></div>
+      <div class="chip"><span>ملفات</span><b id="c2">0</b></div>
+      <div class="chip"><span>رسايل</span><b id="c3">0</b></div>
+      <div class="chip"><span>باسوردات</span><b id="c4">0</b></div>
+    </div>
+  </div>
+
+  <div class="net">
+    <div class="nrow"><span>سيرفر</span><b id="srvName">srv-eu-04</b></div>
+    <div class="nrow"><span>IP</span><b id="ipVal" dir="ltr">10.42.7.19</b></div>
+    <div class="nrow"><span>المسار</span><b id="routeVal">القاهرة → دبي</b></div>
+  </div>
+
+  <div class="camsbox">
+    <div class="camhead"><span>شبكة الكاميرات</span><span class="cnum" id="camCount">6 متصلة</span></div>
+    <canvas id="cams" width="360" height="120" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="toolsbox">
+    <div class="thead"><span>جميع أدوات الهكر</span><span class="thint">٣٠ أداة</span></div>
+    <div class="tgrid">
+      <button class="tool" type="button" data-tool="ports">🛰️ سكانر بورتات</button>
+      <button class="tool" type="button" data-tool="pass">🔑 كسر باسورد</button>
+      <button class="tool" type="button" data-tool="geo">📍 تحديد موقع</button>
+      <button class="tool" type="button" data-tool="cam">🎥 فتح كاميرا</button>
+      <button class="tool" type="button" data-tool="files">📂 سحب ملفات</button>
+      <button class="tool" type="button" data-tool="wifi">📶 اختراق واي فاي</button>
+      <button class="tool" type="button" data-tool="msgs">💬 اعتراض رسايل</button>
+      <button class="tool" type="button" data-tool="sim">📱 نسخ شريحة</button>
+      <button class="tool" type="button" data-tool="keylog">⌨️ سجل كيبورد</button>
+      <button class="tool" type="button" data-tool="netscan">🖧 سكانر شبكة</button>
+      <button class="tool" type="button" data-tool="ip">🌐 تتبع IP</button>
+      <button class="tool" type="button" data-tool="links">🔗 فحص الروابط</button>
+      <button class="tool" type="button" data-tool="smsbomb">📨 تفجير رسايل</button>
+      <button class="tool" type="button" data-tool="passgen">🔐 مولّد باسوردات</button>
+      <button class="tool" type="button" data-tool="leak">📧 فحص إيميل مسرّب</button>
+      <button class="tool" type="button" data-tool="nums">🔢 تحليل رقم</button>
+      <button class="tool" type="button" data-tool="bt">📡 اختراق بلوتوث</button>
+      <button class="tool" type="button" data-tool="dns">🧭 تسميم DNS</button>
+      <button class="tool" type="button" data-tool="waf">🛡️ اختبار جدار حماية</button>
+      <button class="tool" type="button" data-tool="gps">📍 تتبع GPS</button>
+      <button class="tool" type="button" data-tool="photos">🖼️ سحب صور</button>
+      <button class="tool" type="button" data-tool="towers">📶 محاكي أبراج</button>
+      <button class="tool" type="button" data-tool="contacts">👥 سحب جهات اتصال</button>
+      <button class="tool" type="button" data-tool="social">🧑‍💻 تحليل سوشيال</button>
+      <button class="tool" type="button" data-tool="cams">📹 فحص كاميرات</button>
+      <button class="tool" type="button" data-tool="vulns">🐞 سكانر ثغرات</button>
+      <button class="tool" type="button" data-tool="hash">🔓 فك تشفير Hash</button>
+      <button class="tool" type="button" data-tool="cookie">🍪 سحب كوكيز</button>
+      <button class="tool" type="button" data-tool="vpn">🕵️ فحص VPN</button>
+      <button class="tool" type="button" data-tool="keygen">🗝️ توليد مفاتيح</button>
+    </div>
+  </div>
+
+  <div class="catbox">
+    <div class="cathead"><span>كتالوج الأدوات</span><span class="cnum" id="catCount">—</span></div>
+    <div class="catcats" id="catCats"></div>
+    <input class="catsearch" id="catSearch" type="text" placeholder="ابحث في الأدوات… (مثال: واي فاي)" aria-label="ابحث في الأدوات">
+    <div class="catlist" id="catList"></div>
+    <button class="btn small catmore" id="catMore" type="button">عرض المزيد</button>
+  </div>
+
+  <div class="warnbar" id="warnbar"><span class="ico">⚠️</span><span id="warntext"></span></div>
+
+  <div class="btns">
+    <button class="btn go" id="btnStart" type="button">▶ ابدأ</button>
+    <button class="btn stop" id="btnStop" type="button" disabled>■ وقف</button>
+  </div>
+
+  <div class="foot">
+    <div class="brand">مقدم من <a href="https://alrayan-ai.vercel.app/" target="_blank" rel="noopener">وكالة الريان جولد بلس</a> والتقني محمد ياسر محمد</div>
+  </div>
+</div>
+
+<!-- شاشة البداية -->
+<div class="over" id="startScreen">
+  <div class="card">
+    <span class="badge" dir="ltr">PRO v3.0</span>
+    <h1>هكر الملك ريان</h1>
+    <p class="sub">اتصال مباشر، تحليل تلقائي، وشاشة تحكم كاملة.</p>
+    <label class="flabel" for="numIn">رقم الموبايل</label>
+    <input class="numin" id="numIn" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"
+           autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="رقم الموبايل">
+    <p class="hint" id="numHint">اكتب الرقم اللي السيناريو هيمشي عليه.</p>
+    <button class="btn go" id="btnStart2" type="button" style="width:100%">اكتب رقم الأول</button>
+    <p class="note">سيب الموبايل على الطاولة وسيب الشاشة تشتغل… وابعت اللينك لصاحبك.</p>
+  </div>
+</div>
+
+<!-- شاشة النهاية -->
+<div class="over hide fin" id="finScreen">
+  <div class="card fin">
+    <div class="big">✅</div>
+    <h1>تم الاختراق بنجاح… تقريبًا</h1>
+    <p class="sub">خلّصنا كل المراحل، والنظام بقى تحت السيطرة بالكامل.</p>
+    <div class="resblock">
+      <div><span>الهدف</span><b id="rNum">—</b></div>
+      <div><span>الاسم</span><b id="rName">—</b></div>
+      <div><span>المحافظة</span><b id="rCity">—</b></div>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn go small" id="btnAgain" type="button">🔄 من الأول</button>
+      <button class="btn stop small" id="btnClose" type="button">✕ وقف</button>
+    </div>
+    <p class="note">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد</p>
+  </div>
+</div>
+
+<!-- نافذة أداة -->
+<div class="over hide" id="toolScreen">
+  <div class="card toolcard">
+    <div class="toolhead"><b id="toolTitle">أداة</b><button id="toolClose" type="button" aria-label="قفل">✕</button></div>
+    <canvas id="toolCanvas" width="320" height="180"></canvas>
+    <div class="tpct" id="toolPct">٠٪</div>
+    <div class="toolextra" id="toolExtra"></div>
+    <div class="tbarwrap"><div id="toolBar"></div></div>
+    <div class="toollog" id="toolLog"></div>
+    <div class="report hide" id="toolReport">
+      <div class="rhead">النتيجة</div>
+      <pre class="rtext" id="toolReportText"></pre>
+      <div class="rbtns"><button id="repCopy" type="button">📋 نسخ</button><button id="repSave" type="button">💾 حفظ</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة عن التطبيق -->
+<div class="over hide" id="aboutScreen">
+  <div class="card about">
+    <h1 style="font-size:20px">عن التطبيق</h1>
+    <p class="sub"><b>هكر الملك ريان</b> — الإصدار 3.0</p>
+    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: تيرمنال بيكتب لوحده، شريط تقدّم بالمراحل، رادار سكان، تحذيرات، وتأثيرات صوت.</p>
+    <p class="sub">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد.</p>
+    <button class="btn go small" id="btnAboutClose" type="button" style="width:100%">تمام</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ عناصر ============ */
+  var logEl   = document.getElementById('log');
+  var fillEl  = document.getElementById('fill');
+  var pctEl   = document.getElementById('pct');
+  var stageEl = document.getElementById('stage');
+  var warnEl  = document.getElementById('warnbar');
+  var warnTxt = document.getElementById('warntext');
+  var clockEl = document.getElementById('clock');
+  var startScr= document.getElementById('startScreen');
+  var finScr  = document.getElementById('finScreen');
+  var btnStart= document.getElementById('btnStart');
+  var btnStop = document.getElementById('btnStop');
+  var btnStart2=document.getElementById('btnStart2');
+  var btnAgain= document.getElementById('btnAgain');
+  var btnClose= document.getElementById('btnClose');
+  var counters= {c1:document.getElementById('c1'),c2:document.getElementById('c2'),
+                 c3:document.getElementById('c3'),c4:document.getElementById('c4')};
+  var numIn    = document.getElementById('numIn');
+  var numHint  = document.getElementById('numHint');
+  var targetNum= document.getElementById('targetNum');
+  var targetSt = document.getElementById('targetState');
+  var targetBar= document.getElementById('targetBar');
+  var rNum     = document.getElementById('rNum');
+  var rName    = document.getElementById('rName');
+  var rCity    = document.getElementById('rCity');
+  var srvName  = document.getElementById('srvName');
+  var ipVal    = document.getElementById('ipVal');
+  var routeVal = document.getElementById('routeVal');
+  var camCount = document.getElementById('camCount');
+
+  var DURATION = 46000;          /* مدة العرض */
+  var running  = false;
+  var startedAt= 0;
+  var rafId    = 0;
+  var typeTimer= null;
+  var warnTimer= null;
+  var netTimer = null;
+  var stageTimer=null;
+  var audioCtx = null;
+  var muted    = false;
+  var progress = 0;
+  var done     = false;
+  var lastPct  = -1;
+
+  /* ============ المراحل ============ */
+  var STAGES = [
+    {at:0,  txt:'بنفتح البوابة… البوابة اتفتحت ✅'},
+    {at:8,  txt:'بندور على الواي فاي… لقيناه ✅'},
+    {at:20, txt:'بنفتح الباب… اتفتح ✅'},
+    {at:32, txt:'بنكسر كلمة السر… ١٢٣٤٥٦ (سهلة أوي 🤦)'},
+    {at:45, txt:'بنحمّل صورك… خلصنا ✅'},
+    {at:58, txt:'بنقرا الرسايل… لقينا كلام كتير 😅'},
+    {at:70, txt:'بنشيل البصمة… اتمسحت ✅'},
+    {at:82, txt:'بنركّب باب خلفي… ركب ✅'},
+    {at:92, txt:'بنلمّ كل حاجة في ملف واحد… خلصنا'},
+    {at:99, txt:'تم الاختراق بنجاح 🎉'}
+  ];
+
+  /* ============ بيانات وهمية (بتتولد محليًا — مفيش أي بحث حقيقي) ============ */
+  var FN   = ['أحمد','محمود','مصطفى','كريم','عمر','سيد','يوسف','طارق','هشام','أسامة','إبراهيم','رمضان','شريف','عمرو'];
+  var FL   = ['الغامض','الصامت','النمر','الشبح','السريع','الفهد','الطيب','الأسمر','المحترف','الجنتل'];
+  var FC   = ['الغربية','الدقهلية','أسيوط','الشرقية','القليوبية','القاهرة','بني سويف','سوهاج','دمياط','الإسماعيلية','الفيوم','قنا'];
+  var FNET = ['فودافون','اتصالات','أورنج','وي'];
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  /* الاسم بيظهر مقنّع دايمًا: أول حرف + *** */
+  function maskName(full){
+    return String(full).split(' ').filter(Boolean).map(function(p){ return p.charAt(0) + '***'; }).join(' ');
+  }
+  function fakeFor(){
+    return {
+      name: maskName(pick(FN) + ' ' + pick(FL)),
+      city: 'محافظة ' + pick(FC),
+      net:  pick(FNET),
+      age:  18 + Math.floor(Math.random()*22)
+    };
+  }
+
+  /* سطور التيرمنال — بتتبني عند البدء على الرقم اللي اتكتب */
+  function buildQueue(num, f){
+    return [
+      {t:'تهيئة النظام… تمام', k:'ok'},
+      {t:'اتصال بالهدف: ' + num, k:'ok'},
+      {t:'بندور على الواي فاي… لقيناه، شبكة الجيران 😂', k:''},
+      {t:'بنفتح الباب… اتفتح ✅', k:''},
+      {t:'بنكسر كلمة السر… طلعت 123456', k:'ok'},
+      {t:'الاسم اللي طلع: ' + f.name + ' (مقنّع)', k:'ok'},
+      {t:'المحافظة: ' + f.city.replace('محافظة ','') + ' — الشبكة: ' + f.net, k:'ok'},
+      {t:'العمر التقريبي: ' + toAr(f.age) + ' سنة', k:''},
+      {t:'بنحمّل صورك… خلصنا (كلها سيلفي 🤳)', k:''},
+      {t:'بنقرا الشات… ٢٣ محادثة، وكلها «بص، أنا فين؟»', k:''},
+      {t:'بنشوف البطارية… ١٠٠٪، ماشي بنشحن 😎', k:''},
+      {t:'بنخفّي نفسنا… محدش شاف حاجة', k:''},
+      {t:'بنعمل نسخة احتياطية… على السحابة ☁️', k:''},
+      {t:'بنقفل الباب ورانا… اتقفل', k:'ok'},
+      {t:'جاري التحكم في الكاميرا… تم ✅', k:''},
+      {t:'بنبعت التقرير… اتبعت ✅', k:'ok'},
+      {t:'كل حاجة تمام… مفيش أثر', k:'ok'}
+    ];
+  }
+  var FILLER = [
+    {t:'بنراجع الملفات… ١٢ ملف', k:''},
+    {t:'بنشوف الصور… خلصنا', k:''},
+    {t:'بنحفظ الإحداثيات… تم', k:''},
+    {t:'بنختبر الاتصال… ثابت', k:''},
+    {t:'بنراجع الرسايل… تم', k:''},
+    {t:'بنقفل الاتصال بالهدف… تمام', k:'ok'}
+  ];
+
+  var WARNS = [
+    'تحذير: تم اختراق الجهاز!',
+    'تحذير: تم نسخ الصور الشخصية',
+    'تحذير: تم قراءة كل الرسايل',
+    'تحذير: البطارية بتفضى بسرعة',
+    'تحذير: تم التحكم في الكاميرا'
+  ];
+
+  /* ============ الصوت (Web Audio — من غير أي ملفات) ============ */
+  var master = null, noiseBuf = null, riseOsc = null, riseGain = null, btnMute = null;
+
+  function initAudio(){
+    if (audioCtx) return audioCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { audioCtx = new AC(); } catch(e){ audioCtx = null; return null; }
+    try{
+      master = audioCtx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(audioCtx.destination);
+      var n = Math.floor(audioCtx.sampleRate * 0.5);
+      noiseBuf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i=0;i<n;i++) d[i] = Math.random()*2 - 1;
+    }catch(e){}
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type, vol, delay, freq2){
+    if (!audioCtx || muted) return;
+    try{
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(master || audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }catch(e){}
+  }
+  var beep = tone;
+
+  function sweep(f1, f2, dur, type, vol, delay){
+    tone(f1, dur, type || 'sawtooth', vol || 0.05, delay || 0, f2);
+  }
+
+  /* ضوضاء مُفلترة: طقطقة كيبورد / جلتش / إنذار */
+  function noiseHit(dur, freq, q, vol, delay, ftype){
+    if (!audioCtx || muted || !noiseBuf) return;
+    try{
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var src = audioCtx.createBufferSource();
+      src.buffer = noiseBuf; src.loop = true;
+      var bp = audioCtx.createBiquadFilter();
+      bp.type = ftype || 'bandpass';
+      bp.frequency.setValueAtTime(freq || 2000, t0);
+      bp.Q.value = q || 1;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(bp); bp.connect(g); g.connect(master || audioCtx.destination);
+      src.start(t0); src.stop(t0 + dur + 0.03);
+    }catch(e){}
+  }
+
+  function sfxClick(){ noiseHit(0.028, 1700 + Math.random()*1700, 1.6, 0.05); }
+  function sfxKey(){ noiseHit(0.02, 2600 + Math.random()*900, 2.2, 0.035); }
+  function sfxStage(){ tone(880,0.07,'square',0.05,0); tone(1320,0.09,'square',0.045,0.08); }
+  function sfxAlarm(){
+    sweep(1050,340,0.30,'sawtooth',0.075,0);
+    sweep(1050,340,0.30,'sawtooth',0.075,0.32);
+    sweep(1050,340,0.30,'sawtooth',0.075,0.64);
+    noiseHit(0.55, 900, 0.8, 0.03, 0);
+  }
+  function sfxDone(){
+    tone(660,0.12,'triangle',0.07,0);
+    tone(880,0.12,'triangle',0.07,0.13);
+    tone(1320,0.24,'triangle',0.075,0.26);
+  }
+  function sfxStart(){ sweep(200,900,0.40,'square',0.05,0); noiseHit(0.18, 700, 0.9, 0.05, 0); }
+  function sfxGlitch(){
+    noiseHit(0.09, 480, 0.6, 0.075);
+    tone(1500,0.08,'square',0.028,0.02,180);
+  }
+
+  /* نغمة تصاعدية مع تقدم الشريط */
+  function riseStart(){
+    if (!audioCtx || riseOsc || muted) return;
+    try{
+      riseOsc = audioCtx.createOscillator();
+      riseGain = audioCtx.createGain();
+      riseOsc.type = 'sine';
+      riseOsc.frequency.value = 150;
+      riseGain.gain.value = 0.0001;
+      riseOsc.connect(riseGain); riseGain.connect(master || audioCtx.destination);
+      riseOsc.start();
+      riseGain.gain.exponentialRampToValueAtTime(0.02, audioCtx.currentTime + 1.2);
+    }catch(e){ riseOsc = null; riseGain = null; }
+  }
+  function riseSet(p){
+    if (!riseOsc || !audioCtx) return;
+    try { riseOsc.frequency.setTargetAtTime(150 + p*7, audioCtx.currentTime, 0.15); } catch(e){}
+  }
+  function riseStop(){
+    if (!riseOsc || !audioCtx) return;
+    try{
+      riseGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      riseOsc.stop(audioCtx.currentTime + 0.3);
+    }catch(e){}
+    riseOsc = null; riseGain = null;
+  }
+  function setMuted(m){
+    muted = !!m;
+    if (master){ try { master.gain.value = muted ? 0 : 0.9; } catch(e){} }
+    if (btnMute){
+      btnMute.textContent = muted ? '🔇' : '🔊';
+      btnMute.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
+    }
+    if (muted) riseStop();
+  }
+
+  /* ============ مطر الكود (Matrix) ============ */
+  var rain = document.getElementById('rain');
+  var rctx = rain.getContext('2d');
+  var cols = [], drops = [], rainRAF = 0, rainOn = false, rainFont = 13;
+  var CHARS = '01<>[]{}/\\|=+*#$%&@ABCDEF0192abcXYZ';
+
+  function sizeRain(){
+    var w = rain.clientWidth || window.innerWidth;
+    var h = rain.clientHeight || window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    rain.width = Math.floor(w*dpr); rain.height = Math.floor(h*dpr);
+    rctx.setTransform(dpr,0,0,dpr,0,0);
+    rainFont = w < 400 ? 12 : 13;
+    var n = Math.floor(w / (rainFont + 2));
+    cols = []; drops = [];
+    for (var i=0;i<n;i++){ cols.push(i*(rainFont+2)); drops.push(Math.random()*-40); }
+  }
+
+  var rainLast = 0;
+  function rainStep(ts){
+    if (!rainOn) return;
+    if (ts && ts - rainLast < 42){ rainRAF = requestAnimationFrame(rainStep); return; }
+    if (ts) rainLast = ts;
+    var w = rain.clientWidth || window.innerWidth;
+    var h = rain.clientHeight || window.innerHeight;
+    rctx.fillStyle = 'rgba(4,6,10,0.16)';
+    rctx.fillRect(0,0,w,h);
+    rctx.font = rainFont + 'px "Courier New",monospace';
+    for (var i=0;i<cols.length;i++){
+      var ch = CHARS.charAt(Math.floor(Math.random()*CHARS.length));
+      var y = drops[i]*rainFont;
+      rctx.fillStyle = (Math.random() < 0.04) ? 'rgba(200,255,225,.95)' : 'rgba(57,255,136,.55)';
+      rctx.fillText(ch, cols[i], y);
+      if (y > h && Math.random() > 0.975) drops[i] = Math.random()*-20;
+      drops[i]++;
+    }
+    rainRAF = requestAnimationFrame(rainStep);
+  }
+
+  /* ============ الرادار (نقط بتتنقل بين مدن وهمية) ============ */
+  var radar = document.getElementById('radar');
+  var gctx = radar.getContext('2d');
+  var CITY = ['القاهرة','دبي','لندن','برلين','موسكو','طوكيو','نيويورك','ساو باولو'];
+  var RAD = {angle:0, dots:[], raf:0, on:false, last:0, cur:0};
+
+  function cityPos(i, cx, cy, R){
+    var a = (i / CITY.length) * Math.PI * 2 - Math.PI/2;
+    return {x: cx + Math.cos(a)*R, y: cy + Math.sin(a)*R, a: a};
+  }
+
+  function drawRadar(ts){
+    if (!RAD.on) return;
+    if (ts - RAD.last < 33){ RAD.raf = requestAnimationFrame(drawRadar); return; }
+    RAD.last = ts;
+
+    var W = radar.width, H = radar.height, cx = W/2, cy = H/2, R = W/2 - 36;
+    gctx.clearRect(0,0,W,H);
+
+    /* شبكة */
+    gctx.strokeStyle = 'rgba(57,255,136,.20)'; gctx.lineWidth = 2;
+    for (var r=1;r<=3;r++){ gctx.beginPath(); gctx.arc(cx,cy,R*r/3,0,Math.PI*2); gctx.stroke(); }
+    gctx.strokeStyle = 'rgba(57,255,136,.12)'; gctx.lineWidth = 1;
+    gctx.beginPath(); gctx.moveTo(cx-R,cy); gctx.lineTo(cx+R,cy);
+    gctx.moveTo(cx,cy-R); gctx.lineTo(cx,cy+R); gctx.stroke();
+
+    /* مسح */
+    RAD.angle += 0.05;
+    if (RAD.angle > Math.PI*2) RAD.angle -= Math.PI*2;
+    for (var k=0;k<24;k++){
+      var a = RAD.angle - k*0.055;
+      var alpha = (1 - k/24) * 0.40;
+      gctx.beginPath(); gctx.moveTo(cx,cy); gctx.arc(cx,cy,R,a-0.06,a+0.01); gctx.closePath();
+      gctx.fillStyle = 'rgba(57,255,136,' + alpha.toFixed(3) + ')'; gctx.fill();
+    }
+
+    /* مدن */
+    for (var c=0;c<CITY.length;c++){
+      var p = cityPos(c, cx, cy, R);
+      gctx.beginPath(); gctx.arc(p.x,p.y,4,0,Math.PI*2);
+      gctx.fillStyle = 'rgba(57,255,136,.75)'; gctx.fill();
+    }
+
+    /* نقط بتنقل بين المدن */
+    for (var i=RAD.dots.length-1;i>=0;i--){
+      var d = RAD.dots[i];
+      d.t += d.sp;
+      if (d.t >= 1){
+        d.from = d.to; d.to = Math.floor(Math.random()*CITY.length);
+        if (d.to === d.from) d.to = (d.to+1) % CITY.length;
+        d.t = 0; d.sp = 0.004 + Math.random()*0.006;
+        RAD.cur = d.to;
+      }
+      var A = cityPos(d.from, cx, cy, R), B = cityPos(d.to, cx, cy, R);
+      var x = A.x + (B.x-A.x)*d.t, y = A.y + (B.y-A.y)*d.t;
+      /* أثر */
+      gctx.beginPath(); gctx.moveTo(A.x,A.y); gctx.lineTo(x,y);
+      gctx.strokeStyle = 'rgba(57,255,136,.22)'; gctx.lineWidth = 1.5; gctx.stroke();
+      /* نقطة */
+      gctx.beginPath(); gctx.arc(x,y,3.4,0,Math.PI*2); gctx.fillStyle = '#b6ffd4'; gctx.fill();
+      gctx.beginPath(); gctx.arc(x,y,6,0,Math.PI*2); gctx.strokeStyle = 'rgba(57,255,136,.45)';
+      gctx.lineWidth = 1.5; gctx.stroke();
+    }
+
+    /* اسم المدينة الحالية */
+    gctx.font = '24px "Segoe UI",Tahoma,sans-serif';
+    gctx.textAlign = 'center'; gctx.fillStyle = 'rgba(182,255,212,.85)';
+    gctx.fillText(CITY[RAD.cur] || CITY[0], cx, cy + R + 32);
+    gctx.textAlign = 'start';
+
+    RAD.raf = requestAnimationFrame(drawRadar);
+  }
+
+  function addDot(){
+    if (!RAD.on) return;
+    var from = Math.floor(Math.random()*CITY.length);
+    var to = Math.floor(Math.random()*CITY.length);
+    if (to === from) to = (to+1) % CITY.length;
+    RAD.dots.push({from:from, to:to, t:0, sp:0.004 + Math.random()*0.006});
+    if (RAD.dots.length > 4) RAD.dots.shift();
+    if (Math.random() < 0.4) tone(1700 + Math.random()*700, 0.03, 'sine', 0.018, 0);
+  }
+
+  /* ============ شبكة وهمية: IP وسيرفرات ============ */
+  function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+  function fakeIP(){
+    var k = Math.floor(Math.random()*3);
+    if (k === 0) return '10.'  + rnd(0,255)  + '.' + rnd(0,255) + '.' + rnd(1,254);
+    if (k === 1) return '172.' + rnd(16,31)  + '.' + rnd(0,255) + '.' + rnd(1,254);
+    return '192.168.' + rnd(0,255) + '.' + rnd(1,254);
+  }
+  function fakeServer(){
+    var zone = pick(['eu','us','me','as','af']);
+    var kind = pick(['srv','node','relay','gw','edge']);
+    return kind + '-' + zone + '-' + (rnd(1,9) < 10 ? '0' : '') + rnd(1,49);
+  }
+  function fakeRoute(){
+    return '→ ' + pick(CITY);
+  }
+  function updateNet(){
+    srvName.textContent  = fakeServer();
+    ipVal.textContent    = fakeIP();
+    routeVal.textContent = fakeRoute();
+    if (Math.random() < 0.3) sfxGlitch();
+  }
+
+  /* ============ شبكة الكاميرات الوهمية (رسم محلي — مش كاميرا) ============ */
+  var camsCv  = document.getElementById('cams');
+  var camsCtx = camsCv.getContext('2d');
+  var noiseCv = document.createElement('canvas'); noiseCv.width = 120; noiseCv.height = 40;
+  var noiseCtx= noiseCv.getContext('2d');
+  var camImg  = noiseCtx.createImageData(120,40);
+  var camLast = 0, camOn = true;
+
+  function drawCams(ts){
+    if (!camOn) return;
+    if (ts - camLast < 110){ requestAnimationFrame(drawCams); return; }
+    camLast = ts;
+
+    var d = camImg.data;
+    for (var i=0;i<d.length;i+=4){
+      var v = 10 + Math.random()*95;
+      d[i] = v*0.45; d[i+1] = v; d[i+2] = v*0.6; d[i+3] = 255;
+    }
+    noiseCtx.putImageData(camImg,0,0);
+
+    var W = camsCv.width, H = camsCv.height;
+    camsCtx.clearRect(0,0,W,H);
+    camsCtx.direction = 'ltr'; camsCtx.textAlign = 'left';
+    var cols = 3, rows = 2, cw = W/cols, ch = H/rows;
+    for (var r=0;r<rows;r++){
+      for (var c=0;c<cols;c++){
+        var x = c*cw, y = r*ch, idx = r*cols + c;
+        camsCtx.save();
+        camsCtx.beginPath(); camsCtx.rect(x+1,y+1,cw-2,ch-2); camsCtx.clip();
+        camsCtx.globalAlpha = 0.55;
+        camsCtx.drawImage(noiseCv, c*40, r*20, 40, 20, x, y, cw, ch);
+        camsCtx.globalAlpha = 1;
+        camsCtx.restore();
+        camsCtx.strokeStyle = 'rgba(57,255,136,.30)'; camsCtx.lineWidth = 1;
+        camsCtx.strokeRect(x+1.5,y+1.5,cw-3,ch-3);
+        camsCtx.fillStyle = 'rgba(57,255,136,.90)';
+        camsCtx.font = '11px "Courier New",monospace';
+        camsCtx.fillText('CAM 0' + (idx+1), x+5, y+14);
+        camsCtx.fillStyle = 'rgba(57,255,136,.55)';
+        camsCtx.font = '9px "Courier New",monospace';
+        camsCtx.fillText(idx === 4 ? 'SIGNAL OK' : 'LIVE', x+5, y+ch-6);
+        if (idx === 4 && Math.random() < 0.25){
+          camsCtx.fillStyle = 'rgba(255,77,109,.85)';
+          camsCtx.fillText('NOISE', x+cw-42, y+ch-6);
+        }
+      }
+    }
+    requestAnimationFrame(drawCams);
+  }
+
+  /* ============ التيرمنال ============ */
+  function addLine(text, kind, typed){
+    var d = document.createElement('div');
+    d.className = 'ln' + (kind ? ' ' + kind : '');
+    var p = document.createElement('span');
+    p.className = 'pfx'; p.textContent = '>';
+    var s = document.createElement('span');
+    d.appendChild(p); d.appendChild(s);
+    logEl.appendChild(d);
+    var maxLines = 40;
+    while (logEl.children.length > maxLines) logEl.removeChild(logEl.firstChild);
+
+    if (!typed){
+      s.textContent = text;
+      logEl.scrollTop = logEl.scrollHeight;
+      return;
+    }
+    var i = 0;
+    d.classList.add('typing');
+    function step(){
+      if (!running){ d.classList.remove('typing'); s.textContent = text; return; }
+      s.textContent = text.slice(0, ++i);
+      logEl.scrollTop = logEl.scrollHeight;
+      if (i % 2 === 0) sfxClick();
+      if (i < text.length){
+        typeTimer = setTimeout(step, 22 + Math.random()*30);
+      } else {
+        d.classList.remove('typing');
+        typeTimer = setTimeout(nextLine, 320 + Math.random()*380);
+      }
+    }
+    typeTimer = setTimeout(step, 60);
+  }
+
+  var queue = [], fillerIdx = 0, warnIdx = 0;
+  function nextLine(){
+    if (!running) return;
+    var item;
+    if (queue.length){ item = queue.shift(); }
+    else { item = FILLER[fillerIdx % FILLER.length]; fillerIdx++; }
+    addLine(item.t, item.k, true);
+  }
+
+  /* ============ خانة الرقم ============ */
+  var numVal = '';
+  function cleanNum(v){ return String(v||'').replace(/[^0-9+]/g,'').replace(/\+(?=.)/g,''); }
+  function digitsOf(v){ return String(v||'').replace(/[^0-9]/g,''); }
+  function isValidNum(v){ var d = digitsOf(v); return d.length >= 7 && d.length <= 15; }
+
+  function updateNumUI(){
+    numVal = cleanNum(numIn.value);
+    var ok = isValidNum(numVal);
+    if (numIn.value && numIn.value !== numVal){ numIn.value = numVal; }
+    btnStart2.textContent = ok ? '▶ ابدأ' : 'اكتب رقم الأول';
+    if (ok){
+      numHint.textContent = 'السيناريو هيمشي على الرقم ده.';
+      numHint.classList.remove('bad'); numIn.classList.remove('bad');
+      targetNum.textContent = numVal;
+      targetSt.textContent = 'جاهز';
+      targetBar.classList.add('ready');
+    } else {
+      numHint.textContent = digitsOf(numIn.value).length ? 'الرقم لازم يكون من ٧ لـ ١٥ رقم.' : 'اكتب الرقم اللي السيناريو هيمشي عليه.';
+      numHint.classList.toggle('bad', digitsOf(numIn.value).length > 0);
+      targetNum.textContent = '—';
+      targetSt.textContent = 'غير محدد';
+      targetBar.classList.remove('ready');
+    }
+  }
+
+  /* ============ العدادات ============ */
+  var countersVal = {c1:0,c2:0,c3:0,c4:0};
+  function tickCounters(){
+    if (!running) return;
+    countersVal.c1 = Math.min(9, countersVal.c1 + (Math.random()<0.25?1:0));
+    countersVal.c2 += Math.floor(Math.random()*7);
+    countersVal.c3 += Math.floor(Math.random()*5);
+    countersVal.c4 += (Math.random()<0.3?1:0);
+    counters.c1.textContent = toAr(countersVal.c1);
+    counters.c2.textContent = toAr(countersVal.c2);
+    counters.c3.textContent = toAr(countersVal.c3);
+    counters.c4.textContent = toAr(countersVal.c4);
+  }
+  function toAr(n){
+    return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); });
+  }
+
+  /* ============ شريط التحذير ============ */
+  function showWarn(){
+    if (!running) return;
+    warnTxt.textContent = WARNS[warnIdx % WARNS.length];
+    warnIdx++;
+    warnEl.classList.remove('on');
+    void warnEl.offsetWidth;      /* إعادة تشغيل الأنيميشن */
+    warnEl.classList.add('on');
+    sfxAlarm();
+    addLine('تحذير: ' + warnTxt.textContent, 'warn', false);
+  }
+
+  /* ============ الساعة ============ */
+  function pad(n){ return (n<10?'0':'')+n; }
+  setInterval(function(){
+    var d = new Date();
+    clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }, 1000);
+
+  /* ============ التشغيل ============ */
+  function resetUI(){
+    logEl.innerHTML = '';
+    fillEl.style.width = '0%';
+    pctEl.textContent = '٠٪';
+    stageEl.textContent = 'مستني أمر البدء…';
+    warnEl.classList.remove('on');
+    countersVal = {c1:0,c2:0,c3:0,c4:0};
+    counters.c1.textContent = '٠'; counters.c2.textContent = '٠';
+    counters.c3.textContent = '٠'; counters.c4.textContent = '٠';
+    progress = 0; lastPct = -1; queue = []; fillerIdx = 0; warnIdx = 0; done = false;
+    RAD.dots = [];
+  }
+
+  function start(){
+    if (running) return;
+    numVal = cleanNum(numIn.value);
+    if (!isValidNum(numVal)){
+      startScr.classList.remove('hide');
+      numIn.classList.add('bad');
+      updateNumUI();
+      numHint.classList.add('bad');
+      numHint.textContent = 'اكتب رقم الأول (من ٧ لـ ١٥ رقم).';
+      try { numIn.focus(); } catch(e){}
+      beep(300, 0.12, 'square', 0.05, 0);
+      return;
+    }
+    var fake = fakeFor();
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    resetUI();
+    running = true;
+    startedAt = performance.now();
+    startScr.classList.add('hide');
+    finScr.classList.add('hide');
+    btnStart.disabled = true;
+    btnStop.disabled = false;
+
+    /* الخلفية والرادار */
+    if (!rainOn){ rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep); }
+    if (!RAD.on){ RAD.on = true; RAD.last = 0; RAD.raf = requestAnimationFrame(drawRadar); }
+
+    queue = buildQueue(numVal, fake);
+    rNum.textContent = numVal; rName.textContent = fake.name; rCity.textContent = fake.city;
+    sfxStart();
+    riseStart();
+    updateNet();
+    if (netTimer) clearInterval(netTimer);
+    netTimer = setInterval(function(){
+      if (!running){ clearInterval(netTimer); return; }
+      updateNet();
+    }, 2000);
+    addLine('بدأ التشغيل… جاري الاتصال بالهدف ' + numVal, 'ok', true);
+
+    /* الرادار: نقط جديدة */
+    (function dotLoop(){
+      if (!running) return;
+      addDot();
+      setTimeout(dotLoop, 900 + Math.random()*1100);
+    })();
+
+    /* العدادات */
+    var cntTimer = setInterval(function(){
+      if (!running){ clearInterval(cntTimer); return; }
+      tickCounters();
+    }, 700);
+
+    /* التحذيرات */
+    warnTimer = setInterval(function(){
+      if (!running) return;
+      showWarn();
+    }, 7200);
+
+    /* المراحل */
+    stageTimer = setInterval(function(){
+      if (!running) return;
+      var p = progress;
+      for (var i=STAGES.length-1;i>=0;i--){
+        if (p >= STAGES[i].at){ 
+          if (stageEl.textContent !== STAGES[i].txt){
+            stageEl.textContent = STAGES[i].txt;
+            sfxStage();
+          }
+          break;
+        }
+      }
+    }, 250);
+
+    /* التقدم */
+    function frame(ts){
+      if (!running) return;
+      var el = ts - startedAt;
+      progress = Math.min(100, (el / DURATION) * 100);
+      var p = Math.floor(progress);
+      if (p !== lastPct){
+        lastPct = p;
+        riseSet(progress);
+        fillEl.style.width = progress.toFixed(1) + '%';
+        pctEl.textContent = toAr(p) + '٪';
+      }
+      if (progress >= 100){ finish(); return; }
+      rafId = requestAnimationFrame(frame);
+    }
+    rafId = requestAnimationFrame(frame);
+
+    nextLine();
+  }
+
+  function finish(){
+    running = false;
+    done = true;
+    progress = 100;
+    fillEl.style.width = '100%';
+    pctEl.textContent = '١٠٠٪';
+    stageEl.textContent = 'تم الاختراق بنجاح 🎉';
+    clearInterval(warnTimer); clearInterval(stageTimer);
+    if (typeTimer) clearTimeout(typeTimer);
+    cancelAnimationFrame(rafId);
+    warnEl.classList.remove('on');
+    riseStop();
+    sfxAlarm();
+    setTimeout(sfxDone, 900);
+    addLine('خلصنا… النظام تحت السيطرة', 'ok', false);
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    setTimeout(function(){ finScr.classList.remove('hide'); }, 700);
+  }
+
+  function stop(silent){
+    running = false;
+    clearInterval(warnTimer); clearInterval(stageTimer);
+    if (typeTimer) clearTimeout(typeTimer);
+    cancelAnimationFrame(rafId);
+    warnEl.classList.remove('on');
+    riseStop();
+    if (netTimer){ clearInterval(netTimer); netTimer = null; }
+    btnStart.disabled = false;
+    btnStop.disabled = true;
+    if (audioCtx && audioCtx.state === 'running' && audioCtx.suspend){
+      audioCtx.suspend().catch(function(){});
+    }
+    finScr.classList.add('hide');
+    if (!silent){
+      stageEl.textContent = 'اتوقف. اضغط «ابدأ» للبدء من جديد.';
+    }
+    startScr.classList.remove('hide');
+  }
+
+  /* ============ الأحداث ============ */
+  btnMute = document.getElementById('btnMute');
+  btnMute.addEventListener('click', function(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    setMuted(!muted);
+    if (!muted) tone(880,0.08,'sine',0.05,0);
+  });
+  document.addEventListener('pointerdown', function once(){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    document.removeEventListener('pointerdown', once);
+  }, {passive:true});
+
+  var aboutScr = document.getElementById('aboutScreen');
+  document.getElementById('btnInfo').addEventListener('click', function(){ aboutScr.classList.remove('hide'); });
+  document.getElementById('btnAboutClose').addEventListener('click', function(){ aboutScr.classList.add('hide'); });
+  aboutScr.addEventListener('click', function(e){ if (e.target === aboutScr) aboutScr.classList.add('hide'); });
+
+  numIn.addEventListener('input', updateNumUI);
+  numIn.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); start(); } });
+
+  btnStart.addEventListener('click', function(){
+    if (!isValidNum(cleanNum(numIn.value))){ start(); return; }   /* هيوريه الشاشة ويطلب الرقم */
+    start();
+  });
+  btnStart2.addEventListener('click', start);
+  btnStop.addEventListener('click', function(){ stop(false); });
+  btnClose.addEventListener('click', function(){ stop(false); });
+  btnAgain.addEventListener('click', function(){ stop(true); start(); });
+
+  window.addEventListener('resize', function(){
+    if (rainOn) sizeRain();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && running) stop(false);
+  });
+
+  /* ============ جميع أدوات الهكر (شكل بس — مفيش أي تنفيذ حقيقي) ============ */
+  var toolScr   = document.getElementById('toolScreen');
+  var toolTitle = document.getElementById('toolTitle');
+  var toolLog   = document.getElementById('toolLog');
+  var toolCv    = document.getElementById('toolCanvas');
+  var toolCtx   = toolCv.getContext('2d');
+  var toolBar   = document.getElementById('toolBar');
+  var toolPct   = document.getElementById('toolPct');
+  var toolExtra = document.getElementById('toolExtra');
+  var toolTimers= [], toolRAF = 0, toolGen = 0;
+
+  function tReset(){
+    toolGen++;
+    for (var i=0;i<toolTimers.length;i++) clearInterval(toolTimers[i]);
+    toolTimers = [];
+    if (toolRAF) cancelAnimationFrame(toolRAF);
+    toolRAF = 0;
+    toolLog.innerHTML = '';
+    toolExtra.innerHTML = '';
+    if (toolReport) toolReport.classList.add('hide');
+    toolBar.style.width = '0%';
+    toolPct.textContent = '٠٪';
+    toolCv.style.display = 'none';
+    toolCtx.clearRect(0,0,toolCv.width,toolCv.height);
+  }
+  function tLine(txt, cls){
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = txt;
+    toolLog.appendChild(d);
+    while (toolLog.children.length > 40) toolLog.removeChild(toolLog.firstChild);
+    toolLog.scrollTop = toolLog.scrollHeight;
+  }
+  function tSet(p){
+    p = Math.max(0, Math.min(100, p));
+    toolBar.style.width = p + '%';
+    toolPct.textContent = toAr(Math.round(p)) + '٪';
+  }
+  function tEvery(fn, ms){ var id = setInterval(fn, ms); toolTimers.push(id); return id; }
+
+  var toolReport     = document.getElementById('toolReport');
+  var toolReportText = document.getElementById('toolReportText');
+  var repCopyBtn     = document.getElementById('repCopy');
+  var repSaveBtn     = document.getElementById('repSave');
+
+  function tDone(title){
+    var body = (toolLog.innerText || '').trim();
+    toolReportText.textContent = title + '\n' + body;
+    toolReport.classList.remove('hide');
+    toolReport.scrollIntoView({block:'nearest'});
+  }
+  function flashBtn(b, txt){
+    var old = b.textContent;
+    b.textContent = txt;
+    setTimeout(function(){ b.textContent = old; }, 1200);
+  }
+  repCopyBtn.addEventListener('click', function(){
+    var t = toolReportText.textContent || '';
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); flashBtn(repCopyBtn, 'تم النسخ ✅'); } catch(e){ flashBtn(repCopyBtn, 'مش متاح'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ flashBtn(repCopyBtn, 'تم النسخ ✅'); }, fallback);
+    } else { fallback(); }
+  });
+  repSaveBtn.addEventListener('click', function(){
+    var t = toolReportText.textContent || '';
+    try{
+      var blob = new Blob([t], {type:'text/plain;charset=utf-8'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'report.txt';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); if (a.parentNode) a.remove(); }, 1500);
+      flashBtn(repSaveBtn, 'اتحفظ ✅');
+    }catch(e){ flashBtn(repSaveBtn, 'مش متاح'); }
+  });
+
+  var PORTS = [['21','FTP'],['22','SSH'],['23','Telnet'],['25','SMTP'],['53','DNS'],['80','HTTP'],['443','HTTPS'],['3306','MySQL'],['8080','Proxy']];
+  var CAND  = ['123456','password','12345678','qwerty','111111','iloveyou','admin','000000','abc123','letmein','welcome','123123'];
+  var FILES = ['photo_001.jpg','photo_002.jpg','photo_003.jpg','video_001.mp4','backup_2026.zip','notes.txt','contacts.csv','gallery_01.jpg','voice_01.m4a','invoice.pdf','config.json','readme.txt'];
+
+  function runPorts(){
+    tLine('بدء سكان البورتات على الهدف…', 'dim');
+    var i = 0, open = 0;
+    var id = tEvery(function(){
+      if (i >= PORTS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('خلصنا — ' + toAr(open) + ' بورت مفتوح', 'ok');
+        tDone('سكانر بورتات');
+        sfxStage();
+        return;
+      }
+      var p = PORTS[i++];
+      var isOpen = Math.random() < 0.55;
+      if (isOpen) open++;
+      tLine('بورت ' + p[0] + ' (' + p[1] + ') … ' + (isOpen ? 'مفتوح ✅' : 'مقفول'), isOpen ? 'ok' : 'dim');
+      tSet(i / PORTS.length * 100);
+      sfxClick();
+    }, 320);
+  }
+
+  function runPass(){
+    tLine('بنخمّن كلمة السر…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= CAND.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('كلمة السر: •••••• (٦ حروف)', 'ok');
+        tLine('اتكسرت في ' + toAr(CAND.length) + ' محاولة', 'ok');
+        tDone('كسر باسورد');
+        sfxStage();
+        return;
+      }
+      tLine('محاولة ' + toAr(i+1) + ': ' + CAND[i], 'dim');
+      i++;
+      tSet(i / CAND.length * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  function runGeo(){
+    toolCv.style.display = 'block';
+    var lat = (18 + Math.random()*18).toFixed(4);
+    var lon = (24 + Math.random()*24).toFixed(4);
+    var city = pick(CITY);
+    tLine('بنحدد الموقع…', 'dim');
+    function draw(){
+      var W = toolCv.width, H = toolCv.height;
+      toolCtx.fillStyle = '#04100a'; toolCtx.fillRect(0,0,W,H);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.13)'; toolCtx.lineWidth = 1;
+      for (var x=0;x<W;x+=26){ toolCtx.beginPath(); toolCtx.moveTo(x,0); toolCtx.lineTo(x,H); toolCtx.stroke(); }
+      for (var y=0;y<H;y+=26){ toolCtx.beginPath(); toolCtx.moveTo(0,y); toolCtx.lineTo(W,y); toolCtx.stroke(); }
+      toolCtx.strokeStyle = 'rgba(57,255,136,.28)'; toolCtx.lineWidth = 7;
+      toolCtx.beginPath(); toolCtx.moveTo(0,H*0.72); toolCtx.lineTo(W,H*0.28); toolCtx.stroke();
+      var cx = W/2, cy = H/2, r = 9 + Math.sin(Date.now()/300)*4;
+      toolCtx.beginPath(); toolCtx.arc(cx,cy,r+9,0,Math.PI*2);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.5)'; toolCtx.lineWidth = 2; toolCtx.stroke();
+      toolCtx.beginPath(); toolCtx.arc(cx,cy,5,0,Math.PI*2); toolCtx.fillStyle = '#b6ffd4'; toolCtx.fill();
+      toolCtx.direction = 'ltr'; toolCtx.textAlign = 'left';
+      toolCtx.fillStyle = 'rgba(57,255,136,.85)'; toolCtx.font = '11px "Courier New",monospace';
+      toolCtx.fillText('LAT ' + lat, 8, 16);
+      toolCtx.fillText('LON ' + lon, 8, 30);
+      toolRAF = requestAnimationFrame(draw);
+    }
+    toolRAF = requestAnimationFrame(draw);
+    var p = 0;
+    var id = tEvery(function(){
+      p = Math.min(100, p + 11);
+      tSet(p);
+      if (p >= 100){
+        clearInterval(id);
+        tLine('الموقع: ' + city + ' — دقة ٣ متر', 'ok');
+        tLine('الإحداثيات: ' + lat + ' , ' + lon, 'ok');
+        tDone('تحديد موقع');
+        sfxStage();
+      }
+    }, 260);
+  }
+
+  function runCam(){
+    toolCv.style.display = 'block';
+    var off = document.createElement('canvas'); off.width = 80; off.height = 45;
+    var octx = off.getContext('2d');
+    var img = octx.createImageData(80,45);
+    tLine('بنفتح الكاميرا…', 'dim');
+    function draw(){
+      var d = img.data;
+      for (var i=0;i<d.length;i+=4){ var v = 10 + Math.random()*100; d[i]=v*0.45; d[i+1]=v; d[i+2]=v*0.6; d[i+3]=255; }
+      octx.putImageData(img,0,0);
+      var W = toolCv.width, H = toolCv.height;
+      toolCtx.clearRect(0,0,W,H);
+      toolCtx.imageSmoothingEnabled = false;
+      toolCtx.drawImage(off,0,0,W,H);
+      toolCtx.direction = 'ltr'; toolCtx.textAlign = 'left';
+      toolCtx.fillStyle = 'rgba(255,77,109,.95)'; toolCtx.font = '12px "Courier New",monospace';
+      toolCtx.fillText('● REC  CAM 01', 10, 18);
+      toolCtx.fillStyle = 'rgba(57,255,136,.9)';
+      var t = new Date();
+      toolCtx.fillText((t.getHours()<10?'0':'')+t.getHours()+':'+(t.getMinutes()<10?'0':'')+t.getMinutes()+':'+(t.getSeconds()<10?'0':'')+t.getSeconds(), 10, H-10);
+      toolCtx.strokeStyle = 'rgba(57,255,136,.4)'; toolCtx.lineWidth = 1;
+      toolCtx.strokeRect(4,4,W-8,H-8);
+      toolRAF = requestAnimationFrame(draw);
+    }
+    toolRAF = requestAnimationFrame(draw);
+    var p = 0, done = false;
+    var id = tEvery(function(){
+      p = Math.min(100, p + 9);
+      tSet(p);
+      if (p >= 100 && !done){
+        done = true;
+        clearInterval(id);
+        tLine('الكاميرا مفتوحة — إشارة ضعيفة', 'ok');
+        tDone('فتح كاميرا');
+        sfxStage();
+      }
+    }, 240);
+  }
+
+  function runFiles(){
+    tLine('بنفتح الملفات…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= FILES.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('تم سحب ' + toAr(FILES.length) + ' ملف', 'ok');
+        tDone('سحب ملفات');
+        sfxStage();
+        return;
+      }
+      var f = FILES[i++];
+      var kb = Math.floor(40 + Math.random()*4200);
+      tLine('سحب ' + f + ' — ' + (kb > 1024 ? (kb/1024).toFixed(1) + ' MB' : kb + ' KB'), 'dim');
+      tSet(i / FILES.length * 100);
+      sfxClick();
+    }, 300);
+  }
+
+  function hex4(){
+    var h = '';
+    for (var i=0;i<4;i++) h += '0123456789ABCDEF'.charAt(Math.floor(Math.random()*16));
+    return h;
+  }
+  function genPass(){
+    var pats = [
+      function(){ return String(Math.floor(10000000 + Math.random()*89999999)); },
+      function(){ return pick(['Cairo','Nile','Home','Family','Net','Speed','Wifi','Smart']) + Math.floor(10 + Math.random()*89); },
+      function(){ return pick(['WE','TE','VF','OR']) + '-' + Math.floor(1000 + Math.random()*8999) + '-' + Math.floor(10 + Math.random()*89); },
+      function(){ var h=''; for (var i=0;i<8;i++) h += '0123456789abcdef'.charAt(Math.floor(Math.random()*16)); return h; }
+    ];
+    return pick(pats)();
+  }
+
+  function runWifi(){
+    var PRE = ['TP-LINK','WE','Vodafone','Orange','TE-Data','HomeNet','Etisalat','LinkSys'];
+    var names = [], used = {};
+    while (names.length < 8){
+      var nm = pick(PRE) + (Math.random() < 0.3 ? '_Home' : '_' + hex4());
+      if (used[nm]) continue;
+      used[nm] = 1; names.push(nm);
+    }
+
+    var row = document.createElement('div'); row.className = 'nrow2';
+    var inp = document.createElement('input');
+    inp.className = 'netinput'; inp.type = 'text'; inp.placeholder = 'اكتب اسم شبكة'; inp.maxLength = 32;
+    inp.setAttribute('aria-label', 'اسم الشبكة');
+    var go = document.createElement('button');
+    go.className = 'netbtn'; go.type = 'button'; go.textContent = 'اختار';
+    row.appendChild(inp); row.appendChild(go);
+    toolExtra.appendChild(row);
+
+    var list = document.createElement('div'); list.className = 'netlist';
+    for (var i=0;i<names.length;i++){
+      (function(nm){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'netrow';
+        b.textContent = '📶 ' + nm + '   🔒';
+        b.addEventListener('click', function(){ choose(nm); });
+        list.appendChild(b);
+      })(names[i]);
+    }
+    toolExtra.appendChild(list);
+
+    function choose(nm){
+      if (list.parentNode) list.parentNode.removeChild(list);
+      if (row.parentNode) row.parentNode.removeChild(row);
+      tLine('الشبكة المختارة: ' + nm, 'ok');
+      var ST = ['تجربة WPS… تم','قائمة كلمات… ١٢٤ كلمة','هجوم تخمين… تم'];
+      var k = 0;
+      var id = tEvery(function(){
+        if (k >= ST.length){
+          clearInterval(id);
+          tSet(100);
+          tLine('باسورد «' + nm + '»: ' + genPass(), 'ok');
+          tLine('تم الاتصال بـ ' + nm + ' ✅', 'ok');
+          tDone('اختراق واي فاي');
+          sfxStage();
+          return;
+        }
+        tLine(ST[k++], 'dim');
+        tSet(k / ST.length * 100);
+        sfxKey();
+      }, 620);
+    }
+
+    go.addEventListener('click', function(){
+      var v = (inp.value || '').trim();
+      if (!v){ inp.focus(); return; }
+      choose(v);
+    });
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); go.click(); } });
+
+    tLine('قايمة الشبكات المتاحة — اختار شبكة:', 'dim');
+  }
+
+  var SENDERS = ['01******234','01******789','01******415','01******902'];
+  var MSGS = [
+    'كود التحقق: **** (متشاركوش مع حد)',
+    'تم تحويل مبلغ **** جنيه',
+    'موعدك بكرة الساعة ٥ العصر',
+    'رصيدك الحالي **** جنيه',
+    'فاتورة الشهر جاهزة — **** جنيه',
+    'طلبك خرج للتوصيل',
+    'رسالة من مجهول: ****'
+  ];
+  function runMsgs(){
+    tLine('بنعترض الرسايل…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= MSGS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتعترضت ' + toAr(MSGS.length) + ' رسالة', 'ok');
+        tDone('اعتراض رسايل');
+        sfxStage();
+        return;
+      }
+      tLine(pick(SENDERS) + ': ' + MSGS[i++], 'dim');
+      tSet(i / MSGS.length * 100);
+      sfxClick();
+    }, 380);
+  }
+
+  function runSim(){
+    var STEPS = ['قراءة الشريحة…','سحب IMSI…','سحب KI…','توليد نسخة…','تفعيل النسخة…'];
+    var imsi = '60201' + '********' + Math.floor(1000 + Math.random()*8999);
+    var i = 0;
+    tLine('بنبدأ نسخ الشريحة…', 'dim');
+    var id = tEvery(function(){
+      if (i >= STEPS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('IMSI: ' + imsi, 'ok');
+        tLine('الشريحة اتنسخت — النسخة شغالة', 'ok');
+        tDone('نسخ شريحة');
+        sfxStage();
+        return;
+      }
+      tLine(STEPS[i++] + ' تم', 'dim');
+      tSet(i / STEPS.length * 100);
+      sfxKey();
+    }, 520);
+  }
+
+  function runKeylog(){
+    var SENT = [
+      'المستخدم بيفتح تطبيق الملاحظات…',
+      'بيكتب رسالة لصاحبه…',
+      'بيدور على حاجة في البحث…',
+      'بيفتح الإعدادات…',
+      'بيكتب كلمة سر… (مقنّعة)',
+      'بيفتح تطبيق تاني…'
+    ];
+    var myGen = toolGen, si = 0;
+    tLine('بنقرا ضغطات الكيبورد…', 'dim');
+    function typeNext(){
+      if (myGen !== toolGen) return;
+      if (si >= SENT.length){
+        tSet(100);
+        tLine('خلصنا — اتسجلت ' + toAr(SENT.length) + ' سطور', 'ok');
+        tDone('سجل كيبورد');
+        sfxStage();
+        return;
+      }
+      var txt = SENT[si++];
+      var d = document.createElement('div');
+      d.className = 'dim';
+      toolLog.appendChild(d);
+      while (toolLog.children.length > 40) toolLog.removeChild(toolLog.firstChild);
+      var ci = 0;
+      var id = setInterval(function(){
+        if (myGen !== toolGen){ clearInterval(id); return; }
+        d.textContent = '> ' + txt.slice(0, ++ci);
+        toolLog.scrollTop = toolLog.scrollHeight;
+        if (ci % 3 === 0) sfxKey();
+        if (ci >= txt.length){
+          clearInterval(id);
+          tSet(si / SENT.length * 100);
+          setTimeout(typeNext, 380);
+        }
+      }, 42);
+      toolTimers.push(id);
+    }
+    typeNext();
+  }
+
+  var DEVS = ['جهاز-01','موبايل-02','راوتر-رئيسي','لابتوب-03','تلفزيون-04','طابعة-05','تابلت-06','جهاز-07'];
+  function runNetscan(){
+    tLine('بنمسح الشبكة المحلية…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= DEVS.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('خلصنا — ' + toAr(DEVS.length) + ' جهاز على الشبكة', 'ok');
+        tDone('سكانر شبكة');
+        sfxStage();
+        return;
+      }
+      var n = i + 2;
+      var ip = '192.168.1.' + n;
+      var mac = 'AA:BB:**:**:11:' + ('0' + n).slice(-2);
+      tLine(DEVS[i] + '  ' + ip + '  ' + mac, i % 2 ? 'dim' : 'ok');
+      i++;
+      tSet(i / DEVS.length * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  function runIP(){
+    tLine('بنتبع عنوان IP…', 'dim');
+    var D = [['مصر','القاهرة','TE Data'],['ألمانيا','فرانكفورت','Hetzner'],['أمريكا','نيويورك','DigitalOcean'],['الإمارات','دبي','Etisalat']];
+    var i = 0, rows = [];
+    var id = tEvery(function(){
+      if (i >= 4){
+        clearInterval(id);
+        tSet(100);
+        for (var n=0;n<rows.length;n++) tLine(rows[n], 'dim');
+        tLine('تم تتبع المسار ✅', 'ok');
+        tDone('تتبع IP');
+        return;
+      }
+      var d = D[i++];
+      rows.push('قفزة ' + toAr(i) + ': ' + d[0] + ' / ' + d[1] + ' — ' + d[2]);
+      tLine('قفزة ' + toAr(i) + '… تم', 'dim');
+      tSet(i / 4 * 92);
+      sfxClick();
+    }, 520);
+  }
+
+  function runLinks(){
+    tLine('بنفحص الروابط…', 'dim');
+    var L = ['رابط ١: سليم','رابط ٢: مشبوه','رابط ٣: مختصر','رابط ٤: مشبوه','رابط ٥: سليم'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتفحص ' + toAr(L.length) + ' رابط — ٢ مشبوه', 'ok');
+        tDone('فحص الروابط');
+        return;
+      }
+      tLine(L[i++], i % 2 ? 'dim' : 'ok');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 420);
+  }
+
+  function runSmsBomb(){
+    tLine('بنبدأ الحملة الوهمية…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= 8){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتبعت ' + toAr(40) + ' رسالة وهمية', 'ok');
+        tDone('تفجير رسايل');
+        return;
+      }
+      tLine('دفعة ' + toAr(i+1) + ': ٥ رسايل — تم', 'dim');
+      i++;
+      tSet(i / 8 * 100);
+      sfxKey();
+    }, 380);
+  }
+
+  function runPassGen(){
+    tLine('بنولّد باسوردات…', 'dim');
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= 6){
+        clearInterval(id);
+        tSet(100);
+        tLine('اتولّدت ' + toAr(6) + ' باسوردات', 'ok');
+        tDone('مولّد باسوردات');
+        return;
+      }
+      tLine(genPass() + '  — قوة: ' + pick(['قوي','متوسط','قوي جدًا']), 'ok');
+      i++;
+      tSet(i / 6 * 100);
+      sfxClick();
+    }, 360);
+  }
+
+  function runLeak(){
+    tLine('بنفحص الإيميل في التسريبات…', 'dim');
+    var L = ['مصدر ١: تسريب ٢٠٢٣ — مطابق','مصدر ٢: منتدى — مطابق','مصدر ٣: تطبيق — غير مطابق'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('النتيجة: ٢ تسريب مطابق', 'ok');
+        tDone('فحص إيميل مسرّب');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 520);
+  }
+
+  function runNums(){
+    tLine('بنحلل الرقم…', 'dim');
+    var L = ['الشبكة: ****','المحافظة: محافظة ****','نوع الخط: ****','الحالة: نشط'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('تم تحليل الرقم ✅', 'ok');
+        tDone('تحليل رقم');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 420);
+  }
+
+  function runBT(){
+    tLine('بنمسح أجهزة البلوتوث…', 'dim');
+    var L = ['جهاز-01 — قوي','سماعة-02 — متوسط','ساعة-03 — ضعيف','جهاز-04 — قوي'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= L.length){
+        clearInterval(id);
+        tSet(100);
+        tLine('لقينا ' + toAr(L.length) + ' جهاز', 'ok');
+        tDone('اختراق بلوتوث');
+        return;
+      }
+      tLine(L[i++], 'dim');
+      tSet(i / L.length * 100);
+      sfxClick();
+    }, 430);
+  }
+
+  function mkGeneric(title, target){
+    return function(){ openGeneric({name: title, t: target, m: 'متقدم'}); };
+  }
+
+  var TOOLRUN  = {ports:runPorts, pass:runPass, geo:runGeo, cam:runCam, files:runFiles,
+                  wifi:runWifi, msgs:runMsgs, sim:runSim, keylog:runKeylog, netscan:runNetscan,
+                  ip:runIP, links:runLinks, smsbomb:runSmsBomb, passgen:runPassGen, leak:runLeak,
+                  nums:runNums, bt:runBT,
+                  dns:mkGeneric('تسميم DNS','سيرفر'), waf:mkGeneric('اختبار جدار حماية','سيرفر'),
+                  gps:mkGeneric('تتبع GPS','موقع'), photos:mkGeneric('سحب صور','صور'),
+                  towers:mkGeneric('محاكي أبراج','شبكة'), contacts:mkGeneric('سحب جهات اتصال','موبايل'),
+                  social:mkGeneric('تحليل سوشيال','حساب'), cams:mkGeneric('فحص كاميرات','كاميرا'),
+                  vulns:mkGeneric('سكانر ثغرات','سيرفر'), hash:mkGeneric('فك تشفير Hash','كلمة سر'),
+                  cookie:mkGeneric('سحب كوكيز','حساب'), vpn:mkGeneric('فحص VPN','شبكة'),
+                  keygen:mkGeneric('توليد مفاتيح','كلمة سر')};
+  var TOOLNAME = {ports:'سكانر بورتات', pass:'كسر باسورد', geo:'تحديد موقع', cam:'فتح كاميرا', files:'سحب ملفات',
+                  wifi:'اختراق واي فاي', msgs:'اعتراض رسايل', sim:'نسخ شريحة', keylog:'سجل كيبورد', netscan:'سكانر شبكة كامل',
+                  ip:'تتبع IP', links:'فحص الروابط', smsbomb:'تفجير رسايل', passgen:'مولّد باسوردات', leak:'فحص إيميل مسرّب',
+                  nums:'تحليل رقم', bt:'اختراق بلوتوث', dns:'تسميم DNS', waf:'اختبار جدار حماية', gps:'تتبع GPS',
+                  photos:'سحب صور', towers:'محاكي أبراج', contacts:'سحب جهات اتصال', social:'تحليل سوشيال',
+                  cams:'فحص كاميرات', vulns:'سكانر ثغرات', hash:'فك تشفير Hash', cookie:'سحب كوكيز',
+                  vpn:'فحص VPN', keygen:'توليد مفاتيح'};
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tool'), function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-tool');
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+      tReset();
+      toolTitle.textContent = TOOLNAME[k] || 'أداة';
+      toolScr.classList.remove('hide');
+      if (TOOLRUN[k]) TOOLRUN[k]();
+      sfxStage();
+    });
+  });
+  document.getElementById('toolClose').addEventListener('click', function(){
+    tReset(); toolScr.classList.add('hide');
+  });
+  toolScr.addEventListener('click', function(e){
+    if (e.target === toolScr){ tReset(); toolScr.classList.add('hide'); }
+  });
+
+  /* ============ كتالوج الأدوات (متولّد برمجيًا — مفيش أي تنفيذ) ============ */
+  var CV = ['سكان','كسر','سحب','تتبع','فتح','تجاوز','اعتراض','نسخ','تفجير حماية','اختراق','تحليل','استخراج','فك تشفير','رصد','اختبار','تثبيت','تعطيل','مسح'];
+  var CT = ['شبكة','واي فاي','حساب','موبايل','كاميرا','سيرفر','شريحة','رسايل','راوتر','بلوتوث','جهاز','موقع','تطبيق','بريد','ملفات','صور','بصمة','كلمة سر'];
+  var CM = ['تلقائي','يدوي','سريع','صامت','متقدم','بدون أثر','ذكي','خفي','شامل','مباشر'];
+
+  function buildCatalog(target){
+    var out = [], seen = {};
+    function add(name, v, t, m){
+      if (seen[name]) return;
+      seen[name] = 1;
+      out.push({name:name, v:v, t:t, m:m});
+    }
+    var i, j, j2, k;
+    for (i=0;i<CV.length;i++){
+      for (j=0;j<CT.length;j++){
+        for (k=0;k<CM.length;k++){
+          add(CV[i] + ' ' + CT[j] + ' ' + CM[k], CV[i], CT[j], CM[k]);
+        }
+      }
+    }
+    for (i=0;i<CV.length && out.length<target;i++){
+      for (j=0;j<CT.length && out.length<target;j++){
+        for (j2=0;j2<CT.length && out.length<target;j2++){
+          if (j2 === j) continue;
+          for (k=0;k<CM.length && out.length<target;k++){
+            add(CV[i] + ' ' + CT[j] + ' و' + CT[j2] + ' ' + CM[k], CV[i], CT[j] + ' و' + CT[j2], CM[k]);
+          }
+        }
+      }
+    }
+    /* خلط ثابت (نفس الترتيب كل مرة) */
+    var seed = 987654321;
+    function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    for (var n=out.length-1;n>0;n--){
+      var r = Math.floor(rnd() * (n+1));
+      var tmp = out[n]; out[n] = out[r]; out[r] = tmp;
+    }
+    return out;
+  }
+
+  var catCatsEl   = document.getElementById('catCats');
+  var catCat = '';
+  var catSearchEl = document.getElementById('catSearch');
+  var catListEl   = document.getElementById('catList');
+  var catCountEl  = document.getElementById('catCount');
+  var catMoreEl   = document.getElementById('catMore');
+  var CATALOG = null;
+  var catShown = 60;
+  var catResults = [];
+
+  function renderCat(reset){
+    if (!CATALOG) CATALOG = buildCatalog(25000);
+    var q = (catSearchEl.value || '').trim();
+    catResults = CATALOG.filter(function(it){
+      if (catCat && it.t.split(' و')[0] !== catCat) return false;
+      if (q && it.name.indexOf(q) < 0) return false;
+      return true;
+    });
+    if (reset) catShown = 60;
+    var n = Math.min(catShown, catResults.length);
+    var frag = document.createDocumentFragment();
+    for (var i=0;i<n;i++){
+      (function(item){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'catitem';
+        b.textContent = item.name;
+        b.addEventListener('click', function(){ openGeneric(item); });
+        frag.appendChild(b);
+      })(catResults[i]);
+    }
+    catListEl.innerHTML = '';
+    catListEl.appendChild(frag);
+    catCountEl.textContent = toAr(catResults.length) + ' أداة';
+    if (n < catResults.length){
+      catMoreEl.style.display = 'block';
+      catMoreEl.textContent = 'عرض المزيد (' + toAr(Math.min(60, catResults.length - n)) + ')';
+    } else {
+      catMoreEl.style.display = 'none';
+    }
+  }
+
+  catSearchEl.addEventListener('input', function(){ renderCat(true); });
+
+  function buildCats(){
+    var list = [''].concat(CT);
+    for (var i=0;i<list.length;i++){
+      (function(cat){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'catchip' + (catCat === cat ? ' on' : '');
+        b.textContent = cat ? cat : 'الكل';
+        b.addEventListener('click', function(){
+          catCat = cat;
+          var chips = catCatsEl.querySelectorAll('.catchip');
+          for (var k=0;k<chips.length;k++) chips[k].classList.remove('on');
+          b.classList.add('on');
+          renderCat(true);
+        });
+        catCatsEl.appendChild(b);
+      })(list[i]);
+    }
+  }
+  catMoreEl.addEventListener('click', function(){ catShown += 60; renderCat(false); });
+
+  /* مخرجات عامة حسب هدف الأداة */
+  var GEN = {
+    'شبكة':      ['الأجهزة المتصلة: ٧', 'البوابة: 192.168.1.1', 'بورت مفتوح: 8080'],
+    'واي فاي':   ['شبكات متاحة: ٦', 'أقوى إشارة: -42 dBm', 'التشفير: WPA2'],
+    'حساب':      ['حسابات مقترحة: ٣', 'آخر دخول: ****', 'الاسم: مقنّع'],
+    'موبايل':    ['الطراز: ****', 'الشبكة: 4G', 'الموقع التقريبي: محافظة ****'],
+    'كاميرا':    ['كاميرات متاحة: ٢', 'الدقة: 720p', 'الإشارة: ضعيفة'],
+    'سيرفر':     ['سيرفرات: ٤', 'البورت: 443', 'الحالة: متصل'],
+    'شريحة':     ['IMSI: 60201********', 'الشبكة: ****', 'الحالة: نشطة'],
+    'رسايل':     ['رسايل معترضة: ٧', 'أرقام: مقنّعة', 'المحتوى: ****'],
+    'راوتر':     ['الطراز: ****', 'الثغرات: ٢', 'الوصول: مفتوح'],
+    'بلوتوث':    ['أجهزة قريبة: ٣', 'المدى: ١٢ متر', 'الاقتران: ممكن'],
+    'جهاز':      ['أجهزة: ٥', 'النظام: ****', 'الحالة: متصل'],
+    'موقع':      ['الإحداثيات: ****', 'الدقة: ٥ متر', 'المحافظة: ****'],
+    'تطبيق':     ['إصدار التطبيق: ****', 'الثغرات: ١', 'الوصول: مقفول'],
+    'بريد':      ['حسابات: ٢', 'آخر رسالة: ****', 'الحالة: نشط'],
+    'ملفات':     ['ملفات متاحة: ١٢', 'الحجم: ****', 'النوع: ****'],
+    'صور':       ['صور متاحة: ٢٤', 'الحجم: ****', 'النوع: JPG'],
+    'بصمة':      ['بصمات مسجلة: ٢', 'الحالة: ****', 'الدقة: عالية'],
+    'كلمة سر':   ['كلمات مقترحة: ٨', 'النمط: ****', 'الحالة: قيد التخمين']
+  };
+
+  function targetKind(t){
+    var p = t.split(' و')[0];
+    if (['موبايل','رسايل','شريحة','بصمة'].indexOf(p) >= 0) return 'phone';
+    if (['واي فاي','شبكة','راوتر','بلوتوث'].indexOf(p) >= 0) return 'wifi';
+    if (['حساب','بريد','تطبيق'].indexOf(p) >= 0) return 'account';
+    if (p === 'سيرفر') return 'server';
+    if (p === 'كاميرا') return 'camera';
+    return 'general';
+  }
+  function labelFor(kind){
+    if (kind === 'phone') return 'رقم الموبايل';
+    if (kind === 'account') return 'اسم المستخدم أو الإيميل';
+    if (kind === 'server') return 'عنوان IP أو النطاق';
+    if (kind === 'camera') return 'رقم أو IP الكاميرا';
+    if (kind === 'wifi') return 'اختار شبكة أو اكتب اسمها';
+    return 'الهدف';
+  }
+  function placeholderFor(kind){
+    if (kind === 'phone') return '01xxxxxxxxx';
+    if (kind === 'account') return 'username@mail.com';
+    if (kind === 'server') return '192.168.1.1';
+    if (kind === 'camera') return '192.168.1.10';
+    if (kind === 'wifi') return 'اسم الشبكة';
+    return 'الهدف';
+  }
+  function validInput(kind, v){
+    if (!v) return false;
+    if (kind === 'phone') return /^01\d{9}$/.test(v);
+    if (kind === 'account') return v.length >= 3 && v.indexOf(' ') < 0;
+    if (kind === 'server') return /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(v);
+    if (kind === 'camera') return /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || /^\d{1,4}$/.test(v);
+    return v.length >= 1;
+  }
+  function hintFor(kind){
+    if (kind === 'phone') return 'الصيغة غلط — رقم الموبايل ١١ رقم ويبدأ بـ 01.';
+    if (kind === 'account') return 'الصيغة غلط — اكتب اسم مستخدم أو إيميل من غير مسافات.';
+    if (kind === 'server') return 'الصيغة غلط — اكتب IP زي 192.168.1.1 أو نطاق زي example.com.';
+    if (kind === 'camera') return 'الصيغة غلط — اكتب رقم كاميرا أو IP.';
+    return 'اكتب الهدف الأول.';
+  }
+
+  function openGeneric(item){
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended'){ audioCtx.resume().catch(function(){}); }
+    tReset();
+    toolTitle.textContent = item.name;
+    toolScr.classList.remove('hide');
+    sfxStage();
+
+    var kind = targetKind(item.t);
+    var lbl = document.createElement('div');
+    lbl.className = 'flabel';
+    lbl.textContent = labelFor(kind);
+    toolExtra.appendChild(lbl);
+
+    var row = document.createElement('div'); row.className = 'nrow2';
+    var inp = document.createElement('input');
+    inp.className = 'netinput'; inp.type = 'text';
+    inp.placeholder = placeholderFor(kind);
+    inp.setAttribute('aria-label', labelFor(kind));
+    if (kind === 'phone' || kind === 'server' || kind === 'camera') inp.dir = 'ltr';
+    inp.maxLength = 40;
+    var go = document.createElement('button');
+    go.className = 'netbtn'; go.type = 'button'; go.textContent = 'تشغيل';
+    row.appendChild(inp); row.appendChild(go);
+    toolExtra.appendChild(row);
+
+    function submit(){
+      var v = (inp.value || '').trim();
+      if (!validInput(kind, v)){
+        tLine(hintFor(kind), 'red');
+        inp.classList.add('bad');
+        try { inp.focus(); } catch(e){}
+        beep(300, 0.1, 'square', 0.04, 0);
+        return;
+      }
+      inp.classList.remove('bad');
+      if (row.parentNode) row.parentNode.removeChild(row);
+      if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
+      runSim(item, v);
+    }
+    go.addEventListener('click', submit);
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); submit(); } });
+
+    if (kind === 'wifi'){
+      var names = [], used = {}, PRE = ['TP-LINK','WE','Vodafone','Orange','TE-Data','HomeNet','Etisalat','LinkSys'];
+      while (names.length < 8){
+        var nm = pick(PRE) + (Math.random() < 0.3 ? '_Home' : '_' + hex4());
+        if (used[nm]) continue;
+        used[nm] = 1; names.push(nm);
+      }
+      var list = document.createElement('div'); list.className = 'netlist';
+      for (var i=0;i<names.length;i++){
+        (function(nn){
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'netrow';
+          b.textContent = '📶 ' + nn + '   🔒';
+          b.addEventListener('click', function(){
+            if (list.parentNode) list.parentNode.removeChild(list);
+            if (row.parentNode) row.parentNode.removeChild(row);
+            if (lbl.parentNode) lbl.parentNode.removeChild(lbl);
+            runSim(item, nn);
+          });
+          list.appendChild(b);
+        })(names[i]);
+      }
+      toolExtra.appendChild(list);
+    }
+  }
+
+  function runSim(item, value){
+    var primary = item.t.split(' و')[0];
+    var lines = GEN[primary] || ['البيانات: ****', 'الحالة: متاح'];
+    tLine('بنشغّل: ' + item.name, 'ok');
+    tLine('الهدف: ' + value + ' — الطريقة: ' + item.m, 'dim');
+    var steps = ['تجهيز الاتصال…', 'تحليل الهدف…', 'تنفيذ الطريقة…', 'تجميع النتائج…'];
+    var i = 0;
+    var id = tEvery(function(){
+      if (i >= steps.length){
+        clearInterval(id);
+        for (var n=0;n<lines.length;n++) tLine(lines[n], 'dim');
+        tSet(100);
+        tLine('تمت العملية بنجاح ✅', 'ok');
+        tDone(item.name);
+        sfxStage();
+        return;
+      }
+      tLine(steps[i++], 'dim');
+      tSet(i / steps.length * 92);
+      sfxKey();
+    }, 560);
+  }
+
+  buildCats();
+  setTimeout(function(){ renderCat(true); }, 350);
+  updateNumUI();
+  setMuted(false);
+  updateNet();
+  requestAnimationFrame(drawCams);
+
+  /* شاشة البداية: خلفية المطر شغالة بهدوء */
+  rainOn = true; sizeRain(); rainRAF = requestAnimationFrame(rainStep);
+  RAD.on = true; RAD.raf = requestAnimationFrame(drawRadar);
+  (function idleDots(){
+    if (!running) addDot();
+    setTimeout(idleDots, 1600);
+  })();
+})();
+</script>
+</body>
+</html>

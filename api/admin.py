@@ -149,6 +149,8 @@ class handler(BaseHTTPRequestHandler):
             user = str(body.get("username", ""))
         except Exception:
             return self._send({"error": "bad request"}, 400)
+        if str(body.get("action", "")).startswith("hk_"):
+            return self._send(hacker_do(body, self))
         fails = kv(["GET", "admin:fail"])
         try:
             if fails and int(fails[0].get("result") or 0) >= 10:
@@ -877,3 +879,128 @@ class handler(BaseHTTPRequestHandler):
             out["recent_chat"] = [json.loads(x) for x in (g(10) or [])]
             out["recent_image"] = [json.loads(x) for x in (g(11) or [])]
         self._send(out)
+
+# ===== لوحة أكواد الاشتراك (hacker-admin) — نفس دالة الدخول، مفيش function جديدة =====
+HK_SALT = "alr-hacker-gold-2026"
+HK_CFG = "hacker:cfg"
+HK_DEFAULT_PW = "Osamavcx"
+HK_MAX_MIN = 525600 * 5
+
+
+def _hk_hash(p):
+    import hashlib
+    return hashlib.sha256((HK_SALT + "|" + str(p)).encode()).hexdigest()
+
+
+def _hk_load():
+    r = kv(["GET", HK_CFG])
+    try:
+        raw = r[0].get("result")
+        if raw:
+            d = json.loads(raw)
+            if isinstance(d, dict) and d.get("pw"):
+                if not isinstance(d.get("codes"), dict):
+                    d["codes"] = {}
+                return d
+    except Exception:
+        pass
+    return {"pw": _hk_hash(HK_DEFAULT_PW), "codes": {}}
+
+
+def _hk_save(d):
+    kv(["SET", HK_CFG, json.dumps(d, ensure_ascii=False)])
+
+
+def _hk_offset(ts):
+    import calendar
+    t = time.gmtime(ts + 7200)
+    y = t.tm_year
+    oct_last = max(dd for dd in range(25, 32) if time.gmtime(calendar.timegm((y, 10, dd, 0, 0, 0, 0, 0, 0))).tm_wday == 3)
+    apr_last = max(dd for dd in range(24, 31) if time.gmtime(calendar.timegm((y, 4, dd, 0, 0, 0, 0, 0, 0))).tm_wday == 4)
+    start = calendar.timegm((y, 4, apr_last, 0, 0, 0, 0, 0, 0))
+    end = calendar.timegm((y, 10, oct_last + 1, 0, 0, 0, 0, 0, 0))
+    return 3 if start <= ts < end else 2
+
+
+def _hk_code(minutes):
+    import hashlib
+    until = int(time.time()) + int(minutes) * 60
+    st = time.strftime("%Y%m%d%H%M", time.gmtime(until + _hk_offset(until) * 3600))
+    chk = hashlib.sha256((HK_SALT + "|" + st).encode()).hexdigest().upper()[:4]
+    return "ALR-" + st + "-" + chk, until
+
+
+def hacker_do(body, req):
+    act = str(body.get("action") or "hk_auth")[3:]
+    ip = (req.headers.get("x-forwarded-for") or req.headers.get("x-real-ip") or "?").split(",")[0].strip()[:40]
+    fk = "hacker:fail:" + ip
+    d = _hk_load()
+
+    def too_many():
+        r = kv(["GET", fk])
+        try:
+            return int(r[0].get("result") or 0) >= 12
+        except Exception:
+            return False
+
+    def bump():
+        kv(["INCR", fk], ["EXPIRE", fk, "900"])
+
+    if act == "auth":
+        v = str(body.get("value") or "").strip()
+        if not v:
+            return {"ok": False, "why": "empty"}
+        if too_many():
+            return {"ok": False, "why": "busy"}
+        if hmac.compare_digest(_hk_hash(v).encode(), str(d["pw"]).encode()):
+            return {"ok": True, "owner": True}
+        raw = v.upper()
+        until = (d.get("codes") or {}).get(raw)
+        if until is not None:
+            until = int(until)
+            if until * 1000 <= int(time.time() * 1000):
+                return {"ok": False, "why": "expired", "until": until * 1000}
+            return {"ok": True, "owner": False, "until": until * 1000}
+        bump()
+        return {"ok": False, "why": "tampered" if raw.startswith("ALR-") else "wrong"}
+
+    pw = str(body.get("password") or "")
+    if not hmac.compare_digest(_hk_hash(pw).encode(), str(d["pw"]).encode()):
+        bump()
+        return {"ok": False, "why": "auth"}
+
+    if act == "issue":
+        try:
+            minutes = int(body.get("minutes") or 0)
+        except Exception:
+            minutes = 0
+        if minutes <= 0 or minutes > HK_MAX_MIN:
+            return {"ok": False, "why": "minutes"}
+        code, until = _hk_code(minutes)
+        now = int(time.time())
+        d["codes"] = {k: v for k, v in (d.get("codes") or {}).items() if int(v) > now - 86400}
+        d["codes"][code] = until
+        _hk_save(d)
+        return {"ok": True, "code": code, "until": until * 1000, "minutes": minutes}
+
+    if act == "pass":
+        nxt = str(body.get("next") or "")
+        if len(nxt) < 4 or len(nxt) > 64:
+            return {"ok": False, "why": "short"}
+        d["pw"] = _hk_hash(nxt)
+        _hk_save(d)
+        return {"ok": True}
+
+    if act == "list":
+        now = int(time.time())
+        items = sorted(([k, int(v)] for k, v in (d.get("codes") or {}).items() if int(v) > now), key=lambda x: x[1])
+        return {"ok": True, "codes": [{"code": k, "until": v * 1000} for k, v in items]}
+
+    if act == "del":
+        c = str(body.get("code") or "").strip().upper()
+        if c in (d.get("codes") or {}):
+            d["codes"].pop(c, None)
+            _hk_save(d)
+        return {"ok": True}
+
+    return {"ok": False, "why": "unknown"}

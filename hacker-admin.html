@@ -126,7 +126,7 @@
 
 <script>
 (function(){
-  var API = '/api/hacker';
+  var API = '/api/admin';
   var PW = '';
   function $(id){ return document.getElementById(id); }
   function post(body){
@@ -152,7 +152,7 @@
     var v = ($('pw').value || '').trim();
     if (!v){ $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'اكتب الباسورد الأول.'; return; }
     $('gateHint').className = 'hint'; $('gateHint').textContent = 'بنتحقق…';
-    post({action:'auth', value:v}).then(function(r){
+    post({action:'hk_auth', value:v}).then(function(r){
       if (r && r.ok && r.owner){
         PW = v;
         $('gate').classList.add('hide');
@@ -170,7 +170,7 @@
   }
 
   function loadList(){
-    post({action:'list', password:PW}).then(function(r){
+    post({action:'hk_list', password:PW}).then(function(r){
       if (!r || !r.ok){
         if (r && r.why === 'auth'){ $('panel').classList.add('hide'); $('gate').classList.remove('hide');
           $('gateHint').className = 'hint bad'; $('gateHint').textContent = 'الباسورد اتغير — ادخل بالجديد.'; }
@@ -185,7 +185,7 @@
         var b = document.createElement('span'); b.className = 'd'; b.textContent = fmt(c.until);
         var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '✕';
         x.addEventListener('click', function(){
-          post({action:'del', password:PW, code:c.code}).then(loadList);
+          post({action:'hk_del', password:PW, code:c.code}).then(loadList);
         });
         el.appendChild(a); el.appendChild(b); el.appendChild(x); box.appendChild(el);
       });
@@ -194,7 +194,7 @@
 
   function gen(minutes){
     $('genHint').className = 'hint'; $('genHint').textContent = 'بنولّد…';
-    post({action:'issue', password:PW, minutes:minutes}).then(function(r){
+    post({action:'hk_issue', password:PW, minutes:minutes}).then(function(r){
       if (r && r.ok){
         $('codeVal').textContent = r.code;
         $('codeExp').textContent = 'صالح لحد ' + fmt(r.until) + ' (' + dur(r.minutes) + ')';
@@ -249,7 +249,7 @@
     if (a.length < 4){ $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'الباسورد ٤ حروف على الأقل.'; return; }
     if (a !== b){ $('pwHint').className = 'hint bad'; $('pwHint').textContent = 'التأكيد مش مطابق.'; return; }
     $('pwHint').className = 'hint'; $('pwHint').textContent = 'بنحفظ…';
-    post({action:'pass', password:PW, next:a}).then(function(r){
+    post({action:'hk_pass', password:PW, next:a}).then(function(r){
       if (r && r.ok){
         PW = a;
         $('np').value = ''; $('np2').value = '';

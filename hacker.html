@@ -2313,7 +2313,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
 
   /* ============ القفل — التحقق من السيرفر (كلمة المرور / كود الاشتراك) ============ */
-  var API_AUTH = '/api/hacker';
+  var API_AUTH = '/api/admin';
   var lockScr  = document.getElementById('lockScreen');
   var lockCard = document.getElementById('lockCard');
   var lockIn   = document.getElementById('lockIn');
@@ -2388,7 +2388,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     lockGo.disabled = true;
     lockHint.textContent = 'بنتحقق…';
     fetch(API_AUTH, {method:'POST', headers:{'Content-Type':'application/json'}, cache:'no-store',
-      body: JSON.stringify({action:'auth', value:v})})
+      body: JSON.stringify({action:'hk_auth', value:v})})
       .then(function(r){ return r.json(); })
       .then(function(r){
         checking = false; lockGo.disabled = false;
