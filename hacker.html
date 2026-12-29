@@ -560,7 +560,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   <div class="catbox n5box">
     <div class="cathead"><span>أدوات جديدة (٦٬٠٠٠+)</span><span class="cnum" id="n5Count">—</span></div>
-    <div class="demobar" style="margin-bottom:6px"><span>محاكاة وهمية — مفيش أي تنفيذ حقيقي</span></div>
     <div class="catcats" id="n5Cats"></div>
     <input class="catsearch" id="n5Search" type="text" placeholder="ابحث في الأدوات الجديدة… (مثال: ببجي)" aria-label="ابحث في الأدوات الجديدة">
     <div class="catlist" id="n5List"></div>
@@ -601,6 +600,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
 
   <div class="foot">
     <div class="brand">مقدم من <a href="https://alrayan-ai.vercel.app/" target="_blank" rel="noopener">وكالة الريان جولد بلس</a> والتقني محمد ياسر محمد</div>
+    <div class="tiny">محاكاة وهمية — مفيش أي اختراق حقيقي ولا اتصال بأي لعبة</div>
   </div>
 </div>
 
@@ -3480,11 +3480,6 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
         n5GamesEl.appendChild(box);
       })(games[g]);
     }
-    var bar = document.createElement('div');
-    bar.className = 'demobar';
-    bar.style.marginTop = '2px';
-    bar.innerHTML = '<span>محاكاة وهمية — مفيش أي اختراق حقيقي ولا اتصال بأي لعبة</span>';
-    n5GamesEl.appendChild(bar);
   }
 
   function initN5(){
