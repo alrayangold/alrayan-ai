@@ -558,6 +558,20 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     <button class="btn small catmore" id="catMore" type="button">عرض المزيد</button>
   </div>
 
+  <div class="catbox n5box">
+    <div class="cathead"><span>أدوات جديدة (٦٬٠٠٠+)</span><span class="cnum" id="n5Count">—</span></div>
+    <div class="demobar" style="margin-bottom:6px"><span>محاكاة وهمية — مفيش أي تنفيذ حقيقي</span></div>
+    <div class="catcats" id="n5Cats"></div>
+    <input class="catsearch" id="n5Search" type="text" placeholder="ابحث في الأدوات الجديدة… (مثال: ببجي)" aria-label="ابحث في الأدوات الجديدة">
+    <div class="catlist" id="n5List"></div>
+    <button class="btn small catmore" id="n5More" type="button">عرض المزيد</button>
+  </div>
+
+  <div class="catbox">
+    <div class="cathead"><span>أقسام الألعاب</span><span class="cnum">١٢ أداة</span></div>
+    <div id="n5Games"></div>
+  </div>
+
   <div class="catbox featbox">
     <div class="cathead"><span>الميزات</span><span class="cnum" id="featCount">—</span></div>
     <div class="catcats" id="featCats"></div>
@@ -685,7 +699,7 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
   <div class="card about">
     <h1 style="font-size:20px">عن التطبيق</h1>
     <p class="sub"><b>هكر الملك ريان</b> — الإصدار 4.0</p>
-    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: ٤٢ أداة، كتالوج ٢٥ ألف أداة، ١٠ آلاف ميزة، ثيمات، مؤثرات صوت، تقارير وصور جاهزة للمشاركة.</p>
+    <p class="sub">شاشة تحكم بستايل أفلام الهاكر: ٤٢ أداة، كتالوج ٢٥ ألف أداة، و٦ آلاف أداة جديدة في ٢٦ قسم، ١٠ آلاف ميزة، ثيمات، مؤثرات صوت، تقارير وصور جاهزة للمشاركة.</p>
     <p class="sub">مقدم من وكالة الريان جولد بلس والتقني محمد ياسر محمد.</p>
     <button class="btn go small" id="btnAboutClose" type="button" style="width:100%">تمام</button>
   </div>
@@ -3241,6 +3255,250 @@ body.th-blue{--green:#3fe0ff;--green2:#147fa6;--dim:#aeefff;--line:#0f2b36}
     if (!running) addDot();
     setTimeout(idleDots, 1600);
   })();
+  /* ============ أدوات جديدة (٦٠٠٠+) — كتالوج متولّد، محاكاة وهمية بالكامل ============ */
+  var N5V = ['كسر','سحب','تجاوز','تعديل','رفع','فتح','زرع','نسخ','تخطيط','تجديد'];
+  var N5M = ['سريع','صامت','متقدم'];
+  var N5C = [
+    {k:'g1', n:'اختراق ببجي', tg:['ببجي موبايل','ببجي لايت','حساب ببجي','سكنات ببجي','شبكة ببجي','سيرفر ببجي','بطولات ببجي','محفظة UC'], r:[['الحساب المستهدف','mask'],['الرتبة','st'],['العملات UC','big'],['السكنات','num'],['الحماية','st'],['الحالة','st']]},
+    {k:'g2', n:'اختراق فري فاير', tg:['فري فاير','فري فاير ماكس','حساب فري فاير','سكنات فري فاير','شبكة فري فاير','سيرفر فري فاير','بطولات فري فاير','محفظة دايموند'], r:[['الحساب المستهدف','mask'],['الرتبة','st'],['الدايموند','big'],['السكنات','num'],['الحماية','st'],['الحالة','st']]},
+    {k:'g3', n:'ألعاب أخرى', tg:['كول أوف ديوتي','فورتنايت','روبلوكس','ماينكرافت','إي فوتبول','كلاش أوف كلانس','أمونج أس','جينشين'], r:[['الحساب','mask'],['المستوى','num'],['العملات','big'],['الإضافات','num'],['الحماية','st'],['الحالة','st']]},
+    {k:'soc', n:'شبكات التواصل', tg:['فيسبوك','إنستجرام','تيك توك','إكس تويتر','سناب شات','ثريدز','لينكدإن','بينتريست'], r:[['الحساب','mask'],['المتابعين','big'],['الرسائل','num'],['آخر دخول','tm'],['الحماية','st'],['الحالة','st']]},
+    {k:'cht', n:'تطبيقات المحادثة', tg:['واتساب','تيليجرام','سيجنال','ديسكورد','ماسنجر','لاين','فيبر','وي تشات'], r:[['الرقم','mask'],['المحادثات','num'],['الرسائل','big'],['الوسائط','num'],['التشفير','st'],['الحالة','st']]},
+    {k:'bnk', n:'بنوك ومحافظ', tg:['بنك مصر','البنك الأهلي','CIB','إنستاباي','فودافون كاش','اتصالات كاش','أورنج كاش','باي بال'], r:[['الحساب','mask'],['الرصيد','money'],['التحويلات','num'],['الكارت','mask'],['التحقق','st'],['الحالة','st']]},
+    {k:'tel', n:'شركات الاتصالات', tg:['فودافون','اتصالات','أورنج','وي','تي إي داتا','لينك دوت نت','نون نت','نتالي'], r:[['الخط','mask'],['الباقة','st'],['الرصيد','money'],['الميجابايت','big'],['التحكم','st'],['الحالة','st']]},
+    {k:'cld', n:'سيرفرات وكلاود', tg:['أمازون AWS','جوجل كلاود','مايكروسوفت أزور','ديجيتال أوشن','فيرسل','كلاود فلير','هيروكو','نتليفاي'], r:[['السيرفر','txt'],['الوصول','st'],['المواقع','num'],['البورتات','pct'],['الصلاحية','st'],['الحالة','st']]},
+    {k:'cam', n:'كاميرات مراقبة', tg:['كاميرا المنزل','كاميرا الشارع','كاميرا المحل','كاميرا المدرسة','كاميرا المكتب','كاميرا الجراج','كاميرا المخزن','كاميرا المول'], r:[['الكاميرا','txt'],['الدقة','st'],['البث','st'],['التسجيلات','num'],['الصوت','st'],['الحالة','st']]},
+    {k:'car', n:'سيارات', tg:['تويوتا','هيونداي','كيا','مرسيدس','بي إم دبليو','نيسان','شيفروليه','فيات'], r:[['السيارة','mask'],['القفل','st'],['الوقود','pct'],['الموقع','txt'],['المحرك','st'],['الحالة','st']]},
+    {k:'hom', n:'أجهزة منزل ذكية', tg:['تكييف','تلاجة','غسالة','تلفزيون','مكنسة','قفل الباب','إنذار المنزل','لمبات ذكية'], r:[['الجهاز','txt'],['الاتصال','st'],['الاستهلاك','pct'],['التحكم','st'],['البطارية','pct'],['الحالة','st']]},
+    {k:'gov', n:'مصالح حكومية', tg:['الجوازات','الشهر العقاري','المرور','التأمينات','الضرائب','الأحوال المدنية','التأمين الصحي','مكتب العمل'], r:[['الملف','mask'],['الخدمة','st'],['البيانات','num'],['آخر تحديث','tm'],['الصلاحية','st'],['الحالة','st']]},
+    {k:'hlt', n:'مستشفيات وتأمين', tg:['مستشفى ****','معمل تحاليل','صيدلية أونلاين','تأمين صحي','عيادة خاصة','مركز أشعة','بنك دم','هيئة إسعاف'], r:[['الملف الطبي','mask'],['التحاليل','num'],['الروشتات','num'],['المواعيد','tm'],['الصلاحية','st'],['الحالة','st']]},
+{k:'edu', n:'مدارس وجامعات', tg:['جامعة ****','مدرسة ****','منصة تعليم','سنتر دروس','مكتبة رقمية','نتيجة الثانوية','تنسيق الجامعات','معهد تدريب'], r:[['الملف','mask'],['الدرجات','num'],['المدفوعات','money'],['المواعيد','tm'],['الصلاحية','st'],['الحالة','st']]},
+    {k:'shp', n:'متاجر أونلاين', tg:['أمازون مصر','نون','جوميا','علي إكسبريس','شي إن','أوليكس','دوبيزل','سوق كوم'], r:[['الحساب','mask'],['الأوردرات','num'],['الرصيد','money'],['العناوين','num'],['الدفع','st'],['الحالة','st']]},
+    {k:'fod', n:'توصيل وأكل', tg:['طلبات','أوبر إيتس','إلفوود','بريد مصر','أرامكس','دي إتش إل','سبل','مرسول'], r:[['الحساب','mask'],['الأوردرات','num'],['العناوين','num'],['الكارت','mask'],['التحقق','st'],['الحالة','st']]},
+    {k:'trv', n:'طيران وفنادق', tg:['مصر للطيران','فلاي دبي','الخطوط السعودية','نسما','بوكينج','إير بي إن بي','تريفاغو','إكسبيديا'], r:[['الحجز','mask'],['الرحلة','st'],['الدفع','money'],['المسافرين','num'],['التأكيد','st'],['الحالة','st']]},
+    {k:'tkt', n:'تذاكر وحفلات', tg:['تذكرتي','سينما','مسرح','مهرجان','مباراة','معرض','حفل','مؤتمر'], r:[['التذكرة','mask'],['المقاعد','num'],['السعر','money'],['الحالة','st'],['الباركود','st'],['الحالة العامة','st']]},
+    {k:'job', n:'وظائف وشركات', tg:['لينكدإن جوبز','وظف','بيت.كوم','جوبز','سي في','مقابلة عمل','شركة ****','إتش آر'], r:[['الملف','mask'],['الوظائف','num'],['السي في','num'],['الراتب','money'],['الصلاحية','st'],['الحالة','st']]},
+    {k:'cry', n:'كريبتو ومحافظ', tg:['بينانس','ميتاماسك','ترست واليت','إيثريوم','بيتكوين','سولانا','تيثر','كوين بيس'], r:[['المحفظة','mask'],['الرصيد','big'],['المعاملات','num'],['الشبكة','st'],['المفتاح','st'],['الحالة','st']]},
+    {k:'med', n:'بث ومشاهدة', tg:['نتفليكس','شاهد VIP','أنغامي','سبوتيفاي','يوتيوب','ديزني بلس','برايم فيديو','ساوند كلاود'], r:[['الحساب','mask'],['الاشتراك','st'],['المشاهدة','num'],['الجودة','st'],['الكارت','mask'],['الحالة','st']]},
+    {k:'kds', n:'تطبيقات أطفال', tg:['بيبي باص','لولو','تعلم الحروف','قصص أطفال','ألعاب تعليمية','رسم وتلوين','حكايات','قرآن للأطفال'], r:[['الحساب','mask'],['التقدم','pct'],['الدروس','num'],['الوقت','tm'],['الرقابة','st'],['الحالة','st']]},
+    {k:'frl', n:'فريلانس ومنصات', tg:['خمسات','مستقل','فايفر','أبورك','تبرع','بايونير','بايبل','سكريل'], r:[['الحساب','mask'],['الرصيد','money'],['الأوردرات','num'],['السحوبات','num'],['التحقق','st'],['الحالة','st']]},
+    {k:'iot', n:'شبكات وأجهزة', tg:['راوتر','سويتش','برينتر','سكانر','ساعة ذكية','سماعات','درون','بلايستيشن'], r:[['الجهاز','txt'],['الوصول','st'],['البورتات','num'],['الإشارة','pct'],['البطارية','pct'],['الحالة','st']]},
+    {k:'rst', n:'مطاعم وكافيهات', tg:['مطعم ****','كافيه ****','كشري','مشويات','بيتزا','كافيه شيشة','حلويات','عصائر'], r:[['الحساب','mask'],['الأوردرات','num'],['الفاتورة','money'],['الحجز','st'],['الكارت','mask'],['الحالة','st']]},
+    {k:'spr', n:'نوادي ورياضة', tg:['النادي الأهلي','نادي الزمالك','جيم','ملعب','أكاديمية','بلياردو','بلايستيشن نت','فيفا'], r:[['العضوية','mask'],['الاشتراك','st'],['الحصص','num'],['المدفوعات','money'],['الحضور','pct'],['الحالة','st']]}
+  ];
+
+  /* ============ تشغيل كتالوج الأدوات الجديدة (محاكاة على الشاشة فقط) ============ */
+  var N5ITEMS = [], N5BY = {}, N5SEEN = {}, N5BUILT = false;
+  var N5CAT = '', N5SHOWN = 60, N5RES = [], N5CHEATS = [];
+  function r5(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+  function p5(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function v5(kind){
+    switch(kind){
+      case 'num': return toAr(r5(2,60));
+      case 'big': return toAr(r5(1200,999999));
+      case 'mask': return '****' + r5(1000,9999);
+      case 'st': return p5(['متاح','نشط','مفتوح','تم','جاهز','شغال']);
+      case 'pct': return toAr(r5(64,99)) + '٪';
+      case 'money': return toAr(r5(500,90000)) + ' ج.م';
+      case 'tm': return toAr(r5(0,23)) + ':' + toAr(('0'+r5(0,59)).slice(-2));
+      default: return p5(['سيرفر ****','نسخة ****','قاعدة ****','جلسة ****']);
+    }
+  }
+  function buildN5(){
+    if (N5BUILT) return;
+    N5BUILT = true;
+    for (var c=0;c<N5C.length;c++){
+      var cc = N5C[c];
+      for (var v=0;v<N5V.length;v++){
+        for (var t=0;t<cc.tg.length;t++){
+          for (var m=0;m<N5M.length;m++){
+            var nm = N5V[v] + ' ' + cc.tg[t] + ' — ' + N5M[m];
+            if (N5SEEN[nm]) continue;
+            N5SEEN[nm] = 1;
+            var id = cc.k + '-' + N5ITEMS.length;
+            N5ITEMS.push({id:id, n:nm, c:cc.k, t:cc.tg[t], v:N5V[v], m:N5M[m], e:cc.e, r:cc.r});
+            N5BY[id] = N5ITEMS[N5ITEMS.length-1];
+            try { SKINOF[id] = 'n5'; } catch(e){}
+          }
+        }
+      }
+    }
+  }
+  function rowsOf(it){
+    var out = [], r = it.r || [];
+    for (var i=0;i<r.length;i++) out.push([r[i][0], v5(r[i][1])]);
+    out.push(['الهدف', it.t]);
+    out.push(['الطريقة', it.m]);
+    return out;
+  }
+  function openN5(it){
+    try { liveTick(); } catch(e){}
+    try { initAudio(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){}); } catch(e){}
+    tReset();
+    curToolId = it.id;
+    toolTitle.textContent = it.n;
+    toolScr.classList.remove('hide');
+    try { sfxStage(); } catch(e){}
+    var note = document.createElement('div');
+    note.className = 'previewNote';
+    note.innerHTML = '👁️ <b>محاكاة وهمية</b> — الشاشة دي للاستعراض بس. مفيش أي تنفيذ، ولا وصول لأي جهاز أو حساب أو لعبة، ولا طلب شبكة.';
+    toolExtra.appendChild(note);
+    var info = document.createElement('div');
+    info.className = 'previewNote';
+    info.style.color = '#9fe9c4';
+    info.textContent = 'الهدف: ' + it.t + ' — الطريقة: ' + it.m;
+    toolExtra.appendChild(info);
+    var lines = ['تهيئة الجلسة الوهمية…','قراءة الهدف: ' + it.t,'تطبيق: ' + it.v + ' — ' + it.m,'توليد النتيجة على الشاشة…','خلص ✔ — مفيش أي تنفيذ حقيقي'];
+    var gen = toolGen, step = 0, p = 0;
+    tSet(0);
+    tEvery(function(){ if (gen !== toolGen) return; p = Math.min(99, p + r5(7,15)); tSet(p); }, 260);
+    (function next(){
+      if (gen !== toolGen) return;
+      if (step >= lines.length){
+        tSet(100);
+        setTimeout(function(){ if (gen === toolGen){ try { tDone(it.n); } catch(e){} } }, 320);
+        return;
+      }
+      tLine(lines[step], step === 4 ? 'ok' : (step === 0 ? 'dim' : 'warn'));
+      try { sfxKey(); } catch(e){}
+      step++;
+      setTimeout(next, 420 + Math.random()*260);
+    })();
+  }
+  SKINS.n5 = function(id){
+    var it = N5BY[id] || {};
+    var wrap = mk('div','richbox');
+    var tag = mk('div','richtag'); tag.textContent = 'SIM · ' + (it.t || 'TARGET'); wrap.appendChild(tag);
+    var bar = mk('div','richbar'); var fill = mk('div','richfill');
+    fill.style.width = (64 + Math.floor(Math.random()*35)) + '%'; bar.appendChild(fill); wrap.appendChild(bar);
+    var tb = mk('table','sktab');
+    var rows = rowsOf(it);
+    for (var i=0;i<rows.length;i++){
+      var tr = document.createElement('tr');
+      tr.appendChild(mk('td', null, esc(rows[i][0])));
+      tr.appendChild(mk('td', null, esc(rows[i][1])));
+      tb.appendChild(tr);
+    }
+    wrap.appendChild(tb);
+    var st = mk('div','richstate'); st.textContent = 'محاكاة بصرية — مفيش أي تنفيذ حقيقي'; wrap.appendChild(st);
+    return wrap;
+  };
+
+  /* ============ واجهة قسم الأدوات الجديدة ============ */
+  var n5CatsEl = document.getElementById('n5Cats');
+  var n5ListEl = document.getElementById('n5List');
+  var n5SearchEl = document.getElementById('n5Search');
+  var n5CountEl = document.getElementById('n5Count');
+  var n5MoreEl = document.getElementById('n5More');
+  var n5GamesEl = document.getElementById('n5Games');
+
+  function renderN5(reset){
+    if (!n5ListEl) return;
+    buildN5();
+    var q = (n5SearchEl && n5SearchEl.value || '').trim();
+    N5RES = N5ITEMS.filter(function(it){
+      if (N5CAT && it.c !== N5CAT) return false;
+      if (q && it.n.indexOf(q) < 0) return false;
+      return true;
+    });
+    if (reset) N5SHOWN = 60;
+    var n = Math.min(N5SHOWN, N5RES.length);
+    var frag = document.createDocumentFragment();
+    for (var i=0;i<n;i++){
+      (function(item){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'catitem';
+        b.textContent = item.n;
+        b.addEventListener('click', function(){ openN5(item); });
+        frag.appendChild(b);
+      })(N5RES[i]);
+    }
+    n5ListEl.innerHTML = '';
+    n5ListEl.appendChild(frag);
+    if (n5CountEl) n5CountEl.textContent = toAr(N5RES.length) + ' أداة';
+    if (n5MoreEl){
+      if (n < N5RES.length){
+        n5MoreEl.style.display = 'block';
+        n5MoreEl.textContent = 'عرض المزيد (' + toAr(Math.min(60, N5RES.length - n)) + ')';
+      } else {
+        n5MoreEl.style.display = 'none';
+      }
+    }
+  }
+
+  function buildN5Chips(){
+    if (!n5CatsEl) return;
+    var list = [{k:'', e:'', n:'الكل'}].concat(N5C);
+    for (var i=0;i<list.length;i++){
+      (function(cat){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'catchip' + (N5CAT === cat.k ? ' on' : '');
+        b.textContent = cat.n;
+        b.addEventListener('click', function(){
+          N5CAT = cat.k;
+          var chips = n5CatsEl.querySelectorAll('.catchip');
+          for (var k=0;k<chips.length;k++) chips[k].classList.remove('on');
+          b.classList.add('on');
+          renderN5(true);
+        });
+        n5CatsEl.appendChild(b);
+      })(list[i]);
+    }
+  }
+
+  function buildN5Games(){
+    if (!n5GamesEl) return;
+    var games = [
+      {k:'g1', n:'اختراق ببجي', e:'🎮', rows:[['الحساب المستهدف','mask'],['التصويب التلقائي','pct'],['الهيدشوت','pct'],['العملات UC','big'],['مضاد الحظر','st'],['الحالة','st']]},
+      {k:'g2', n:'اختراق فري فاير', e:'🔥', rows:[['الحساب المستهدف','mask'],['التصويب التلقائي','pct'],['الهيدشوت','pct'],['الدايموند','big'],['مضاد الحظر','st'],['الحالة','st']]}
+    ];
+    var cheats = ['تصويب تلقائي (Aim Assist)','هيدشوت تلقائي','عملات غير محدودة','وول هاك','فتح كل السكنات','مضاد الحظر'];
+    for (var g=0;g<games.length;g++){
+      (function(gm){
+        var head = document.createElement('div');
+        head.className = 'cathead';
+        head.innerHTML = '<span>' + gm.n + '</span><span class="cnum">' + toAr(cheats.length) + ' أدوات</span>';
+        n5GamesEl.appendChild(head);
+        var box = document.createElement('div');
+        box.className = 'catlist';
+        box.style.maxHeight = 'none';
+        box.style.marginBottom = '8px';
+        for (var i=0;i<cheats.length;i++){
+          (function(cn, idx){
+            var id = 'cheat-' + gm.k + '-' + idx;
+            var it = {id:id, n:cn + ' — ' + gm.n, c:gm.k, t:gm.n, v:cn, m:'متقدم', e:gm.e, r:gm.rows};
+            N5BY[id] = it;
+            try { SKINOF[id] = 'n5'; } catch(e){}
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'catitem';
+            b.textContent = cn;
+            b.addEventListener('click', function(){ openN5(it); });
+            box.appendChild(b);
+          })(cheats[i], i);
+        }
+        n5GamesEl.appendChild(box);
+      })(games[g]);
+    }
+    var bar = document.createElement('div');
+    bar.className = 'demobar';
+    bar.style.marginTop = '2px';
+    bar.innerHTML = '<span>محاكاة وهمية — مفيش أي اختراق حقيقي ولا اتصال بأي لعبة</span>';
+    n5GamesEl.appendChild(bar);
+  }
+
+  function initN5(){
+    try {
+      for (var c=0;c<N5C.length;c++) SKINOF[N5C[c].k] = 'n5';
+      buildN5Chips();
+      buildN5Games();
+      renderN5(true);
+      if (n5SearchEl) n5SearchEl.addEventListener('input', function(){ renderN5(true); });
+      if (n5MoreEl) n5MoreEl.addEventListener('click', function(){ N5SHOWN += 60; renderN5(false); });
+    } catch(e){}
+  }
+  setTimeout(initN5, 700);
+
 })();
 </script>
 </body>
